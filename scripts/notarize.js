@@ -7,6 +7,13 @@ exports.default = async function notarizeMacos(context) {
     return
   }
 
+  // A build with no code signing certificate cannot be notarized. The release
+  // workflow sets IOLOOM_UNSIGNED_MAC when the repository has no Apple secrets.
+  if (process.env.IOLOOM_UNSIGNED_MAC === 'true') {
+    console.warn('Skipping notarizing step. The build has no code signing certificate.')
+    return
+  }
+
   // Must set process.env.CI to true for notarization to work
   if (process.env.CI !== 'true') {
     console.warn('Skipping notarizing step. Packaging is not running in CI')
