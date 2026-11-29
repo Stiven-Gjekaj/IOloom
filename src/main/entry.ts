@@ -10,8 +10,8 @@
  *
  * So both roles ship in one binary and the argv decides:
  *
- *     OpenPLC Editor.app/Contents/MacOS/OpenPLC\ Editor --cli devices
- *     OpenPLC Editor.app/Contents/MacOS/OpenPLC\ Editor --cli-daemon   (internal)
+ *     IOloom.app/Contents/MacOS/IOloom --cli devices
+ *     IOloom.app/Contents/MacOS/IOloom --cli-daemon   (internal)
  *
  * The GUI module is imported ONLY when this is not a CLI run. Both modules do
  * their work on import (windows, menus, handlers on one side; argv parsing and

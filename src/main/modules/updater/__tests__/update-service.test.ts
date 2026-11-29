@@ -236,14 +236,14 @@ describe('manual check', () => {
   it('says the editor is up to date', async () => {
     const h = setup({ latest: release('4.3.2') })
     await h.service.checkNow()
-    expect(messages(h)).toEqual(['OpenPLC Editor is up to date'])
+    expect(messages(h)).toEqual(['IOloom is up to date'])
   })
 
   it('works with automatic checks off', async () => {
     const h = setup({ autoCheck: false })
     h.service.start()
     await h.service.checkNow()
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 is available'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 is available'])
   })
 
   it('offers the download, and Later leaves the button', async () => {
@@ -331,9 +331,9 @@ describe('download and open', () => {
   })
 
   it.each([
-    ['win32', 'The OpenPLC Editor 4.3.3 installer is open', /installer can replace/],
-    ['darwin', 'The OpenPLC Editor 4.3.3 installer is open', /drag the new version into Applications/],
-    ['linux', 'OpenPLC Editor 4.3.3 is downloaded', /saved to \/home\/user\/Downloads/],
+    ['win32', 'The IOloom 4.3.3 installer is open', /installer can replace/],
+    ['darwin', 'The IOloom 4.3.3 installer is open', /drag the new version into Applications/],
+    ['linux', 'IOloom 4.3.3 is downloaded', /saved to \/home\/user\/Downloads/],
   ] as const)('%s: tells the user what is left to do', async (platform, message, detail) => {
     const h = await available({ platform, archs: ['x64'] })
     await h.service.downloadAndOpen()
@@ -368,7 +368,7 @@ describe('download and open', () => {
     await h.service.downloadAndOpen()
     expect(h.discard).toHaveBeenCalledWith('/home/user/Downloads/OpenPLC.Editor-4.3.3.AppImage')
     expect(h.openInstaller).not.toHaveBeenCalled()
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 could not be verified'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 could not be verified'])
     expect(h.service.getStatus()).toEqual({ state: 'available', version: '4.3.3' })
   })
 
@@ -376,7 +376,7 @@ describe('download and open', () => {
     const h = await available({ latest: release('4.3.3', [asset('OpenPLC.Editor-4.3.3.AppImage', null)]) })
     await h.service.downloadAndOpen()
     expect(h.download).not.toHaveBeenCalled()
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 could not be verified'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 could not be verified'])
   })
 
   it('an installer hosted outside the project releases is never offered', async () => {
@@ -394,7 +394,7 @@ describe('download and open', () => {
     h.press(0)
     await h.service.downloadAndOpen()
     expect(h.service.getStatus()).toEqual({ state: 'available', version: '4.3.3' })
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 could not be downloaded'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 could not be downloaded'])
     expect(h.openExternal).toHaveBeenCalledWith(RELEASES_URL)
   })
 
@@ -413,7 +413,7 @@ describe('download and open', () => {
     h.openInstaller.mockRejectedValueOnce(new Error('no handler'))
     h.press(0)
     await h.service.downloadAndOpen()
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 could not be opened'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 could not be opened'])
     expect(h.dialogs[0].detail).toContain('/home/user/Downloads/OpenPLC.Editor_4.3.3.exe')
     expect(h.openExternal).toHaveBeenCalledWith(RELEASES_URL)
     expect(h.requestQuit).not.toHaveBeenCalled()
@@ -452,7 +452,7 @@ describe('download and open', () => {
     h.download.mockImplementationOnce(() => new Promise(() => undefined))
     void h.service.downloadAndOpen()
     await h.service.checkNow()
-    expect(messages(h)).toEqual(['OpenPLC Editor 4.3.3 is being downloaded'])
+    expect(messages(h)).toEqual(['IOloom 4.3.3 is being downloaded'])
   })
 
   it('saves where the user chose (the Linux save dialog)', async () => {

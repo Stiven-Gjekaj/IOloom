@@ -223,7 +223,7 @@ describe('renderDonePage', () => {
 
   it('says it did not, and points back at the editor', () => {
     expect(renderDonePage('failed')).toContain('That sign-in did not finish')
-    expect(renderDonePage('failed')).toContain('OpenPLC Editor')
+    expect(renderDonePage('failed')).toContain('IOloom')
   })
 })
 

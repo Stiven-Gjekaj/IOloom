@@ -95,7 +95,7 @@ export async function installCliShim(options: InstallShimOptions): Promise<Insta
     return {
       status: 'skipped',
       reason:
-        `${plan.shimPath} already exists and was not created by OpenPLC Editor, so it was left untouched. ` +
+        `${plan.shimPath} already exists and was not created by IOloom, so it was left untouched. ` +
         'Remove it and restart if you want the editor to manage it.',
     }
   }

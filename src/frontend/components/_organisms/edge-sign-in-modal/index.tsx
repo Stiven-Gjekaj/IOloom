@@ -53,7 +53,7 @@ const REASON_COPY = {
     subtitle: 'Try again, or use your email and password below.',
   },
   'signed-out': {
-    title: 'Welcome to OpenPLC Editor',
+    title: 'Welcome to IOloom',
     subtitle: 'Sign in to your account',
   },
 } as const

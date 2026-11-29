@@ -7,7 +7,7 @@ export function describeEditSessionClient(
   const os = operatingSystemOf(userAgent)
 
   if (isNativeApplication) {
-    return { kind: 'desktop', label: os ? `OpenPLC Editor on ${os}` : 'OpenPLC Editor' }
+    return { kind: 'desktop', label: os ? `IOloom on ${os}` : 'IOloom' }
   }
 
   const browser = browserOf(userAgent)

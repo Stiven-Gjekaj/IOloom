@@ -23,12 +23,12 @@ describe('describeEditSessionClient', () => {
   it('names the desktop editor as the editor, not as the Chromium inside it', () => {
     expect(describeEditSessionClient(true, ELECTRON_WIN)).toEqual({
       kind: 'desktop',
-      label: 'OpenPLC Editor on Windows',
+      label: 'IOloom on Windows',
     })
   })
 
   it('still gives a label when the user agent says nothing useful', () => {
     expect(describeEditSessionClient(false, '')).toEqual({ kind: 'web', label: 'Web browser' })
-    expect(describeEditSessionClient(true, '')).toEqual({ kind: 'desktop', label: 'OpenPLC Editor' })
+    expect(describeEditSessionClient(true, '')).toEqual({ kind: 'desktop', label: 'IOloom' })
   })
 })

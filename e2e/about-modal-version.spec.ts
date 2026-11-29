@@ -31,7 +31,7 @@ test('Help > About shows the release version of the editor', async () => {
       about.click()
     })
 
-    await expect(page.getByRole('heading', { name: `OpenPLC Editor ${releaseVersion()}`, exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: `IOloom ${releaseVersion()}`, exact: true })).toBeVisible({
       timeout: 15000,
     })
   } finally {

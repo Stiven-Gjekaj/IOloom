@@ -19,21 +19,21 @@ function renderBanner(update: Shown) {
 describe('UpdateBanner', () => {
   it('says a new version is available and offers Update', () => {
     const { onUpdate } = renderBanner({ state: 'available', version: '4.3.3' })
-    expect(screen.getByText('A new version of OpenPLC Editor is available: 4.3.3')).toBeTruthy()
+    expect(screen.getByText('A new version of IOloom is available: 4.3.3')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Update' }))
     expect(onUpdate).toHaveBeenCalledTimes(1)
   })
 
   it('shows the progress while downloading, with nothing to click but the X', () => {
     renderBanner({ state: 'downloading', version: '4.3.3', percent: 42 })
-    expect(screen.getByText('Downloading OpenPLC Editor 4.3.3… 42%')).toBeTruthy()
+    expect(screen.getByText('Downloading IOloom 4.3.3… 42%')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Update' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy()
   })
 
   it('once downloaded, offers to open the installer again', () => {
     const { onUpdate } = renderBanner({ state: 'downloaded', version: '4.3.3' })
-    expect(screen.getByText('OpenPLC Editor 4.3.3 is downloaded')).toBeTruthy()
+    expect(screen.getByText('IOloom 4.3.3 is downloaded')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Open Installer' }))
     expect(onUpdate).toHaveBeenCalledTimes(1)
   })

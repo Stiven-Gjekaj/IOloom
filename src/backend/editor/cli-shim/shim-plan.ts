@@ -283,16 +283,16 @@ export function describeUnstableLocation(appBinaryPath: string, platform: ShimPl
 
   if (appBinaryPath.includes('/AppTranslocation/')) {
     return (
-      'OpenPLC Editor is running from a temporary, randomised location because macOS has quarantined it ' +
-      '(this happens when the app is launched straight from Downloads). Move OpenPLC Editor to your ' +
+      'IOloom is running from a temporary, randomised location because macOS has quarantined it ' +
+      '(this happens when the app is launched straight from Downloads). Move IOloom to your ' +
       'Applications folder and open it from there to install the openplc-cli command.'
     )
   }
 
   if (platform === 'darwin' && appBinaryPath.startsWith('/Volumes/')) {
     return (
-      'OpenPLC Editor is running from a disk image, so the openplc-cli command cannot be installed — it ' +
-      'would stop working as soon as the image is ejected. Drag OpenPLC Editor into your Applications ' +
+      'IOloom is running from a disk image, so the openplc-cli command cannot be installed — it ' +
+      'would stop working as soon as the image is ejected. Drag IOloom into your Applications ' +
       'folder, then open it from there.'
     )
   }
@@ -303,7 +303,7 @@ export function describeUnstableLocation(appBinaryPath: string, platform: ShimPl
     // is running from an extracted or unpacked image with nothing durable to
     // point at.
     return (
-      'OpenPLC Editor is running from a temporary mount and the AppImage file path is not available ' +
+      'IOloom is running from a temporary mount and the AppImage file path is not available ' +
       '($APPIMAGE is unset), so the openplc-cli command cannot point at it reliably. Run the .AppImage ' +
       'file directly, or install the .deb / .rpm package.'
     )

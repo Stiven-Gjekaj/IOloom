@@ -2,7 +2,7 @@ import { DeviceConfiguration, DevicePin } from '@root/backend/shared/types/PLC/d
 import { PLCPou, PLCProject } from '@root/backend/shared/types/PLC/open-plc'
 
 /**
- * Type designed to create a new project file in OpenPLC Editor.
+ * Type designed to create a new project file in IOloom.
  */
 export type CreateProjectFileProps = {
   language: 'il' | 'st' | 'ld' | 'sfc' | 'fbd'
@@ -13,7 +13,7 @@ export type CreateProjectFileProps = {
 }
 
 /**
- * Type designed to create default directories for a new project in OpenPLC Editor.
+ * Type designed to create default directories for a new project in IOloom.
  */
 export type CreateProjectDefaultDirectoriesResponse = {
   success: boolean

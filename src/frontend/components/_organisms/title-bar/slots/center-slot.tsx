@@ -16,10 +16,10 @@ const TitleBarCenterSlot = () => {
       {caps.isNativeApplication ? (
         <>
           <OpenPLCIcon />
-          <span className='font-caption text-xs font-normal'>OpenPLC Editor</span>
+          <span className='font-caption text-xs font-normal'>IOloom</span>
         </>
       ) : (
-        path === '' && <span className='font-caption text-xs font-normal'>OpenPLC Editor</span>
+        path === '' && <span className='font-caption text-xs font-normal'>IOloom</span>
       )}
     </div>
   )

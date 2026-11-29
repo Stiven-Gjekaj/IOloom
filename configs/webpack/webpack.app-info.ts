@@ -5,7 +5,7 @@
  * from src/frontend/data/constants/app-version.ts — the single source of
  * truth shared byte-for-byte with openplc-web, so the two IDEs always show
  * the same version. This file now only provides the per-app product name
- * (APP_NAME, "OpenPLC Editor") and the build date.
+ * (APP_NAME, "IOloom") and the build date.
  */
 
 /**
@@ -27,7 +27,7 @@ export function getAppInfoDefines() {
   const buildDate = process.env.BUILD_DATE || getCurrentDate()
 
   return {
-    APP_NAME: JSON.stringify('OpenPLC Editor'),
+    APP_NAME: JSON.stringify('IOloom'),
     BUILD_DATE: JSON.stringify(buildDate),
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Tells the user that a newer OpenPLC Editor is out, and on request downloads
+ * Tells the user that a newer IOloom is out, and on request downloads
  * its installer and opens it (DOPE-486). The same on Windows, macOS and Linux.
  *
  * Nothing is installed by the editor itself: the user runs the installer, as
@@ -138,16 +138,14 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
   const afterOpening = async (version: string, path: string) => {
     const detail =
       deps.platform === 'darwin'
-        ? 'Quit OpenPLC Editor, then drag the new version into Applications to replace this one.'
+        ? 'Quit IOloom, then drag the new version into Applications to replace this one.'
         : deps.platform === 'win32'
-          ? 'Quit OpenPLC Editor so the installer can replace this version.'
+          ? 'Quit IOloom so the installer can replace this version.'
           : `The new AppImage was saved to ${path}. Quit this version and open the new file from now on.`
     const pressed = await deps.showDialog({
       type: 'info',
       message:
-        deps.platform === 'linux'
-          ? `OpenPLC Editor ${version} is downloaded`
-          : `The OpenPLC Editor ${version} installer is open`,
+        deps.platform === 'linux' ? `IOloom ${version} is downloaded` : `The IOloom ${version} installer is open`,
       detail,
       buttons: ['Quit Now', 'Later'],
       defaultId: 0,
@@ -162,7 +160,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
       if (manual) {
         await deps.showDialog({
           type: 'info',
-          message: `OpenPLC Editor ${status.version} is being downloaded`,
+          message: `IOloom ${status.version} is being downloaded`,
           detail: 'Its installer opens when the download finishes.',
           buttons: ['OK'],
         })
@@ -179,7 +177,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
       if (manual) {
         await showDownloadPage(
           'Could not check for updates',
-          'OpenPLC Editor could not reach GitHub. You can download the latest version from the releases page.',
+          'IOloom could not reach GitHub. You can download the latest version from the releases page.',
         )
       }
       return
@@ -195,7 +193,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
       if (manual) {
         await deps.showDialog({
           type: 'info',
-          message: 'OpenPLC Editor is up to date',
+          message: 'IOloom is up to date',
           detail: `Version ${deps.currentVersion} is the latest version.`,
           buttons: ['OK'],
         })
@@ -214,7 +212,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
     if (manual) {
       const pressed = await deps.showDialog({
         type: 'info',
-        message: `OpenPLC Editor ${release.version} is available`,
+        message: `IOloom ${release.version} is available`,
         detail: `You are on ${deps.currentVersion}. Download the new version and open its installer?`,
         buttons: ['Download', 'Later'],
         defaultId: 0,
@@ -246,7 +244,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
       if (!expected) {
         deps.log('warn', `[updater] ${installer.name} has no sha256 digest; not downloading it`)
         await showDownloadPage(
-          `OpenPLC Editor ${version} could not be verified`,
+          `IOloom ${version} could not be verified`,
           'The release does not say what the installer should contain, so it was not downloaded. Download it from the releases page.',
         )
         return
@@ -268,7 +266,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
         deps.log('warn', `[updater] download failed: ${String(error)}`)
         setStatus({ state: 'available', version })
         await showDownloadPage(
-          `OpenPLC Editor ${version} could not be downloaded`,
+          `IOloom ${version} could not be downloaded`,
           'Check your connection and try again, or download it from the releases page.',
         )
         return
@@ -279,7 +277,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
         deps.discard(file.path)
         setStatus({ state: 'available', version })
         await showDownloadPage(
-          `OpenPLC Editor ${version} could not be verified`,
+          `IOloom ${version} could not be verified`,
           'The downloaded file does not match the release, so it was deleted. Download it from the releases page.',
         )
         return
@@ -293,7 +291,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
     } catch (error: unknown) {
       deps.log('warn', `[updater] could not open ${downloaded.path}: ${String(error)}`)
       await showDownloadPage(
-        `OpenPLC Editor ${version} could not be opened`,
+        `IOloom ${version} could not be opened`,
         `It was saved to ${downloaded.path}. Open it from there, or download it from the releases page.`,
       )
       return
@@ -316,7 +314,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
         await deps.showDialog({
           type: 'info',
           message: 'Updates are disabled in development builds',
-          detail: 'Only a packaged OpenPLC Editor checks for new versions.',
+          detail: 'Only a packaged IOloom checks for new versions.',
           buttons: ['OK'],
         })
         return

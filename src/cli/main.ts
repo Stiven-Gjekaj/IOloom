@@ -73,7 +73,7 @@ const BOOLEAN_FLAGS = [
 
 const COMMANDS_WITH_SUBCOMMANDS = ['debug', 'inspect', 'packages'] as const
 
-const USAGE = `openplc-cli — headless OpenPLC Editor
+const USAGE = `openplc-cli — headless IOloom
 
 Usage
   openplc-cli create <name> --path <dir> [--type plc-project|plc-library]

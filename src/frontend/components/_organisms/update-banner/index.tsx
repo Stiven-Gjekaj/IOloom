@@ -17,11 +17,11 @@ export const UPDATE_BANNER_HEIGHT_CLASS = 'h-7'
 function describe(update: ShownUpdate): { message: string; action: string | null } {
   switch (update.state) {
     case 'available':
-      return { message: `A new version of OpenPLC Editor is available: ${update.version}`, action: 'Update' }
+      return { message: `A new version of IOloom is available: ${update.version}`, action: 'Update' }
     case 'downloading':
-      return { message: `Downloading OpenPLC Editor ${update.version}… ${update.percent}%`, action: null }
+      return { message: `Downloading IOloom ${update.version}… ${update.percent}%`, action: null }
     case 'downloaded':
-      return { message: `OpenPLC Editor ${update.version} is downloaded`, action: 'Open Installer' }
+      return { message: `IOloom ${update.version} is downloaded`, action: 'Open Installer' }
     default: {
       const unreachable: never = update
       return unreachable
@@ -60,7 +60,7 @@ export function UpdateBanner({ update, onUpdate, onDismiss, className }: UpdateB
         type='button'
         onClick={onDismiss}
         aria-label='Dismiss'
-        title='Hide until OpenPLC Editor is opened again'
+        title='Hide until IOloom is opened again'
         className='absolute right-2 flex h-5 w-5 items-center justify-center rounded-sm stroke-white hover:bg-brand-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white'
       >
         <CloseIcon className='h-3 w-3' />

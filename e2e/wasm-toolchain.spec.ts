@@ -149,7 +149,7 @@ test.describe('WebAssembly toolchain (desktop)', () => {
     const proc = app.process()
     try {
       const splash = await windowByUrl(app, 'error=')
-      await expect(splash.getByText('OpenPLC Editor could not start')).toBeVisible()
+      await expect(splash.getByText('IOloom could not start')).toBeVisible()
       await expect(splash.getByText(/The WebAssembly compiler could not be loaded/)).toBeVisible()
       expect(await mainWindowShown(app)).toBe(false)
 

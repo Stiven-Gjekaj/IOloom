@@ -185,12 +185,12 @@ describe('missingArduinoCoreHint', () => {
   it('names the simulator core and the repair for each surface', () => {
     const desktop = missingArduinoCoreHint({ simulator: true, surface: 'desktop' })
     expect(desktop).toContain(SIMULATOR_CORE)
-    expect(desktop).toContain('Start the OpenPLC Editor')
+    expect(desktop).toContain('Start IOloom')
     expect(desktop).not.toContain('Board Package Manager')
     const cli = missingArduinoCoreHint({ simulator: true, surface: 'cli' })
     expect(cli).toContain(SIMULATOR_CORE)
     expect(cli).toContain('openplc-cli packages install')
-    expect(cli).not.toContain('Start the OpenPLC Editor')
+    expect(cli).not.toContain('Start IOloom')
   })
 })
 

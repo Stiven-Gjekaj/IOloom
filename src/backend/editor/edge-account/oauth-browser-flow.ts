@@ -135,8 +135,8 @@ export function renderDonePage(outcome: PageOutcome): string {
   const ok = outcome === 'ok'
   const title = ok ? 'You are signed in' : 'That sign-in did not finish'
   const body = ok
-    ? 'Your Autonomy Edge account is now connected to OpenPLC Editor. You can close this tab and go back to the editor.'
-    : 'Go back to OpenPLC Editor and try again, or sign in there with your email and password.'
+    ? 'Your Autonomy Edge account is now connected to IOloom. You can close this tab and go back to the editor.'
+    : 'Go back to IOloom and try again, or sign in there with your email and password.'
   const eyebrow = ok ? 'Signed in' : 'Not signed in'
 
   // Brand blue and its dark shade are the editor's `--primary-default` / `--primary-dark`;
@@ -147,7 +147,7 @@ export function renderDonePage(outcome: PageOutcome): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escapeHtml(title)} - OpenPLC Editor</title>
+<title>${escapeHtml(title)} - IOloom</title>
 <style>
   :root {
     --brand: #0464fb;
@@ -208,7 +208,7 @@ export function renderDonePage(outcome: PageOutcome): string {
   <span class="eyebrow">${eyebrow}</span>
   <h1>${escapeHtml(title)}</h1>
   <p>${escapeHtml(body)}</p>
-  <footer><strong>OpenPLC Editor</strong> &middot; Autonomy Edge</footer>
+  <footer><strong>IOloom</strong> &middot; Autonomy Edge</footer>
 </main>
 </body>
 </html>

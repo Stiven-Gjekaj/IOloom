@@ -81,7 +81,7 @@ async function chooseDestination(asset: ReleaseAsset, window: BrowserWindow | nu
   if (process.platform !== 'linux') return suggested
 
   const options = {
-    title: 'Save the new OpenPLC Editor',
+    title: 'Save the new IOloom',
     defaultPath: suggested,
     buttonLabel: 'Save',
     filters: [{ name: 'AppImage', extensions: ['AppImage'] }],

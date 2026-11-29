@@ -271,7 +271,7 @@ export function missingArduinoCoreHint(options: { simulator: boolean; surface: D
     const repair =
       options.surface === 'cli'
         ? 'Run openplc-cli packages install <file.vpp> with any board package while connected to the internet; it also installs the simulator core.'
-        : 'Start the OpenPLC Editor while connected to the internet so it can install it.'
+        : 'Start IOloom while connected to the internet so it can install it.'
     return `The simulator's Arduino core (${SIMULATOR_CORE}) is not installed. ${repair} Then build again.`
   }
   const repair =
