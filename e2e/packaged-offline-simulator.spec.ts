@@ -8,7 +8,7 @@
  * the program.
  *
  * Runs only when IOLOOM_E2E_PACKAGED_APP names the executable of a packaged app, for
- * example "release/build/mac-arm64/OpenPLC Editor.app/Contents/MacOS/OpenPLC Editor".
+ * example "release/build/mac-arm64/IOloom.app/Contents/MacOS/IOloom".
  * Set OPENPLC_E2E_SOURCE_USER_DATA to an empty folder, so that the test profile does
  * not link the arduino-cli data of your own editor.
  */

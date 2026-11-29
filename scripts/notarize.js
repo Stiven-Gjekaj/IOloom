@@ -33,7 +33,7 @@ exports.default = async function notarizeMacos(context) {
   }
 
   const appName = context.packager.appInfo.productFilename
-  const appBundleId = `${teamId}.com.autonomylogic.openplceditor`
+  const appBundleId = context.packager.appInfo.id
 
   console.log(`Notarizing ${appName}.app...`)
 
