@@ -724,7 +724,7 @@ export interface PackageManifest {
     }
     description: string
     license?: string
-    /** Oldest editor that may install this package; the install gate refuses one whose floor is above `APP_VERSION`. */
+    /** Oldest editor that may install this package; the install gate refuses one whose floor is above `OPENPLC_VERSION`. */
     minEditorVersion?: string
     /** Oldest runtime this package works with. Checked at compile time, since the target device is unknown at install time. */
     minRuntimeVersion?: string
@@ -871,7 +871,7 @@ export interface RemoteVersionEntry {
   version: string
   downloadUrl: string
   publishedAt?: string
-  /** Compared against `APP_VERSION` to flag incompatible entries in the dropdown. */
+  /** Compared against `OPENPLC_VERSION` to flag incompatible entries in the dropdown. */
   minEditorVersion?: string
   deviceCount: number
   releaseNotes?: string

@@ -7,7 +7,7 @@
  * pending. Each entry exposes 1–3 versions (newest-first); one — the STM32
  * community package — deliberately ships a future 0.3.0 with
  * `minEditorVersion: '5.0.0'` so the UI's "Editor outdated" path can be
- * exercised without faking APP_VERSION at runtime.
+ * exercised without faking OPENPLC_VERSION at runtime.
  *
  * To activate the mock during dev, flip `USE_LOCAL_MOCK` in
  * `package-adapter.ts` to `true`. Do NOT commit that flip — the committed
@@ -114,7 +114,7 @@ const MOCK_REMOTE_CATALOG: RemoteCatalogEntry[] = [
     tags: ['stm32', 'arm', 'cortex-m', 'community'],
     versions: [
       // Future 0.3.0 requires an editor we don't ship yet — exercises the
-      // "Editor outdated" disabled state without faking APP_VERSION at
+      // "Editor outdated" disabled state without faking OPENPLC_VERSION at
       // runtime. 0.2.0 stays compatible so the card's "latestCompatible"
       // path can be observed too.
       {

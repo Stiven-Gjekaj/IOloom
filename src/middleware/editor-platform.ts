@@ -2,7 +2,7 @@
  * Editor platform adapter — wires all port interfaces to Electron IPC bridge (`window.bridge.*`).
  */
 
-import { APP_VERSION } from '../frontend/data/constants/app-version'
+import { OPENPLC_VERSION } from '../frontend/data/constants/app-version'
 import type { OpenPLCStore } from '../frontend/store'
 import { createEditorAcceleratorAdapter } from './adapters/editor/accelerator-adapter'
 import { createEditorAIAdapter } from './adapters/editor/ai-adapter'
@@ -67,7 +67,7 @@ const editorPackages = createEditorPackageAdapter()
  * is fetched once, off the build's critical path, and every build after that
  * reads the answer without touching the network.
  */
-export const packageUpdateNotifier = createPackageUpdateNotifier(editorPackages, APP_VERSION)
+export const packageUpdateNotifier = createPackageUpdateNotifier(editorPackages, OPENPLC_VERSION)
 
 /**
  * Editor platform ports — all port interfaces wired to Electron IPC bridge.

@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 
-import { APP_VERSION } from '../../../frontend/data/constants/app-version'
+import { OPENPLC_VERSION } from '../../../frontend/data/constants/app-version'
 import { editSessionRefusalMessage } from '../../../middleware/shared/ports/edit-session-port'
 import type {
   CloudProjectsResult,
@@ -168,7 +168,7 @@ export async function listCloudProjectsInFolder(folderId: string): Promise<Cloud
  * synthetic "hard refresh" project instead of the real one.
  */
 function detailsPath(projectId: string): string {
-  return `/projects/${encodeURIComponent(projectId)}/details?uncached_version=${encodeURIComponent(APP_VERSION)}`
+  return `/projects/${encodeURIComponent(projectId)}/details?uncached_version=${encodeURIComponent(OPENPLC_VERSION)}`
 }
 
 async function readEnvelope(

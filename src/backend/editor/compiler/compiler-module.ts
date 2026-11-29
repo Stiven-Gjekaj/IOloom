@@ -172,7 +172,7 @@ import {
 import { buildVppPluginFiles } from '@root/backend/shared/utils/vpp/build-vpp-plugin-files'
 import { buildModuleConfigEntries } from '@root/backend/shared/utils/vpp/generate-vendor-plugin-config'
 import type { VppPackagePin } from '@root/backend/shared/utils/vpp/vpp-package-pin'
-import { APP_VERSION } from '@root/frontend/data/constants/app-version'
+import { OPENPLC_VERSION } from '@root/frontend/data/constants/app-version'
 import { getErrorMessage } from '@root/frontend/utils/get-error-message'
 import { app as electronApp } from 'electron'
 import JSZip from 'jszip'
@@ -2281,7 +2281,7 @@ class CompilerModule {
           const libraryManager = new LibraryManagerModule()
           return buildUploadSnapshot({
             projectPath: normalizedProjectPath,
-            editorVersion: APP_VERSION,
+            editorVersion: OPENPLC_VERSION,
             uploadedBy: mainProcessBridge.getRuntimeUsername?.() ?? '',
             readLibraryArchive: (name) => libraryManager.readArchiveText(name),
           })
@@ -2567,7 +2567,7 @@ class CompilerModule {
         // lives in `backend/shared/`, which the layer rules keep out of
         // `frontend/data/` — which build is running is a fact about the
         // host app, not about the compile.
-        editorVersion: APP_VERSION,
+        editorVersion: OPENPLC_VERSION,
         dependencyHintSurface: this.dependencyHintSurface,
       },
       platformPort,

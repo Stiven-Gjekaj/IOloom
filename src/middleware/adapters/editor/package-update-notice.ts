@@ -68,7 +68,7 @@ export function formatPackageUpdateNotice(update: PackageUpdate): string {
 }
 
 /**
- * `editorVersion` is passed in rather than read from `APP_VERSION` here: an
+ * `editorVersion` is passed in rather than read from `OPENPLC_VERSION` here: an
  * adapter may not import from `frontend/data`, and the platform wiring is where
  * the two already meet.
  */

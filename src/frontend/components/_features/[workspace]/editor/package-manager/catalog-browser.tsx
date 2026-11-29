@@ -10,7 +10,7 @@
  * Each card runs a small state machine on top of two signals:
  *   - the version (if any) of that package already installed on disk,
  *   - the newest version whose `minEditorVersion` is satisfied by the running
- *     editor (`APP_VERSION`).
+ *     editor (`OPENPLC_VERSION`).
  *
  * The action button's label is derived from those — Install / Installed /
  * Update / Editor outdated. The menu it opens carries the actual choices.
@@ -27,7 +27,7 @@ import { DownloadIcon } from '@root/frontend/assets/icons/interface/Download'
 import { MagnifierIcon } from '@root/frontend/assets/icons/interface/Magnifier'
 import { RefreshIcon } from '@root/frontend/assets/icons/interface/Refresh'
 import { TrashCanIcon } from '@root/frontend/assets/icons/interface/TrashCan'
-import { APP_VERSION } from '@root/frontend/data/constants/app-version'
+import { OPENPLC_VERSION } from '@root/frontend/data/constants/app-version'
 import { useIsEditingLocked } from '@root/frontend/hooks/use-editing-lock'
 import { useOpenPLCStore } from '@root/frontend/store'
 import { compareSemver, isCompatibleEditorVersion } from '@root/frontend/utils/semver'
@@ -277,7 +277,7 @@ const CatalogCard = ({
 }: CatalogCardProps) => {
   const latestVersion = entry.versions[0]
   const latestCompatible =
-    entry.versions.find((v) => isCompatibleEditorVersion(v.minEditorVersion, APP_VERSION)) ?? null
+    entry.versions.find((v) => isCompatibleEditorVersion(v.minEditorVersion, OPENPLC_VERSION)) ?? null
 
   // Reference version surfaced in the static pill next to the name — what
   // the user "has" right now (or would get by default if they hit Install).
@@ -408,7 +408,7 @@ const ActionMenuButton = ({
               Available versions
             </DropdownMenu.Label>
             {entry.versions.map((v) => {
-              const compatible = isCompatibleEditorVersion(v.minEditorVersion, APP_VERSION)
+              const compatible = isCompatibleEditorVersion(v.minEditorVersion, OPENPLC_VERSION)
               const isInstalledHere = installedVersion === v.version
               const itemLabel = labelForVersionItem(v.version, installedVersion, isInstalledHere)
               return (

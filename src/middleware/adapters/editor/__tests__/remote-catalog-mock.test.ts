@@ -43,7 +43,7 @@ describe('mockListRemoteCatalog', () => {
   it('includes at least one entry whose latest requires a newer editor — exercises the incompatibility UI path', async () => {
     // The mock deliberately ships com.openplc.stm32-community 0.3.0 with
     // minEditorVersion 5.0.0 so the CatalogBrowser's "Editor outdated"
-    // disabled state is visible without faking APP_VERSION at runtime.
+    // disabled state is visible without faking OPENPLC_VERSION at runtime.
     const result = await mockListRemoteCatalog()
     const hasIncompatibleLatest = result.entries.some((e) => {
       const min = e.versions[0]?.minEditorVersion

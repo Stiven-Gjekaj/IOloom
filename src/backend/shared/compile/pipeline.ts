@@ -252,7 +252,7 @@ export interface RunCompilePipelineArgs {
    * This editor's own version, compared against the `minEditorVersion`
    * a runtime publishes at `GET /api/capabilities` (DOPE-448).
    *
-   * Injected rather than imported: `APP_VERSION` lives in
+   * Injected rather than imported: `OPENPLC_VERSION` lives in
    * `frontend/data/`, and the layer rules forbid `backend/shared/`
    * from reaching into `data` — correctly, since which build is
    * running is a fact about the host app, not about the compile.

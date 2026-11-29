@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
-import { APP_VERSION } from '../../../frontend/data/constants/app-version'
+import { OPENPLC_VERSION } from '../../../frontend/data/constants/app-version'
 import { isCompatibleEditorVersion } from '../../../frontend/utils/semver'
 import {
   PackageManifestSchema,
@@ -113,12 +113,12 @@ class PackageManagerModule {
       // work without — a UI engine, a new screen widget, a layout the renderer
       // learned in some release. Installing it on an older editor produces a
       // board that renders wrong rather than an error, so refuse up front.
-      if (!isCompatibleEditorVersion(manifest.package.minEditorVersion, APP_VERSION)) {
+      if (!isCompatibleEditorVersion(manifest.package.minEditorVersion, OPENPLC_VERSION)) {
         return {
           success: false,
           error:
             `Package "${manifest.package.name}" ${manifest.package.version} requires ` +
-            `OpenPLC Editor ${manifest.package.minEditorVersion} or newer. This editor is ${APP_VERSION}. ` +
+            `OpenPLC Editor ${manifest.package.minEditorVersion} or newer. This editor is ${OPENPLC_VERSION}. ` +
             `Update the editor, or install an older version of this package.`,
         }
       }
