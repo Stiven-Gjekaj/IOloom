@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { ExampleProject } from '../../../../backend/shared/examples/example-projects'
+import type { ExampleProject } from '../../../../middleware/shared/ports/project-port'
 import { useProject } from '../../../../middleware/shared/providers'
 import { useOpenPLCStore } from '../../../store'
 import { toast } from '../../_features/[app]/toast/use-toast'

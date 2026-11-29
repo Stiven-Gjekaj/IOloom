@@ -1,9 +1,15 @@
 import type * as PdfJsLib from 'pdfjs-dist'
 import { z } from 'zod'
 
-import type { ExampleProject } from '../../../backend/shared/examples/example-projects'
 import type { PrintRequest } from './print-types'
 import type { DeviceConfiguration, DevicePin, PLCProjectData, ProjectMeta, RecentProject, Unsubscribe } from './types'
+
+/** One example project that the start screen shows. */
+export interface ExampleProject {
+  folder: string
+  name: string
+  description: string
+}
 
 export interface CreateProjectParams {
   name: string

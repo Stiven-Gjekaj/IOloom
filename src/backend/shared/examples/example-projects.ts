@@ -2,6 +2,9 @@
  * The example projects that come with the editor (upstream issue 245). The platform reads
  * each example folder; this module turns what it read into what the start screen shows.
  */
+import type { ExampleProject } from '../../../middleware/shared/ports/project-port'
+
+export type { ExampleProject }
 
 /** One example folder as the platform read it. */
 export interface ExampleProjectEntry {
@@ -11,12 +14,6 @@ export interface ExampleProjectEntry {
   projectJson: string
   /** The text of pous/programs/main.st, or '' when there is none. */
   mainSource: string
-}
-
-export interface ExampleProject {
-  folder: string
-  name: string
-  description: string
 }
 
 const projectName = (projectJson: string): string | null => {
