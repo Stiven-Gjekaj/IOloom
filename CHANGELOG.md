@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.1.0 "Ampere" (2026-11-29)
+
 ### New
 
 - The plan: research, architecture, data model, and roadmap.
