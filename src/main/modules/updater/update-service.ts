@@ -11,7 +11,7 @@
  * `index.ts` wires the real ones.
  */
 
-import { pickInstaller, type Release, type ReleaseAsset, sha256Of } from './release-assets'
+import { pickInstaller, type Release, type ReleaseAsset, RELEASES_REPO, sha256Of } from './release-assets'
 import { isNewer } from './version-order'
 
 export interface DialogRequest {
@@ -60,7 +60,7 @@ export interface UpdateServiceDeps {
   log(level: 'info' | 'warn' | 'error', message: string): void
 }
 
-export const RELEASES_URL = 'https://github.com/Autonomy-Logic/openplc-editor/releases/latest'
+export const RELEASES_URL = `https://github.com/${RELEASES_REPO}/releases/latest`
 /**
  * The one automatic check per launch runs this long after start, so it never
  * competes with the editor opening. There is no periodic check: an editor left

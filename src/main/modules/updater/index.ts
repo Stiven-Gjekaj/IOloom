@@ -6,13 +6,13 @@ import { basename, join } from 'path'
 import { z } from 'zod'
 
 import { store } from '../store'
-import { installerArchs, type Release, type ReleaseAsset } from './release-assets'
+import { installerArchs, type Release, type ReleaseAsset,RELEASES_REPO } from './release-assets'
 import { createUpdateService, type DownloadedFile, type UpdateService } from './update-service'
 import { compareVersions } from './version-order'
 
 export type { UpdateService } from './update-service'
 
-const RELEASES_API = 'https://api.github.com/repos/Autonomy-Logic/openplc-editor/releases'
+const RELEASES_API = `https://api.github.com/repos/${RELEASES_REPO}/releases`
 const STALL_TIMEOUT_MS = 30_000
 
 const GitHubRelease = z.object({

@@ -13,8 +13,14 @@ export interface Release {
   assets: ReleaseAsset[]
 }
 
+/**
+ * The repository whose releases the update check reads. IOloom has its own versions, so it
+ * must not read the releases of the upstream OpenPLC Editor.
+ */
+export const RELEASES_REPO = 'Stiven-Gjekaj/IOloom'
+
 /** Where every installer is published; anything else in a release response is not downloaded. */
-export const RELEASE_DOWNLOAD_PREFIX = 'https://github.com/Autonomy-Logic/openplc-editor/releases/download/'
+export const RELEASE_DOWNLOAD_PREFIX = `https://github.com/${RELEASES_REPO}/releases/download/`
 
 type InstallerTarget = 'windows' | 'windows-arm' | 'mac-intel' | 'mac-arm' | 'linux' | 'linux-arm'
 

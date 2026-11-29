@@ -26,6 +26,14 @@ describe('pickInstaller', () => {
     expect(pickInstaller(ASSETS, 'freebsd', 'x64')).toBeNull()
   })
 
+  it('never picks an installer of the upstream OpenPLC Editor', () => {
+    const upstream = ASSETS.map((asset) => ({
+      ...asset,
+      url: `https://github.com/Autonomy-Logic/openplc-editor/releases/download/v4.3.2/${asset.name}`,
+    }))
+    expect(pickInstaller(upstream, 'linux', 'x64')).toBeNull()
+  })
+
   it('never picks a file hosted anywhere else', () => {
     const elsewhere = ASSETS.map((asset) => ({ ...asset, url: `https://example.com/${asset.name}` }))
     expect(pickInstaller(elsewhere, 'linux', 'x64')).toBeNull()
