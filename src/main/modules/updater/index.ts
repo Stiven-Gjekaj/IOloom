@@ -6,7 +6,7 @@ import { basename, join } from 'path'
 import { z } from 'zod'
 
 import { store } from '../store'
-import { installerArchs, type Release, type ReleaseAsset,RELEASES_REPO } from './release-assets'
+import { installerArchs, type Release, type ReleaseAsset, RELEASES_REPO } from './release-assets'
 import { createUpdateService, type DownloadedFile, type UpdateService } from './update-service'
 import { compareVersions } from './version-order'
 
