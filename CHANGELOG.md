@@ -21,6 +21,13 @@ of the versions and the codenames.
   installers hold the arduino:avr core, so the simulator works with no
   network.
 
+### Changed
+
+- The installers are IOloom, with their own app ID and Linux package name. They
+  install next to OpenPLC Editor and do not replace it. The settings and the
+  recent projects stay shared with OpenPLC Editor.
+- The update check reads the IOloom releases, not the OpenPLC Editor releases.
+
 ### Fixed
 
 - The Windows installer did not build: the check for an open editor read a
