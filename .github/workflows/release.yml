@@ -490,6 +490,10 @@ jobs:
     # after a failed or cancelled build.
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -513,6 +517,12 @@ jobs:
         run: |
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
+
+      # Check one file with: gh attestation verify <file> --repo Stiven-Gjekaj/IOloom
+      - name: Attest the build provenance of each file
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: release-files/SHA256SUMS
 
       - name: Upload the release files
         uses: actions/upload-artifact@v4
