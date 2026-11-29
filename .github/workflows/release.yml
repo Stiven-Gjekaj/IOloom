@@ -536,7 +536,7 @@ jobs:
   # Create GitHub Release
   # =============================================================================
   create-release:
-    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64]
+    needs: [release-files]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -545,43 +545,48 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Get version
+      - name: Check that the tag matches the version
         id: version
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          VERSION="${{ github.ref_name }}"
-          VERSION="${VERSION#v}"
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          VERSION=$(node -p "require('./package.json').version")
+          APP_VERSION=$(node -p "require('./release/app/package.json').version")
+          if [ "$TAG" != "v$VERSION" ] || [ "$APP_VERSION" != "$VERSION" ]; then
+            echo "The tag $TAG does not match package.json ($VERSION) and release/app/package.json ($APP_VERSION)."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Download all artifacts
+      - name: Download the release files
         uses: actions/download-artifact@v4
         with:
-          path: artifacts
-
-      - name: List artifacts
-        run: find artifacts -type f -name "*" | head -50
+          name: release-files
+          path: release-files
 
       - name: Determine if prerelease
         id: prerelease
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if [[ "${{ github.ref }}" == *"beta"* ]] || [[ "${{ github.ref }}" == *"alpha"* ]] || [[ "${{ github.ref }}" == *"rc"* ]]; then
-            echo "flag=--prerelease" >> $GITHUB_OUTPUT
+          # A semantic version with a suffix, such as 1.0.0-rc.1, is a prerelease.
+          if [[ "$VERSION" == *-* ]]; then
+            echo "flag=--prerelease" >> "$GITHUB_OUTPUT"
           else
-            echo "flag=" >> $GITHUB_OUTPUT
+            echo "flag=" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create GitHub Release
+      # A person reads the draft and publishes it (docs/releasing.md).
+      - name: Open a draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "${{ github.ref_name }}" \
-            --title "OpenPLC Editor v${{ steps.version.outputs.version }}" \
+          gh release create "$TAG" \
+            --draft \
+            --verify-tag \
+            --title "$VERSION" \
             --generate-notes \
             ${{ steps.prerelease.outputs.flag }} \
-            artifacts/macos-x64-dmg/*.dmg \
-            artifacts/macos-arm64-dmg/*.dmg \
-            artifacts/windows-x64-exe/*.exe \
-            artifacts/windows-arm64-exe/*.exe \
-            artifacts/linux-x64-appimage/*.AppImage \
-            artifacts/linux-arm64-appimage/*.AppImage \
-            artifacts/linux-x64-deb/*.deb \
-            artifacts/linux-arm64-deb/*.deb
+            release-files/*
