@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /**
- * The `name` from the nearest package.json at or above `from`.
+ * The app name from the nearest package.json at or above `from`: its `productName`, else
+ * its `name`.
  *
  * Walking up is required, not defensive: launched as `electron
  * path/to/build/cli.js`, `app.getAppPath()` is the BUILD directory, which has
@@ -17,6 +18,8 @@ export function nearestAppName(from: string): string | undefined {
       const manifest: unknown = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf-8'))
       if (typeof manifest === 'object' && manifest !== null) {
         const fields: Record<string, unknown> = { ...manifest }
+        // Electron prefers productName over name for app.getName(), and so userData.
+        if (typeof fields.productName === 'string' && fields.productName.length > 0) return fields.productName
         if (typeof fields.name === 'string' && fields.name.length > 0) return fields.name
       }
     } catch {
