@@ -31,6 +31,11 @@ jobs:
   build-macos:
     runs-on: macos-latest
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos' }}
+    env:
+      # With no certificate in the secrets, the build is unsigned: electron-builder
+      # does not look for an identity, and scripts/notarize.js does nothing.
+      IOLOOM_UNSIGNED_MAC: ${{ secrets.APPLE_CERTIFICATE_P12 == '' }}
+      CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.APPLE_CERTIFICATE_P12 != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -83,6 +88,7 @@ jobs:
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
       - name: Import Code Signing Certificate
+        if: ${{ env.IOLOOM_UNSIGNED_MAC != 'true' }}
         env:
           APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
