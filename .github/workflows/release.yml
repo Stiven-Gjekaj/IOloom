@@ -299,8 +299,10 @@ jobs:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
         run: npm run build
 
+      # The target names the architecture. With --arm64 alone, the x64 target
+      # of electron-builder.json is packed too, and it has no arduino:avr core.
       - name: Package for ARM64
-        run: npx electron-builder --win --arm64 --publish never
+        run: npx electron-builder --win nsis:arm64 --publish never
         env:
           CI: 'true'
 
