@@ -148,7 +148,7 @@ function segmentFor(projectId: string): string {
 ```
 
 An Edge id is already safe, so the common case reads as itself under
-`~/Library/Application Support/open-plc-editor/cloud-projects/<id>/`. Anything
+`~/Library/Application Support/IOloom/cloud-projects/<id>/`. Anything
 else is hashed, so no value of `projectPath` can escape the root with `..` or a
 separator. A test asserts this for `../../etc`, `a/b`, `..`, `.` and `x\y`.
 

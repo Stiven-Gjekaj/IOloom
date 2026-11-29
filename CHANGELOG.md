@@ -25,9 +25,9 @@ of the versions and the codenames.
 
 ### Changed
 
-- The installers are IOloom, with their own app ID and Linux package name. They
-  install next to OpenPLC Editor and do not replace it. The settings and the
-  recent projects stay shared with OpenPLC Editor.
+- The app is IOloom: its own name in the window, the menus, and the messages,
+  its own app ID and Linux package name, and its own settings folder. It
+  installs next to OpenPLC Editor and does not replace it or read its settings.
 - The update check reads the IOloom releases, not the OpenPLC Editor releases.
 
 ### Fixed
