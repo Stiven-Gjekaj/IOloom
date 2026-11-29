@@ -20,8 +20,7 @@
  * not waiting is what lets the CLI run on a machine with no display.
  */
 
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { RuntimeApiClient } from '@root/backend/editor/runtime/runtime-api-client'
 import { UserService } from '@root/backend/editor/services'
@@ -29,6 +28,7 @@ import { APP_VERSION } from '@root/frontend/data/constants/app-version'
 import { createOpenPLCStore, type OpenPLCStore } from '@root/frontend/store'
 import { app } from 'electron'
 
+import { nearestAppName } from './app-name'
 import { boolFlag, parseArgs, type ParsedArgs, stringFlag } from './args'
 import { cliArgv } from './argv'
 import { buildProject, runBuild } from './commands/build'
@@ -142,33 +142,6 @@ function alignUserDataWithEditor(explicitDir: string | undefined): void {
   // path explicitly does, and it is the value that actually matters here.
   app.setName(name)
   app.setPath('userData', join(app.getPath('appData'), name))
-}
-
-/**
- * The `name` from the nearest package.json at or above `from`.
- *
- * Walking up is required, not defensive: launched as `electron
- * path/to/build/cli.js`, `app.getAppPath()` is the BUILD directory, which has
- * no package.json — reading only there silently finds nothing and leaves the
- * process on the default "Electron" userData, which is how a board the GUI
- * builds fine comes back as "not found in hals.json or installed VPP packages".
- */
-function nearestAppName(from: string): string | undefined {
-  let directory = from
-  for (;;) {
-    try {
-      const manifest: unknown = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf-8'))
-      if (typeof manifest === 'object' && manifest !== null) {
-        const fields: Record<string, unknown> = { ...manifest }
-        if (typeof fields.name === 'string' && fields.name.length > 0) return fields.name
-      }
-    } catch {
-      // No manifest here; try the parent.
-    }
-    const parent = dirname(directory)
-    if (parent === directory) return undefined
-    directory = parent
-  }
 }
 
 /** Where session records and sockets live: per-user, beside the editor's own state. */
