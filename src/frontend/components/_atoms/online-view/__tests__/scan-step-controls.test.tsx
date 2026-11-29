@@ -6,10 +6,10 @@ import { createStoreWrapper, createTestPorts, createTestStore } from '@root/fron
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { toast } from '../../../_features/[app]/toast/use-toast'
+import { toast } from '../../../../utils/toast'
 import { OnlineViewBadge } from '../index'
 
-jest.mock('../../../_features/[app]/toast/use-toast', () => ({ toast: jest.fn() }))
+jest.mock('../../../../utils/toast', () => ({ toast: jest.fn() }))
 
 const BOARD = 'Step Board'
 

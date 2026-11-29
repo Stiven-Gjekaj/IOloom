@@ -12,11 +12,11 @@
  */
 import { useCallback, useState } from 'react'
 
-import type { PlcStepResult } from '../../backend/shared/debug/types'
+import type { PlcStepResult } from '../../middleware/shared/ports/debugger-port'
 import { useDebugger } from '../../middleware/shared/providers'
 import { resolveTargetCapabilities } from '../../middleware/shared/utils/target-capabilities'
-import { toast } from '../components/_features/[app]/toast/use-toast'
 import { useOpenPLCStore } from '../store'
+import { toast } from '../utils/toast'
 import { useIsDebuggerVisible } from './use-debug-value'
 
 export type ScanStepAction = 'PAUSE' | 'STEP' | 'RESUME'

@@ -31,6 +31,9 @@
 import type { PlcControlResult, PlcStepResult } from '../../../backend/shared/debug/types'
 import type { DebugSetResult, DebugVariableResult, Md5VerifyResult, Unsubscribe } from './types'
 
+/** The FC 0x4e acknowledgement. The hooks take it from this port, not from the protocol module. */
+export type { PlcStepResult }
+
 export interface DebuggerPort {
   /**
    * Start a debug session over the session the connection manager holds.
