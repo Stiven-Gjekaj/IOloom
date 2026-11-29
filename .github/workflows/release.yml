@@ -482,6 +482,47 @@ jobs:
           if-no-files-found: error
 
   # =============================================================================
+  # Release files: one folder with each installer and its SHA256SUMS
+  # =============================================================================
+  release-files:
+    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64]
+    # A run by hand can build some platforms only. Hash what was built, but not
+    # after a failed or cancelled build.
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect the files
+        run: |
+          mkdir release-files
+          find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
+            -exec mv -n {} release-files/ \;
+          count=$(find artifacts -type f | wc -l)
+          if [ "$count" -ne 0 ]; then
+            echo "Files with the same name, or of an unknown type:"
+            find artifacts -type f
+            exit 1
+          fi
+
+      - name: Write SHA256SUMS
+        working-directory: release-files
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release-files/
+          retention-days: 30
+          if-no-files-found: error
+
+  # =============================================================================
   # Create GitHub Release
   # =============================================================================
   create-release:
