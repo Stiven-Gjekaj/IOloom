@@ -16,3 +16,12 @@ of the versions and the codenames.
   it run again. Build and upload the program again to use it on a board.
 - The online view: during a debug session, the editor panel has a green
   border and an "Online" badge.
+- A release workflow. A tag builds the six installers, writes `SHA256SUMS`,
+  attests the build provenance of each file, and opens a draft release. The
+  installers hold the arduino:avr core, so the simulator works with no
+  network.
+
+### Fixed
+
+- The Windows installer did not build: the check for an open editor read a
+  flag that no step set.

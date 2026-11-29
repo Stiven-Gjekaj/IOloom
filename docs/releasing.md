@@ -83,10 +83,15 @@ Each release note has these parts:
    `SHA256SUMS`, makes an attestation of build provenance for each file, and
    opens a **draft** release. It stops if the tag does not match the version
    in `package.json`.
-6. Read the draft and the list of files. Publish it.
+6. Read the draft and the list of files. Add the codename to the title, such
+   as `0.3.0 "Contactor"`. Publish it.
 
-A run of the release workflow by hand builds and hashes everything, and
-publishes nothing. Use it to test the workflow.
+A run of the release workflow by hand builds, hashes, and attests the files
+of the platforms that you choose, and publishes nothing. The files are in the
+`release-files` artifact of the run. Use it to test the workflow.
+
+The builds carry no certificate while the repository has no Apple secrets.
+Then the macOS job skips the signature and the notarization.
 
 ## Check a download
 
