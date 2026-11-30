@@ -5,6 +5,21 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- The symbol library, in the explorer. It shows the symbols of three
+  libraries: the IOloom PLC cards, the QElectroTech collection, and your own
+  library. The search finds a symbol by its name in any language, by its
+  folder, or by its file name.
+- The installers hold the QElectroTech element collection: 9028 symbols at a
+  pinned commit, with its license and credit files. It works with no network.
+- Generic PLC I/O cards: digital inputs and outputs with 8 or 16 channels,
+  analog inputs with 4 channels, and analog outputs with 2 channels. The name
+  of each terminal is its channel, such as `DI3`.
+- Import of one `.elmt` file, or of a folder of them, into your own library.
+  A file that does not load gives a clear error and stays out.
+- CI reads and draws each element of the QElectroTech collection.
+
 ## 0.1.0 "Ampere" (2026-11-29)
 
 ### New

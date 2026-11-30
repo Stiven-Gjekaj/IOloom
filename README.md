@@ -152,4 +152,6 @@ new program.
 IOloom is GPL-3.0. See [LICENSE](LICENSE).
 OpenPLC Editor is GPL-3.0.
 The QElectroTech elements are free to use in a diagram. Outside a diagram,
-they are under CC-BY 3.0, and IOloom gives the credit that it requires.
+they are under CC-BY 3.0, and IOloom gives the credit that it requires: the
+installer holds the collection with its `ELEMENTS.LICENSE` and a
+`CREDITS.txt` that names the source commit.
