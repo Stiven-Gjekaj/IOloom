@@ -1,0 +1,35 @@
+name: CI - Symbols
+
+on:
+  workflow_dispatch:
+  # Called from `ci.yml` on each push and pull request.
+  workflow_call:
+
+jobs:
+  full-collection:
+    name: Read each QElectroTech element
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The tests import strucpp through the jest configuration, so install it as the unit tests do.
+      - name: Install strucpp
+        run: npm run setup:strucpp
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
+
+      - name: Read each element
+        env:
+          IOLOOM_QET_ELEMENTS: ${{ github.workspace }}/resources/qet-elements
+        run: npx jest --config jest.config.json --ci --no-coverage src/ioloom/qet/__tests__/full-collection.test.ts
