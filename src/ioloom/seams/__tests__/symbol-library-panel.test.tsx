@@ -22,6 +22,7 @@ describe('SymbolLibraryPanel', () => {
         errors: [],
       })),
       svg: jest.fn(async () => '<svg/>'),
+      xml: jest.fn(async () => '<definition/>'),
       importFile: jest.fn(async () => null),
       importFolder: jest.fn(async () => null),
     }

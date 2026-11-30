@@ -8,6 +8,7 @@ export function createSymbolLibraryBridge(ipc: Pick<IpcRenderer, 'invoke'>): Sym
   return {
     list: () => ipc.invoke(SYMBOL_CHANNELS.list) as Promise<ListResult>,
     svg: (id) => ipc.invoke(SYMBOL_CHANNELS.svg, id) as Promise<string>,
+    xml: (id) => ipc.invoke(SYMBOL_CHANNELS.xml, id) as Promise<string>,
     importFile: () => ipc.invoke(SYMBOL_CHANNELS.importFile) as Promise<ImportResult | null>,
     importFolder: () => ipc.invoke(SYMBOL_CHANNELS.importFolder) as Promise<ImportResult | null>,
   }

@@ -73,7 +73,7 @@ describe('the symbol library seams', () => {
     const deps = { ipcMain: ipc.ipcMain, dialog: {}, getWindow: () => null, root: work }
     registerSymbolLibraryIpc(deps as unknown as SymbolLibraryMainDeps)
     expect(() => registerSymbolLibraryIpc(deps as unknown as SymbolLibraryMainDeps)).not.toThrow()
-    expect(ipc.handlers.size).toBe(4)
+    expect(ipc.handlers.size).toBe(Object.keys(SYMBOL_CHANNELS).length)
   })
 
   it('imports the file that the user picks, then lists and draws it', async () => {
@@ -92,6 +92,7 @@ describe('the symbol library seams', () => {
     expect(list.map((e) => e.names.en)).toEqual(['Coil'])
     expect(list.map((e) => e.category)).toEqual([['User library']])
     expect(await api.svg('user/coil.elmt')).toMatch(/^<svg /)
+    expect(await api.xml('user/coil.elmt')).toBe(elmt('{c}', 'Coil'))
   })
 
   it('imports the folder that the user picks', async () => {
@@ -158,5 +159,7 @@ describe('the symbol library seams', () => {
     expect(list.errors).toEqual([])
     expect(await api.svg('qet/10_electric/lamp.elmt')).toMatch(/^<svg /)
     expect(await api.svg(`ioloom/PLC cards/${IO_CARDS[0].key}.elmt`)).toMatch(/^<svg /)
+    expect(await api.xml('qet/10_electric/lamp.elmt')).toBe(elmt('{l}', 'Lamp'))
+    expect(await api.xml(`ioloom/PLC cards/${IO_CARDS[0].key}.elmt`)).toMatch(/^<definition /)
   })
 })

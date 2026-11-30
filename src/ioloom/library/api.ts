@@ -28,6 +28,8 @@ export interface SymbolLibraryApi {
   list(): Promise<ListResult>
   /** Draws one element of the library as SVG. */
   svg(id: string): Promise<string>
+  /** Gives the `.elmt` text of one element of the library. */
+  xml(id: string): Promise<string>
   /** Asks the user for one `.elmt` file and imports it. Gives null if the user cancels. */
   importFile(): Promise<ImportResult | null>
   /** Asks the user for a folder and imports each `.elmt` file in it. Gives null if the user cancels. */
@@ -38,6 +40,7 @@ export interface SymbolLibraryApi {
 export const SYMBOL_CHANNELS = {
   list: 'ioloom:symbols:list',
   svg: 'ioloom:symbols:svg',
+  xml: 'ioloom:symbols:xml',
   importFile: 'ioloom:symbols:import-file',
   importFolder: 'ioloom:symbols:import-folder',
 } as const

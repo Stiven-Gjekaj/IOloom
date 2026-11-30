@@ -70,6 +70,7 @@ describe('BuiltinLibrary', () => {
   it('draws an element as SVG', async () => {
     put('a/lamp.elmt', elmt('{1}', 'Lamp'))
     expect(await new BuiltinLibrary(work).svg('a/lamp.elmt')).toContain('<svg')
+    expect(await new BuiltinLibrary(work).xml('a/lamp.elmt')).toBe(elmt('{1}', 'Lamp'))
   })
 
   it('refuses a path that goes out of the library', async () => {

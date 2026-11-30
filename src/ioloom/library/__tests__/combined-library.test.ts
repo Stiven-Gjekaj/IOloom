@@ -14,6 +14,7 @@ const source = (key: string, label: string, list: ListResult | Error): LibrarySo
   label,
   list: () => (list instanceof Error ? Promise.reject(list) : Promise.resolve(list)),
   svg: (id) => Promise.resolve(`<svg id="${key}:${id}"/>`),
+  xml: (id) => Promise.resolve(`<definition id="${key}:${id}"/>`),
 })
 
 describe('CombinedLibrary', () => {
@@ -48,6 +49,8 @@ describe('CombinedLibrary', () => {
     const lib = new CombinedLibrary([source('qet', 'Q', empty), source('user', 'U', empty)])
     expect(await lib.svg('user/a/coil.elmt')).toBe('<svg id="user:a/coil.elmt"/>')
     expect(await lib.svg('qet/lamp.elmt')).toBe('<svg id="qet:lamp.elmt"/>')
+    expect(await lib.xml('user/a/coil.elmt')).toBe('<definition id="user:a/coil.elmt"/>')
+    await expect(lib.xml('none/coil.elmt')).rejects.toThrow('is not a symbol of the library')
   })
 
   it('refuses an ID with no known key', async () => {

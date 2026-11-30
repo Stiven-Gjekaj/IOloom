@@ -39,12 +39,30 @@ export interface SymbolLibraryMainDeps {
 export function registerSymbolLibraryIpc(deps: SymbolLibraryMainDeps): UserLibrary {
   const library = new UserLibrary(deps.root)
   const all = new CombinedLibrary([
-    { key: IOLOOM_KEY, label: 'IOloom', list: () => ioloomLibrary.list(), svg: (id: string) => ioloomLibrary.svg(id) },
+    {
+      key: IOLOOM_KEY,
+      label: 'IOloom',
+      list: () => ioloomLibrary.list(),
+      svg: (id: string) => ioloomLibrary.svg(id),
+      xml: (id: string) => ioloomLibrary.xml(id),
+    },
     ...(deps.builtin ?? []).map((b) => {
       const lib = new BuiltinLibrary(b.root)
-      return { key: b.key, label: b.label, list: () => lib.list(), svg: (id: string) => lib.svg(id) }
+      return {
+        key: b.key,
+        label: b.label,
+        list: () => lib.list(),
+        svg: (id: string) => lib.svg(id),
+        xml: (id: string) => lib.xml(id),
+      }
     }),
-    { key: USER_KEY, label: 'User library', list: () => library.list(), svg: (id: string) => library.svg(id) },
+    {
+      key: USER_KEY,
+      label: 'User library',
+      list: () => library.list(),
+      svg: (id: string) => library.svg(id),
+      xml: (id: string) => library.xml(id),
+    },
   ])
   const { ipcMain } = deps
 
@@ -67,6 +85,10 @@ export function registerSymbolLibraryIpc(deps: SymbolLibraryMainDeps): UserLibra
     [SYMBOL_CHANNELS.svg]: async (_e, id) => {
       if (typeof id !== 'string') throw new Error('The symbol ID must be a string.')
       return all.svg(id)
+    },
+    [SYMBOL_CHANNELS.xml]: async (_e, id) => {
+      if (typeof id !== 'string') throw new Error('The symbol ID must be a string.')
+      return all.xml(id)
     },
     [SYMBOL_CHANNELS.importFile]: async (): Promise<ImportResult | null> => {
       const file = await pick('file')

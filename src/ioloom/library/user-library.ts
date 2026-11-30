@@ -30,9 +30,14 @@ export class UserLibrary {
     return buildIndex(this.root)
   }
 
+  /** Gives the `.elmt` text of one element of the library. */
+  xml(id: string): Promise<string> {
+    return readFile(this.pathOf(id), 'utf8')
+  }
+
   /** Draws one element of the library as SVG. */
   async svg(id: string): Promise<string> {
-    return renderSvg(readElmt(await readFile(this.pathOf(id), 'utf8')), { showTerminals: false, scale: 1 })
+    return renderSvg(readElmt(await this.xml(id)), { showTerminals: false, scale: 1 })
   }
 
   /** Copies one `.elmt` file into the top folder of the library. */

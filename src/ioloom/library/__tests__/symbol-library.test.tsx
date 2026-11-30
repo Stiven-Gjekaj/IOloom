@@ -24,6 +24,7 @@ function fakeApi(start: ListResult, overrides: Partial<SymbolLibraryApi> = {}): 
   return {
     list: jest.fn(async () => current),
     svg: jest.fn(async (id: string) => `<svg xmlns="http://www.w3.org/2000/svg"><title>${id}</title></svg>`),
+    xml: jest.fn(async () => '<definition/>'),
     importFile: jest.fn(async () => null),
     importFolder: jest.fn(async () => null),
     ...overrides,

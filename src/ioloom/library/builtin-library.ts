@@ -76,8 +76,13 @@ export class BuiltinLibrary {
     return buildIndex(this.root)
   }
 
+  /** Gives the `.elmt` text of one element of the library. */
+  xml(id: string): Promise<string> {
+    return readFile(elmtPath(this.root, id), 'utf8')
+  }
+
   /** Draws one element of the library as SVG. */
   async svg(id: string): Promise<string> {
-    return renderSvg(readElmt(await readFile(elmtPath(this.root, id), 'utf8')), { showTerminals: false, scale: 1 })
+    return renderSvg(readElmt(await this.xml(id)), { showTerminals: false, scale: 1 })
   }
 }

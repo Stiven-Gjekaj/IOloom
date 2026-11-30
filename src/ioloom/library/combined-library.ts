@@ -10,6 +10,7 @@ export interface LibrarySource {
   label: string
   list(): Promise<ListResult>
   svg(id: string): Promise<string>
+  xml(id: string): Promise<string>
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
@@ -55,12 +56,23 @@ export class CombinedLibrary {
     return result
   }
 
-  /** Draws one element as SVG. The ID must start with the key of a library. */
-  svg(id: string): Promise<string> {
+  // Finds the library of an ID and the path in it.
+  private route(id: string): { source: LibrarySource; path: string } | null {
     const cut = id.indexOf('/')
     const source = cut > 0 ? this.sources.find((s) => s.key === id.slice(0, cut)) : undefined
-    if (!source) return Promise.reject(new Error(`"${id}" is not a symbol of the library.`))
-    return source.svg(id.slice(cut + 1))
+    return source ? { source, path: id.slice(cut + 1) } : null
+  }
+
+  /** Draws one element as SVG. The ID must start with the key of a library. */
+  svg(id: string): Promise<string> {
+    const r = this.route(id)
+    return r ? r.source.svg(r.path) : Promise.reject(new Error(`"${id}" is not a symbol of the library.`))
+  }
+
+  /** Gives the `.elmt` text of one element. The ID must start with the key of a library. */
+  xml(id: string): Promise<string> {
+    const r = this.route(id)
+    return r ? r.source.xml(r.path) : Promise.reject(new Error(`"${id}" is not a symbol of the library.`))
   }
 
   /** Gives the IDs in the combined library of the paths in an import result of one library. */
