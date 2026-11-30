@@ -92,3 +92,6 @@ scripts/dev-transpile-project.ts
 
 # The arduino:avr core for the installer. scripts/download-arduino-core.js fills it.
 resources/arduino-core/
+
+# The QElectroTech element collection for the installer. scripts/download-qet-elements.ts fills it.
+resources/qet-elements/

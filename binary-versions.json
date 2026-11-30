@@ -5,5 +5,9 @@
   },
   "arduino-avr": {
     "version": "1.8.8"
+  },
+  "qet-elements": {
+    "repository": "qelectrotech/qelectrotech-elements",
+    "commit": "661f5e9ce5caa76277cafd3ebf0e0320fc4af229"
   }
 }
