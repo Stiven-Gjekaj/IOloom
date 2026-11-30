@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.2.0 "Busbar" (2026-11-30)
+
 ### New
 
 - The symbol library, in the explorer. It shows the symbols of three
