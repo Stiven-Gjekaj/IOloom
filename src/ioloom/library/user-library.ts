@@ -1,34 +1,16 @@
 // The user symbol library: a folder of `.elmt` files on the disk.
 // This file runs in the Electron main process. It uses Node, but not Electron.
 import { createHash } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { basename, dirname, relative, resolve } from 'node:path'
 
 import { readElmt } from '../qet/read-elmt'
 import { renderSvg } from '../qet/render-svg'
 import type { FileError, ImportResult, ListResult } from './api'
+import { elmtPath, findElmt, message, toPosix } from './files'
 import { type SymbolEntry, toEntry } from './library-index'
 
-const isElmt = (name: string): boolean => name.toLowerCase().endsWith('.elmt')
-const toPosix = (p: string): string => p.split(sep).join('/')
-const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 const digest = (s: string): string => createHash('sha256').update(s).digest('hex')
-
-// Finds the .elmt files under a folder. It does not follow symbolic links, so a loop cannot occur.
-async function findElmt(dir: string): Promise<string[]> {
-  const found: string[] = []
-  const walk = async (d: string): Promise<void> => {
-    const names = (await readdir(d)).sort()
-    for (const name of names) {
-      const p = join(d, name)
-      const st = await lstat(p)
-      if (st.isDirectory()) await walk(p)
-      else if (st.isFile() && isElmt(name)) found.push(p)
-    }
-  }
-  await walk(dir)
-  return found
-}
 
 export class UserLibrary {
   readonly root: string
@@ -39,9 +21,7 @@ export class UserLibrary {
 
   /** Gives the absolute path of a library path. Refuses a path that goes out of the library. */
   private pathOf(id: string): string {
-    const p = resolve(this.root, ...id.split('/'))
-    if (!p.startsWith(this.root + sep) || !isElmt(p)) throw new Error(`"${id}" is not a symbol of the library.`)
-    return p
+    return elmtPath(this.root, id)
   }
 
   /** Reads each element of the library. */
