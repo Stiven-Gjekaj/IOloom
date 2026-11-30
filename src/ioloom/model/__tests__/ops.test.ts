@@ -11,6 +11,7 @@ import {
   pasteClip,
   placeSymbol,
   rotatePlacements,
+  setDescription,
   setDesignation,
   setTitleBlock,
   setWireNumber,
@@ -157,5 +158,17 @@ describe('the schematic operations', () => {
     expect(one.sheets.map((x) => x.id)).toEqual([two.sheetId])
     expect(one.devices).toEqual([])
     expect(deleteSheet(one, two.sheetId)).toBe(one)
+  })
+
+  it('gives the same schematic for an edit that changes nothing, so the history gets no empty step', () => {
+    const { s, sheet, coil, button } = base()
+    const w = addWire(s, sheet, { placementId: coil, terminalId: 'a' }, { placementId: button, terminalId: 'b' })!
+    const t = w.schematic
+    expect(setTitleBlock(t, sheet, { title: 'Control' })).toBe(t)
+    expect(setWireNumber(t, sheet, w.wireId, '')).toBe(t)
+    expect(setDesignation(t, coil, '-K1')).toBe(t)
+    const deviceId = t.sheets[0].placements[0].deviceId
+    expect(setDescription(t, deviceId, '')).toBe(t)
+    expect(setDescription(t, deviceId, 'Main')).not.toBe(t)
   })
 })

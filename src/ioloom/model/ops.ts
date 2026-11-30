@@ -56,6 +56,8 @@ export function deleteSheet(s: Schematic, sheetId: string): Schematic {
 }
 
 export function setTitleBlock(s: Schematic, sheetId: string, fields: Partial<TitleBlock>): Schematic {
+  const sheet = s.sheets.find((sh) => sh.id === sheetId)
+  if (sheet && Object.entries(fields).every(([k, v]) => sheet.titleBlock[k as keyof TitleBlock] === v)) return s
   return mapSheet(s, sheetId, (sh) => ({ ...sh, titleBlock: { ...sh.titleBlock, ...fields } }))
 }
 
@@ -170,6 +172,8 @@ export function addWire(
 /** Sets the wire number of a wire. An empty number gives the wire an automatic number again. */
 export function setWireNumber(s: Schematic, sheetId: string, wireId: string, wireNumber: string): Schematic {
   const n = wireNumber.trim()
+  const wire = s.sheets.find((sh) => sh.id === sheetId)?.wires.find((w) => w.id === wireId)
+  if (wire && (wire.wireNumber ?? '') === n) return s
   return mapSheet(s, sheetId, (sh) => ({
     ...sh,
     wires: sh.wires.map((w) => {
@@ -192,6 +196,7 @@ export function setDesignation(s: Schematic, placementId: string, designation: s
   const d = designation.trim()
   const placement = findPlacement(s, placementId)
   if (!placement || d === '') return s
+  if (s.devices.find((dev) => dev.id === placement.deviceId)?.designation === d) return s
   const other = s.devices.find((dev) => dev.designation === d && dev.id !== placement.deviceId)
   if (other) {
     return pruneDevices({
@@ -206,6 +211,7 @@ export function setDesignation(s: Schematic, placementId: string, designation: s
 }
 
 export function setDescription(s: Schematic, deviceId: string, description: string): Schematic {
+  if (s.devices.find((d) => d.id === deviceId)?.description === description) return s
   return { ...s, devices: s.devices.map((d) => (d.id === deviceId ? { ...d, description } : d)) }
 }
 
