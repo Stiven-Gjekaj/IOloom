@@ -10,6 +10,8 @@ export interface SymbolLibraryProps {
   api: SymbolLibraryApi
   /** The language of the names, for example "en" or "de-AT". */
   lang: string
+  /** Called when the user picks a symbol, for example to place it on a schematic. With no handler, the symbols are a list only. */
+  onPick?: (entry: SymbolEntry) => void
 }
 
 function Thumbnail({ api, id }: { api: SymbolLibraryApi; id: string }): ReactElement {
@@ -33,7 +35,7 @@ function Thumbnail({ api, id }: { api: SymbolLibraryApi; id: string }): ReactEle
   )
 }
 
-export function SymbolLibrary({ api, lang }: SymbolLibraryProps): ReactElement {
+export function SymbolLibrary({ api, lang, onPick }: SymbolLibraryProps): ReactElement {
   const [list, setList] = useState<ListResult | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -142,21 +144,33 @@ export function SymbolLibrary({ api, lang }: SymbolLibraryProps): ReactElement {
             {list.errors.length > 0 && ` ${list.errors.length} files in the library do not load.`}
           </p>
           <ul aria-label='Symbols' className='flex-1 overflow-auto px-1'>
-            {shown.map((e) => (
-              <li
-                key={e.id}
-                title={e.id}
-                className='flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-850'
-              >
-                <Thumbnail api={api} id={e.id} />
-                <div className='min-w-0'>
-                  <p className='truncate font-caption text-xs'>{displayName(e, lang)}</p>
-                  {e.category.length > 0 && (
-                    <p className='truncate font-caption text-[10px] text-neutral-500'>{e.category.join(' / ')}</p>
+            {shown.map((e) => {
+              const name = displayName(e, lang)
+              const content = (
+                <>
+                  <Thumbnail api={api} id={e.id} />
+                  <div className='min-w-0 text-left'>
+                    <p className='truncate font-caption text-xs'>{name}</p>
+                    {e.category.length > 0 && (
+                      <p className='truncate font-caption text-[10px] text-neutral-500'>{e.category.join(' / ')}</p>
+                    )}
+                  </div>
+                </>
+              )
+              const row =
+                'flex w-full items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-850'
+              return (
+                <li key={e.id} title={e.id}>
+                  {onPick ? (
+                    <button type='button' className={row} aria-label={`Place ${name}`} onClick={() => onPick(e)}>
+                      {content}
+                    </button>
+                  ) : (
+                    <div className={row}>{content}</div>
                   )}
-                </div>
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ul>
         </>
       )}

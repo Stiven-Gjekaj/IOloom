@@ -41,6 +41,17 @@ const names = (): string[] =>
     .map((li) => li.querySelector('p')?.textContent ?? '')
 
 describe('SymbolLibrary', () => {
+  it('gives the picked symbol to the pick handler, and shows no buttons with no handler', async () => {
+    const onPick = jest.fn()
+    const { unmount } = render(<SymbolLibrary api={fakeApi({ entries: [lamp], errors: [] })} lang='en' onPick={onPick} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Place Lamp' }))
+    expect(onPick).toHaveBeenCalledWith(lamp)
+    unmount()
+    render(<SymbolLibrary api={fakeApi({ entries: [lamp], errors: [] })} lang='en' />)
+    expect(await screen.findByText('Lamp')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Place Lamp' })).toBeNull()
+  })
+
   it('shows each symbol of the library, with its name in the language and its folders', async () => {
     render(<SymbolLibrary api={fakeApi({ entries: [lamp, contactor], errors: [] })} lang='de' />)
     await screen.findByText('2 symbols')
