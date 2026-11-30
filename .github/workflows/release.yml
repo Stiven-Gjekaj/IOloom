@@ -52,10 +52,14 @@ jobs:
           path: |
             resources/bin
             resources/arduino-core
+            resources/qet-elements
           key: binaries-macOS-${{ hashFiles('binary-versions.json') }}
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
 
       - name: Download the arduino:avr core for ARM64
         run: node scripts/download-arduino-core.js --arch arm64
@@ -173,10 +177,14 @@ jobs:
           path: |
             resources/bin
             resources/arduino-core
+            resources/qet-elements
           key: binaries-Windows-x64-${{ hashFiles('binary-versions.json') }}
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
 
       - name: Download the arduino:avr core for x64
         run: node scripts/download-arduino-core.js --arch x64
@@ -261,10 +269,14 @@ jobs:
           path: |
             resources/bin
             resources/arduino-core
+            resources/qet-elements
           key: binaries-Windows-arm64-${{ hashFiles('binary-versions.json') }}
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
 
       - name: Download the arduino:avr core for ARM64
         run: node scripts/download-arduino-core.js --arch arm64 --cli-arch x64
@@ -346,10 +358,14 @@ jobs:
           path: |
             resources/bin
             resources/arduino-core
+            resources/qet-elements
           key: binaries-Linux-x64-${{ hashFiles('binary-versions.json') }}
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
 
       - name: Download the arduino:avr core for x64
         run: node scripts/download-arduino-core.js --arch x64
@@ -418,10 +434,14 @@ jobs:
           path: |
             resources/bin
             resources/arduino-core
+            resources/qet-elements
           key: binaries-Linux-arm64-${{ hashFiles('binary-versions.json') }}
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download the QElectroTech elements
+        run: npx ts-node scripts/download-qet-elements.ts
 
       - name: Download the arduino:avr core for ARM64
         run: node scripts/download-arduino-core.js --arch arm64

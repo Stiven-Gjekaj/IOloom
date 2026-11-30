@@ -470,6 +470,15 @@ const createMainWindow = async () => {
     dialog,
     getWindow: () => mainWindow,
     root: join(app.getPath('userData'), 'ioloom', 'symbols'),
+    builtin: [
+      {
+        key: 'qet',
+        label: 'QElectroTech',
+        root: app.isPackaged
+          ? join(process.resourcesPath, 'qet-elements')
+          : join(__dirname, '../../resources/qet-elements'),
+      },
+    ],
   })
   if (firstWindow) arduinoDependencies.startup.start(userService.initialize())
 }

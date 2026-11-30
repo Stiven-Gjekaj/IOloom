@@ -20,6 +20,11 @@
       "to": "./examples"
     },
     {
+      "from": "./resources/qet-elements",
+      "to": "./qet-elements",
+      "filter": ["**/*", "!.commit"]
+    },
+    {
       "from": "./node_modules/strucpp/src/runtime/include",
       "to": "./strucpp/runtime/include"
     },
