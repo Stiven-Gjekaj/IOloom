@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 
+import { isSchematicActive } from '../../../ioloom/seams/schematic-project'
 import { useAccelerator, useCapabilities, useProject, useTheme, useWindow } from '../../../middleware/shared/providers'
 import { executeExportPlcopen } from '../../services/export-actions'
 import { openDiagnosticsTab } from '../../services/io-diagnostics/open-tab'
@@ -376,6 +377,8 @@ const AcceleratorHandler = () => {
 
   useEffect(() => {
     const unsub = accelerator.onUndo(() => {
+      // IOloom: the schematic tab takes the Undo of the menu itself.
+      if (isSchematicActive(store)) return
       if (!hasOpenProject(store) || isEditingLocked(store) || !meta?.name) return
       if (!undo(meta.name)) notifyStaleBody(meta.name)
     })
@@ -384,6 +387,7 @@ const AcceleratorHandler = () => {
 
   useEffect(() => {
     const unsub = accelerator.onRedo(() => {
+      if (isSchematicActive(store)) return
       if (!hasOpenProject(store) || isEditingLocked(store) || !meta?.name) return
       if (!redo(meta.name)) notifyStaleBody(meta.name)
     })
