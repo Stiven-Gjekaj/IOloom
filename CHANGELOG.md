@@ -5,6 +5,28 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- The schematic editor. "Open schematic" in the symbol library opens it in a
+  tab. Pick a symbol in the library, then click on the sheet to place it.
+- Sheets of A3 landscape with a frame of columns and rows, and a title block
+  with the title, the project, the author, the date, the revision, and the
+  sheet number. Add and delete sheets in the sheet tabs.
+- Wires with only horizontal and vertical segments. Click a terminal, click
+  points for the bends, then click the other terminal.
+- Device designations such as `-K1`. A new device gets the letter of its
+  symbol (IEC 81346-2) and the next free number. Type the designation of
+  another device to join it, for example the contact of a relay to its coil.
+- Wire numbers: each net gets a number. A number that you set is used for the
+  whole net.
+- Grid snap, multi-select with Shift and with a box, move with the mouse or
+  the arrow keys, rotate (R), delete, copy and paste, align, zoom to fit (F),
+  undo and redo, and find a device by its designation or description.
+- Export of one sheet as SVG or PNG, and of all sheets as one PDF.
+- The schematic is saved with the project, in the `ioloom/` folder: one file
+  for each sheet, and a copy of each symbol, so a project opens with no
+  library.
+
 ## 0.2.0 "Busbar" (2026-11-30)
 
 ### New
