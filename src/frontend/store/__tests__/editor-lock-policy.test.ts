@@ -25,6 +25,7 @@ const EXPECTED: Record<EditorModel['type'], EditorLockPolicy> = {
   'plc-package-manager': 'self-locked',
   'plc-library-manager': 'self-locked',
   'plc-library-manifest': 'self-locked',
+  'ioloom-schematic': 'self-locked',
   'plc-ethercat-device': 'self-locked',
   'plc-ethercat-module': 'self-locked',
 }
@@ -41,7 +42,7 @@ describe('editorLockPolicy', () => {
   })
 
   it('should classify every editor type', () => {
-    expect(Object.keys(EXPECTED)).toHaveLength(19)
+    expect(Object.keys(EXPECTED)).toHaveLength(20)
   })
 
   it('should never answer outside the three policies', () => {
