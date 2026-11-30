@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { SYMBOL_CHANNELS } from '../../library/api'
+import { IO_CARDS } from '../../library/io-cards'
 import { registerSymbolLibraryIpc, type SymbolLibraryMainDeps } from '../symbol-library-main'
 import { createSymbolLibraryBridge } from '../symbol-library-preload'
 
@@ -87,9 +88,9 @@ describe('the symbol library seams', () => {
         filters: [{ name: 'QElectroTech element', extensions: ['elmt'] }],
       }),
     )
-    const list = await api.list()
-    expect(list.entries.map((e) => e.names.en)).toEqual(['Coil'])
-    expect(list.entries.map((e) => e.category)).toEqual([['User library']])
+    const list = (await api.list()).entries.filter((e) => e.id.startsWith('user/'))
+    expect(list.map((e) => e.names.en)).toEqual(['Coil'])
+    expect(list.map((e) => e.category)).toEqual([['User library']])
     expect(await api.svg('user/coil.elmt')).toMatch(/^<svg /)
   })
 
@@ -150,10 +151,12 @@ describe('the symbol library seams', () => {
     await api.importFile()
     const list = await api.list()
     expect(list.entries.map((e) => [e.id, e.category])).toEqual([
+      ...IO_CARDS.map((c) => [`ioloom/PLC cards/${c.key}.elmt`, ['IOloom', 'PLC cards']]),
       ['qet/10_electric/lamp.elmt', ['QElectroTech', '10_electric']],
       ['user/coil.elmt', ['User library']],
     ])
     expect(list.errors).toEqual([])
     expect(await api.svg('qet/10_electric/lamp.elmt')).toMatch(/^<svg /)
+    expect(await api.svg(`ioloom/PLC cards/${IO_CARDS[0].key}.elmt`)).toMatch(/^<svg /)
   })
 })

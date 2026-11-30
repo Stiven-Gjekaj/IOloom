@@ -4,6 +4,7 @@ import type { BrowserWindow, Dialog, IpcMain } from 'electron'
 import { type ImportResult, SYMBOL_CHANNELS } from '../library/api'
 import { BuiltinLibrary } from '../library/builtin-library'
 import { CombinedLibrary } from '../library/combined-library'
+import { ioloomLibrary } from '../library/io-cards'
 import { UserLibrary } from '../library/user-library'
 
 /** A built-in library that the installer holds. */
@@ -17,6 +18,8 @@ export interface BuiltinRoot {
 
 /** The key of the user library in the symbol IDs. */
 export const USER_KEY = 'user'
+/** The key of the IOloom library (the generic PLC I/O cards) in the symbol IDs. */
+export const IOLOOM_KEY = 'ioloom'
 
 export interface SymbolLibraryMainDeps {
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
@@ -25,7 +28,7 @@ export interface SymbolLibraryMainDeps {
   getWindow: () => BrowserWindow | null | undefined
   /** The folder of the user library. */
   root: string
-  /** The built-in libraries, in the order of the browser. */
+  /** The built-in libraries on the disk, in the order of the browser. The IOloom library comes first. */
   builtin?: BuiltinRoot[]
 }
 
@@ -36,6 +39,7 @@ export interface SymbolLibraryMainDeps {
 export function registerSymbolLibraryIpc(deps: SymbolLibraryMainDeps): UserLibrary {
   const library = new UserLibrary(deps.root)
   const all = new CombinedLibrary([
+    { key: IOLOOM_KEY, label: 'IOloom', list: () => ioloomLibrary.list(), svg: (id: string) => ioloomLibrary.svg(id) },
     ...(deps.builtin ?? []).map((b) => {
       const lib = new BuiltinLibrary(b.root)
       return { key: b.key, label: b.label, list: () => lib.list(), svg: (id: string) => lib.svg(id) }
