@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.3.0 "Contactor" (2026-11-30)
+
 ### New
 
 - The schematic editor. "Open schematic" in the symbol library opens it in a
