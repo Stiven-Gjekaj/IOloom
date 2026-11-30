@@ -74,6 +74,18 @@ describe('the schematic seams', () => {
     expect(await cancelled.bridge.saveExport('demo.pdf', 'pdf', new Uint8Array([1]))).toBeNull()
   })
 
+  it('gives the font of the PDF from the main process', async () => {
+    const ipc = fakeIpc()
+    registerSchematicIpc({
+      ipcMain: ipc.ipcMain,
+      dialog: {},
+      getWindow: () => null,
+      pdfFont: () => new Uint8Array([7]),
+    } as unknown as SchematicMainDeps)
+    expect(await createSchematicBridge(ipc.ipcRenderer as never).pdfFont()).toEqual(new Uint8Array([7]))
+    expect(await setup(null).bridge.pdfFont()).toBeUndefined()
+  })
+
   it('refuses an export request that is not valid', async () => {
     const { bridge } = setup(join(work, 'x'))
     await expect(bridge.saveExport('a', 'exe' as never, new Uint8Array([1]))).rejects.toThrow('not valid')

@@ -1,5 +1,7 @@
 // Writes the sheets of a schematic as one PDF, one page for each sheet, from the same drawing
 // operations as the SVG. This file has no dependency on Node, Electron, or React.
+// `@pdf-lib/fontkit` has only a default export in its ESM build, so a namespace import does not work.
+import fontkit from '@pdf-lib/fontkit'
 import { degrees, LineCapStyle, PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from 'pdf-lib'
 
 import type { Placement, Point, Schematic } from '../model/schematic'
@@ -8,11 +10,9 @@ import type { ElementSymbol, Primitive, StrokeStyle } from '../qet/model'
 import { rotate, SHEET } from '../schematic/geometry'
 import { type SheetOp, sheetOps } from '../schematic/sheet-ops'
 
-/** What the PDF writer needs from the host: a font with the Latin letters, and fontkit to read it. */
+/** The font of the PDF: a TrueType, OpenType, or WOFF font with the Latin letters. */
 export interface PdfFonts {
   regular: Uint8Array
-  // The type of `@pdf-lib/fontkit`. The host passes the module, so this file does not load it.
-  fontkit: Parameters<PDFDocument['registerFontkit']>[0]
 }
 
 type Rgb = ReturnType<typeof rgb>
@@ -247,7 +247,7 @@ export async function schematicPdf(s: Schematic, fonts?: PdfFonts, title = 'Sche
   const doc = await PDFDocument.create()
   let font: PDFFont
   if (fonts) {
-    doc.registerFontkit(fonts.fontkit)
+    doc.registerFontkit(fontkit)
     font = await doc.embedFont(fonts.regular, { subset: true })
   } else {
     font = await doc.embedFont(StandardFonts.Helvetica)

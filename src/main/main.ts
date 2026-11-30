@@ -32,6 +32,7 @@ import { clearCloudBuildRoot } from '../backend/editor/project/cloud-build-works
 import { logger, PouService, ProjectService, UserService } from '../backend/editor/services'
 import { resolveHtmlPath } from '../backend/editor/utils'
 import { getDesktopWasmCompileService } from '../backend/editor/wasm-toolchain/desktop-wasm-toolchain'
+import { getEmbeddedFontSet } from '../backend/shared/print/fonts/embedded-font-set'
 import { getErrorMessage } from '../frontend/utils/get-error-message'
 import { registerSchematicIpc } from '../ioloom/seams/schematic-main'
 import { registerSymbolLibraryIpc } from '../ioloom/seams/symbol-library-main'
@@ -466,7 +467,7 @@ const createMainWindow = async () => {
     arduinoDependencies,
   } as unknown as MainIpcModuleConstructor)
   mainIpcModule.setupMainIpcListener()
-  registerSchematicIpc({ ipcMain, dialog, getWindow: () => mainWindow })
+  registerSchematicIpc({ ipcMain, dialog, getWindow: () => mainWindow, pdfFont: () => getEmbeddedFontSet().sans })
   registerSymbolLibraryIpc({
     ipcMain,
     dialog,

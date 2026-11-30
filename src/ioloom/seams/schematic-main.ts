@@ -11,6 +11,7 @@ export const SCHEMATIC_CHANNELS = {
   load: 'ioloom:schematic:load',
   save: 'ioloom:schematic:save',
   saveExport: 'ioloom:schematic:save-export',
+  pdfFont: 'ioloom:schematic:pdf-font',
 } as const
 
 const FILTERS: Record<ExportKind, Electron.FileFilter> = {
@@ -23,6 +24,8 @@ export interface SchematicMainDeps {
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   dialog: Pick<Dialog, 'showSaveDialog'>
   getWindow: () => BrowserWindow | null | undefined
+  /** The font of the PDF export. The main process has the fonts of the upstream print. */
+  pdfFont?: () => Uint8Array
 }
 
 /** Registers the handlers. A second call replaces them. */
@@ -33,6 +36,7 @@ export function registerSchematicIpc(deps: SchematicMainDeps): void {
       if (typeof files !== 'object' || files === null) throw new Error('The schematic files must be an object.')
       await writeSchematicFolder(projectPath as string, files as Record<string, string>)
     },
+    [SCHEMATIC_CHANNELS.pdfFont]: () => Promise.resolve(deps.pdfFont?.()),
     [SCHEMATIC_CHANNELS.saveExport]: async (_e, defaultName, kind, data) => {
       if (
         typeof defaultName !== 'string' ||

@@ -30,7 +30,7 @@ const coil: SymbolCopy = {
     `</description></definition>`,
 }
 
-const host: SchematicHost = { saveExport: jest.fn(async () => '/out/file.svg'), pdfFonts: () => undefined }
+const host: SchematicHost = { saveExport: jest.fn(async () => '/out/file.svg'), pdfFont: async () => undefined }
 
 let n = 0
 beforeAll(() => {

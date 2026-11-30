@@ -8,6 +8,7 @@ export interface SchematicBridge {
   load(projectPath: string): Promise<Record<string, string>>
   save(projectPath: string, files: Record<string, string>): Promise<void>
   saveExport(defaultName: string, kind: ExportKind, data: Uint8Array): Promise<string | null>
+  pdfFont(): Promise<Uint8Array | undefined>
   /** The Undo and Redo of the Edit menu. Gives a function that stops the listener. */
   onUndo(callback: () => void): () => void
   onRedo(callback: () => void): () => void
@@ -30,6 +31,7 @@ export function createSchematicBridge(ipc: Pick<IpcRenderer, 'invoke' | 'on' | '
     save: (projectPath, files) => ipc.invoke(SCHEMATIC_CHANNELS.save, projectPath, files) as Promise<void>,
     saveExport: (defaultName, kind, data) =>
       ipc.invoke(SCHEMATIC_CHANNELS.saveExport, defaultName, kind, data) as Promise<string | null>,
+    pdfFont: () => ipc.invoke(SCHEMATIC_CHANNELS.pdfFont) as Promise<Uint8Array | undefined>,
     onUndo: (callback) => listen(UNDO, callback),
     onRedo: (callback) => listen(REDO, callback),
   }

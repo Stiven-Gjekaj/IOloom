@@ -220,7 +220,8 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       let data: Uint8Array
       let name: string
       if (kind === 'pdf') {
-        data = await schematicPdf(s0, host.pdfFonts(), base)
+        const font = await host.pdfFont()
+        data = await schematicPdf(s0, font ? { regular: font } : undefined, base)
         name = `${base}.pdf`
       } else {
         const svg = renderSheetSvg(s0, st.sheetIndex)
