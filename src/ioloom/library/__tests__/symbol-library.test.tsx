@@ -43,7 +43,9 @@ const names = (): string[] =>
 describe('SymbolLibrary', () => {
   it('gives the picked symbol to the pick handler, and shows no buttons with no handler', async () => {
     const onPick = jest.fn()
-    const { unmount } = render(<SymbolLibrary api={fakeApi({ entries: [lamp], errors: [] })} lang='en' onPick={onPick} />)
+    const { unmount } = render(
+      <SymbolLibrary api={fakeApi({ entries: [lamp], errors: [] })} lang='en' onPick={onPick} />,
+    )
     await userEvent.click(await screen.findByRole('button', { name: 'Place Lamp' }))
     expect(onPick).toHaveBeenCalledWith(lamp)
     unmount()
