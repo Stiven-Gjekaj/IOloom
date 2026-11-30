@@ -5,14 +5,9 @@ import type { BrowserWindow, Dialog, IpcMain } from 'electron'
 
 import { readSchematicFolder, writeSchematicFolder } from '../project/schematic-folder'
 import type { ExportKind } from '../schematic/host'
+import { SCHEMATIC_CHANNELS } from './schematic-channels'
 
-/** The IPC channels of the schematic. */
-export const SCHEMATIC_CHANNELS = {
-  load: 'ioloom:schematic:load',
-  save: 'ioloom:schematic:save',
-  saveExport: 'ioloom:schematic:save-export',
-  pdfFont: 'ioloom:schematic:pdf-font',
-} as const
+export { SCHEMATIC_CHANNELS }
 
 const FILTERS: Record<ExportKind, Electron.FileFilter> = {
   pdf: { name: 'PDF document', extensions: ['pdf'] },

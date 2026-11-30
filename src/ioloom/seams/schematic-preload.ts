@@ -2,7 +2,7 @@
 import type { IpcRenderer, IpcRendererEvent } from 'electron'
 
 import type { ExportKind } from '../schematic/host'
-import { SCHEMATIC_CHANNELS } from './schematic-main'
+import { SCHEMATIC_CHANNELS } from './schematic-channels'
 
 export interface SchematicBridge {
   load(projectPath: string): Promise<Record<string, string>>
