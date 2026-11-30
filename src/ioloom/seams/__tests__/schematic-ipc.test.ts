@@ -1,0 +1,91 @@
+/**
+ * @jest-environment node
+ */
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { registerSchematicIpc, SCHEMATIC_CHANNELS, type SchematicMainDeps } from '../schematic-main'
+import { createSchematicBridge } from '../schematic-preload'
+
+type Handler = (event: unknown, ...args: unknown[]) => Promise<unknown>
+
+// A fake ipcMain and ipcRenderer that connect the bridge of the preload to the handlers.
+function fakeIpc() {
+  const handlers = new Map<string, Handler>()
+  const listeners = new Map<string, Set<(e: unknown) => void>>()
+  return {
+    handlers,
+    emit: (channel: string) => listeners.get(channel)?.forEach((l) => l({})),
+    ipcMain: {
+      handle: (channel: string, h: Handler) => {
+        if (handlers.has(channel)) throw new Error(`second handler for ${channel}`)
+        handlers.set(channel, h)
+      },
+      removeHandler: (channel: string) => handlers.delete(channel),
+    },
+    ipcRenderer: {
+      invoke: (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args),
+      on: (channel: string, l: (e: unknown) => void) => {
+        if (!listeners.has(channel)) listeners.set(channel, new Set())
+        listeners.get(channel)!.add(l)
+      },
+      removeListener: (channel: string, l: (e: unknown) => void) => listeners.get(channel)?.delete(l),
+    },
+  }
+}
+
+let work: string
+beforeEach(() => {
+  work = mkdtempSync(join(tmpdir(), 'ioloom-sch-ipc-'))
+  writeFileSync(join(work, 'project.json'), '{}')
+})
+afterEach(() => rmSync(work, { recursive: true, force: true }))
+
+function setup(savePath: string | null) {
+  const ipc = fakeIpc()
+  const dialog = { showSaveDialog: jest.fn(async () => ({ canceled: savePath === null, filePath: savePath ?? '' })) }
+  registerSchematicIpc({ ipcMain: ipc.ipcMain, dialog, getWindow: () => null } as unknown as SchematicMainDeps)
+  return { ipc, dialog, bridge: createSchematicBridge(ipc.ipcRenderer as never) }
+}
+
+describe('the schematic seams', () => {
+  it('registers each channel once, also on a second call', () => {
+    const { ipc } = setup(null)
+    registerSchematicIpc({ ipcMain: ipc.ipcMain, dialog: {}, getWindow: () => null } as unknown as SchematicMainDeps)
+    expect([...ipc.handlers.keys()].sort()).toEqual(Object.values(SCHEMATIC_CHANNELS).sort())
+  })
+
+  it('saves and loads the files of a project', async () => {
+    const { bridge } = setup(null)
+    await bridge.save(work, { 'ioloom.json': '{"a":1}' })
+    expect(await bridge.load(work)).toEqual({ 'ioloom.json': '{"a":1}' })
+  })
+
+  it('writes an export where the user chooses, or nothing if the user cancels', async () => {
+    const target = join(work, 'out.pdf')
+    const { bridge, dialog } = setup(target)
+    expect(await bridge.saveExport('demo.pdf', 'pdf', new Uint8Array([37, 80, 68, 70]))).toBe(target)
+    expect(readFileSync(target, 'latin1')).toBe('%PDF')
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultPath: 'demo.pdf', filters: [{ name: 'PDF document', extensions: ['pdf'] }] }),
+    )
+    const cancelled = setup(null)
+    expect(await cancelled.bridge.saveExport('demo.pdf', 'pdf', new Uint8Array([1]))).toBeNull()
+  })
+
+  it('refuses an export request that is not valid', async () => {
+    const { bridge } = setup(join(work, 'x'))
+    await expect(bridge.saveExport('a', 'exe' as never, new Uint8Array([1]))).rejects.toThrow('not valid')
+  })
+
+  it('gives the Undo and Redo of the Edit menu to a listener until it stops', () => {
+    const { ipc, bridge } = setup(null)
+    const undo = jest.fn()
+    const stop = bridge.onUndo(undo)
+    ipc.emit('edit:undo-request')
+    stop()
+    ipc.emit('edit:undo-request')
+    expect(undo).toHaveBeenCalledTimes(1)
+  })
+})

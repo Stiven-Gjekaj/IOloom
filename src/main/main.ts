@@ -33,6 +33,7 @@ import { logger, PouService, ProjectService, UserService } from '../backend/edit
 import { resolveHtmlPath } from '../backend/editor/utils'
 import { getDesktopWasmCompileService } from '../backend/editor/wasm-toolchain/desktop-wasm-toolchain'
 import { getErrorMessage } from '../frontend/utils/get-error-message'
+import { registerSchematicIpc } from '../ioloom/seams/schematic-main'
 import { registerSymbolLibraryIpc } from '../ioloom/seams/symbol-library-main'
 import type { EdgeOAuthProviderId } from '../middleware/shared/ports/edge-account-port'
 import { VENDOR_DOCUMENT_SCHEME } from '../middleware/shared/vendor-document/document-url'
@@ -465,6 +466,7 @@ const createMainWindow = async () => {
     arduinoDependencies,
   } as unknown as MainIpcModuleConstructor)
   mainIpcModule.setupMainIpcListener()
+  registerSchematicIpc({ ipcMain, dialog, getWindow: () => mainWindow })
   registerSymbolLibraryIpc({
     ipcMain,
     dialog,
