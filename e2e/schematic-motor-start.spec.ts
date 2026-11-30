@@ -97,7 +97,7 @@ test('a motor start circuit is drawn, saved, opened again, and exported to PDF',
     await place(page, 'Start push button', 300, 350)
     await place(page, 'Contact', 400, 350)
     await place(page, 'Coil', 300, 470)
-    await expect(page.locator('[data-placement]')).toHaveCount(5)
+    await expect(page.locator('g[data-designation]')).toHaveCount(5)
 
     // The contact joins the relay of the coil.
     await page.locator('[data-designation="-K1"] rect').first().click({ force: true })
@@ -137,7 +137,7 @@ test('a motor start circuit is drawn, saved, opened again, and exported to PDF',
     page = await app.firstWindow()
     for (const w of app.windows()) if (w.url().includes('index.html')) page = w
     await openSchematic(page, name)
-    await expect(page.locator('[data-placement]')).toHaveCount(5)
+    await expect(page.locator('g[data-designation]')).toHaveCount(5)
     await expect(page.locator('g[data-wire]')).toHaveCount(5)
     for (const d of ['-F1', '-S1', '-S2']) await expect(page.locator(`[data-designation="${d}"]`)).toHaveCount(1)
     await expect(page.locator('[data-designation="-K2"]')).toHaveCount(2)
