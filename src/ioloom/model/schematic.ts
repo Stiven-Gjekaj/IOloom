@@ -1,0 +1,227 @@
+// The schematic model and its files in the `ioloom/` folder of a project.
+// See docs/architecture.md, section 4. This file has no dependency on Node, Electron, or React.
+import { z } from 'zod'
+
+/** The format of the files. A file with a higher version is from a newer IOloom. */
+export const FORMAT_VERSION = 1
+
+export type Rotation = 0 | 90 | 180 | 270
+
+export interface Point {
+  x: number
+  y: number
+}
+
+/** The project copy of a symbol. The project keeps it, so it opens with no library. */
+export interface SymbolCopy {
+  id: string
+  /** The symbol ID in the library (for example "qet/10_electric/..."), and the UUID of the element. */
+  source: { library: string; uuid: string }
+  /** The `.elmt` text. */
+  xml: string
+}
+
+/** One real item, for example -S1 (a push button) or -K1 (a relay). It can have many placements. */
+export interface Device {
+  id: string
+  designation: string
+  description: string
+}
+
+/** One symbol of one device on one sheet. (x, y) is the hotspot of the symbol on the sheet. */
+export interface Placement {
+  id: string
+  deviceId: string
+  symbolId: string
+  x: number
+  y: number
+  /** Clockwise, in degrees. */
+  rotation: Rotation
+}
+
+export interface WireEnd {
+  placementId: string
+  /** The UUID of the terminal in the symbol. */
+  terminalId: string
+}
+
+/** A connection between two terminals. The bends are the points that the user set. */
+export interface Wire {
+  id: string
+  from: WireEnd
+  to: WireEnd
+  bends: Point[]
+  /** A wire number that the user set. If no wire of a net has one, the net gets an automatic number. */
+  wireNumber?: string
+}
+
+export interface TitleBlock {
+  title: string
+  project: string
+  drawnBy: string
+  date: string
+  revision: string
+}
+
+export interface Sheet {
+  id: string
+  titleBlock: TitleBlock
+  placements: Placement[]
+  wires: Wire[]
+}
+
+export interface Schematic {
+  devices: Device[]
+  /** In the order of the sheet numbers. */
+  sheets: Sheet[]
+  symbols: Record<string, SymbolCopy>
+}
+
+const point = z.object({ x: z.number(), y: z.number() })
+const id = z.string().min(1)
+const symbolSchema = z.object({
+  id,
+  source: z.object({ library: z.string(), uuid: z.string() }),
+  xml: z.string(),
+})
+const deviceSchema = z.object({ id, designation: z.string(), description: z.string() })
+const placementSchema = z.object({
+  id,
+  deviceId: id,
+  symbolId: id,
+  x: z.number(),
+  y: z.number(),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+})
+const endSchema = z.object({ placementId: id, terminalId: z.string() })
+const wireSchema = z.object({
+  id,
+  from: endSchema,
+  to: endSchema,
+  bends: z.array(point),
+  wireNumber: z.string().optional(),
+})
+const titleBlockSchema = z.object({
+  title: z.string(),
+  project: z.string(),
+  drawnBy: z.string(),
+  date: z.string(),
+  revision: z.string(),
+})
+const sheetSchema = z.object({
+  id,
+  titleBlock: titleBlockSchema,
+  placements: z.array(placementSchema),
+  wires: z.array(wireSchema),
+})
+
+const version = z.number().int().positive()
+const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
+const devicesFile = z.object({ formatVersion: version, devices: z.array(deviceSchema) })
+const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
+const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
+
+/** The folder of the schematic in the project folder. */
+export const SCHEMATIC_FOLDER = 'ioloom'
+export const ROOT_FILE = 'ioloom.json'
+export const DEVICES_FILE = 'devices.json'
+
+/** A file name that is safe on each operating system, from an ID. */
+const fileName = (s: string): string => s.replace(/[^A-Za-z0-9_-]/g, '_')
+export const sheetPath = (sheetId: string): string => `sheets/${fileName(sheetId)}.json`
+export const symbolPath = (symbolId: string): string => `symbols/${fileName(symbolId)}.json`
+
+export class SchematicFileError extends Error {
+  constructor(file: string, detail: string) {
+    super(`${SCHEMATIC_FOLDER}/${file}: ${detail}`)
+    this.name = 'SchematicFileError'
+  }
+}
+
+/** The IDs of the symbols that a placement uses. The files hold only these symbols. */
+export const usedSymbolIds = (s: Schematic): Set<string> =>
+  new Set(s.sheets.flatMap((sh) => sh.placements.map((p) => p.symbolId)))
+
+/** The IDs of the devices that a placement uses. */
+export const usedDeviceIds = (s: Schematic): Set<string> =>
+  new Set(s.sheets.flatMap((sh) => sh.placements.map((p) => p.deviceId)))
+
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
+
+/**
+ * Gives the files of a schematic, by their path in the `ioloom/` folder. A device or a symbol
+ * that no placement uses stays out. One file for each sheet gives small diffs in version control.
+ */
+export function toFiles(s: Schematic): Record<string, string> {
+  const files: Record<string, string> = {}
+  const devices = usedDeviceIds(s)
+  files[ROOT_FILE] = json({ formatVersion: FORMAT_VERSION, sheets: s.sheets.map((sh) => sh.id) })
+  files[DEVICES_FILE] = json({ formatVersion: FORMAT_VERSION, devices: s.devices.filter((d) => devices.has(d.id)) })
+  for (const sheet of s.sheets) files[sheetPath(sheet.id)] = json({ formatVersion: FORMAT_VERSION, sheet })
+  for (const symbolId of usedSymbolIds(s)) {
+    const symbol = s.symbols[symbolId]
+    if (symbol) files[symbolPath(symbolId)] = json({ formatVersion: FORMAT_VERSION, symbol })
+  }
+  return files
+}
+
+function parse<T>(schema: z.ZodType<T>, files: Record<string, string>, path: string): T {
+  const text = files[path]
+  if (text === undefined) throw new SchematicFileError(path, 'the file is missing.')
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch (e) {
+    throw new SchematicFileError(path, `the file is not valid JSON (${e instanceof Error ? e.message : String(e)}).`)
+  }
+  const v = (data as { formatVersion?: unknown } | null)?.formatVersion
+  if (typeof v === 'number' && v > FORMAT_VERSION) {
+    throw new SchematicFileError(path, `the file has format ${v}. This IOloom reads format ${FORMAT_VERSION} or lower.`)
+  }
+  const r = schema.safeParse(data)
+  if (!r.success) {
+    const issue = r.error.issues[0]
+    throw new SchematicFileError(path, `${issue.path.join('.') || 'the file'}: ${issue.message}`)
+  }
+  return r.data
+}
+
+/**
+ * Reads a schematic from its files. A project with no `ioloom.json` has an empty schematic.
+ * A file that is not valid gives a SchematicFileError that names the file.
+ */
+export function fromFiles(files: Record<string, string>): Schematic {
+  if (files[ROOT_FILE] === undefined) return emptySchematic()
+  const root = parse(rootFile, files, ROOT_FILE)
+  const devices = parse(devicesFile, files, DEVICES_FILE).devices
+  const sheets = root.sheets.map((sheetId) => parse(sheetFile, files, sheetPath(sheetId)).sheet)
+  const symbols: Record<string, SymbolCopy> = {}
+  const deviceIds = new Set(devices.map((d) => d.id))
+  for (const sheet of sheets) {
+    for (const p of sheet.placements) {
+      if (!deviceIds.has(p.deviceId)) {
+        throw new SchematicFileError(
+          sheetPath(sheet.id),
+          `placement ${p.id} names device ${p.deviceId}, which is not in ${DEVICES_FILE}.`,
+        )
+      }
+      if (!symbols[p.symbolId]) symbols[p.symbolId] = parse(symbolFile, files, symbolPath(p.symbolId)).symbol
+    }
+    const placementIds = new Set(sheet.placements.map((p) => p.id))
+    for (const w of sheet.wires) {
+      for (const end of [w.from, w.to]) {
+        if (!placementIds.has(end.placementId)) {
+          throw new SchematicFileError(
+            sheetPath(sheet.id),
+            `wire ${w.id} names placement ${end.placementId}, which is not on the sheet.`,
+          )
+        }
+      }
+    }
+  }
+  return { devices, sheets, symbols }
+}
+
+export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })
+
+export const emptySchematic = (): Schematic => ({ devices: [], sheets: [], symbols: {} })

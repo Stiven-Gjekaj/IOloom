@@ -1,0 +1,98 @@
+import {
+  DEVICES_FILE,
+  emptyTitleBlock,
+  FORMAT_VERSION,
+  fromFiles,
+  ROOT_FILE,
+  type Schematic,
+  SchematicFileError,
+  sheetPath,
+  symbolPath,
+  toFiles,
+} from '../schematic'
+
+// Each test builds its own schematic.
+function sample(): Schematic {
+  return {
+    devices: [
+      { id: 'd1', designation: '-K1', description: 'Main contactor' },
+      { id: 'd-unused', designation: '-X9', description: '' },
+    ],
+    symbols: {
+      coil: { id: 'coil', source: { library: 'qet/coil.elmt', uuid: '{c}' }, xml: '<definition/>' },
+      unused: { id: 'unused', source: { library: 'qet/x.elmt', uuid: '{x}' }, xml: '<definition/>' },
+    },
+    sheets: [
+      {
+        id: 's1',
+        titleBlock: { ...emptyTitleBlock(), title: 'Control' },
+        placements: [
+          { id: 'p1', deviceId: 'd1', symbolId: 'coil', x: 100, y: 200, rotation: 90 },
+          { id: 'p2', deviceId: 'd1', symbolId: 'coil', x: 300, y: 200, rotation: 0 },
+        ],
+        wires: [
+          {
+            id: 'w1',
+            from: { placementId: 'p1', terminalId: '{t1}' },
+            to: { placementId: 'p2', terminalId: '{t2}' },
+            bends: [{ x: 200, y: 250 }],
+            wireNumber: '7',
+          },
+        ],
+      },
+    ],
+  }
+}
+
+describe('the schematic files', () => {
+  it('reads back what it writes, with no unused device or symbol', () => {
+    const files = toFiles(sample())
+    expect(Object.keys(files).sort()).toEqual([DEVICES_FILE, ROOT_FILE, sheetPath('s1'), symbolPath('coil')].sort())
+    const back = fromFiles(files)
+    const expected = sample()
+    expected.devices = expected.devices.filter((d) => d.id === 'd1')
+    delete expected.symbols.unused
+    expect(back).toEqual(expected)
+  })
+
+  it('gives an empty schematic for a project with no schematic', () => {
+    expect(fromFiles({})).toEqual({ devices: [], sheets: [], symbols: {} })
+  })
+
+  it('makes a file name that is safe from an ID', () => {
+    expect(sheetPath('a/../b c')).toBe('sheets/a____b_c.json')
+  })
+
+  it('names the file and the field of a value that is not valid', () => {
+    const files = toFiles(sample())
+    const sheet = JSON.parse(files[sheetPath('s1')])
+    sheet.sheet.placements[0].rotation = 45
+    files[sheetPath('s1')] = JSON.stringify(sheet)
+    expect(() => fromFiles(files)).toThrow(SchematicFileError)
+    expect(() => fromFiles(files)).toThrow(/ioloom\/sheets\/s1\.json: sheet\.placements\.0\.rotation/)
+  })
+
+  it('refuses a file of a newer format', () => {
+    const files = toFiles(sample())
+    files[DEVICES_FILE] = JSON.stringify({ formatVersion: FORMAT_VERSION + 1, devices: [] })
+    expect(() => fromFiles(files)).toThrow(`format ${FORMAT_VERSION + 1}`)
+  })
+
+  it('refuses a missing file, bad JSON, a missing device, and a wire to a missing placement', () => {
+    const missing = toFiles(sample())
+    delete missing[symbolPath('coil')]
+    expect(() => fromFiles(missing)).toThrow('symbols/coil.json: the file is missing.')
+
+    const bad = toFiles(sample())
+    bad[ROOT_FILE] = '{'
+    expect(() => fromFiles(bad)).toThrow('ioloom/ioloom.json: the file is not valid JSON')
+
+    const noDevice = toFiles(sample())
+    noDevice[DEVICES_FILE] = JSON.stringify({ formatVersion: 1, devices: [] })
+    expect(() => fromFiles(noDevice)).toThrow('names device d1')
+
+    const s = sample()
+    s.sheets[0].wires[0].to.placementId = 'gone'
+    expect(() => fromFiles(toFiles(s))).toThrow('names placement gone')
+  })
+})
