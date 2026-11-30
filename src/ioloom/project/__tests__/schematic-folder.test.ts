@@ -1,0 +1,72 @@
+/**
+ * @jest-environment node
+ */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { isSchematicPath, readSchematicFolder, writeSchematicFolder } from '../schematic-folder'
+
+let project: string
+beforeEach(() => {
+  project = mkdtempSync(join(tmpdir(), 'ioloom-project-'))
+  writeFileSync(join(project, 'project.json'), '{}')
+})
+afterEach(() => {
+  rmSync(project, { recursive: true, force: true })
+})
+
+describe('the schematic folder', () => {
+  it('gives no files for a project with no schematic', async () => {
+    expect(await readSchematicFolder(project)).toEqual({})
+  })
+
+  it('reads back what it writes, and deletes the sheets and symbols that are not in the set', async () => {
+    await writeSchematicFolder(project, {
+      'ioloom.json': 'r',
+      'devices.json': 'd',
+      'sheets/a.json': 'sa',
+      'sheets/b.json': 'sb',
+      'symbols/x.json': 'x',
+    })
+    await writeSchematicFolder(project, { 'ioloom.json': 'r2', 'devices.json': 'd', 'sheets/a.json': 'sa2' })
+    expect(await readSchematicFolder(project)).toEqual({
+      'ioloom.json': 'r2',
+      'devices.json': 'd',
+      'sheets/a.json': 'sa2',
+    })
+    expect(existsSync(join(project, 'ioloom', 'sheets', 'b.json'))).toBe(false)
+  })
+
+  it('keeps a file of the user in the folder that is not a schematic file', async () => {
+    mkdirSync(join(project, 'ioloom', 'sheets'), { recursive: true })
+    writeFileSync(join(project, 'ioloom', 'sheets', 'notes.txt'), 'mine')
+    await writeSchematicFolder(project, { 'ioloom.json': 'r' })
+    expect(readFileSync(join(project, 'ioloom', 'sheets', 'notes.txt'), 'utf8')).toBe('mine')
+  })
+
+  it('refuses a path that is not a schematic file, and writes nothing', async () => {
+    await expect(writeSchematicFolder(project, { 'ioloom.json': 'r', '../project.json': 'x' })).rejects.toThrow(
+      '"../project.json" is not a file of the schematic.',
+    )
+    expect(existsSync(join(project, 'ioloom'))).toBe(false)
+    expect(readFileSync(join(project, 'project.json'), 'utf8')).toBe('{}')
+  })
+
+  it('refuses a folder that is not a project, and a relative path', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'ioloom-other-'))
+    try {
+      await expect(writeSchematicFolder(other, { 'ioloom.json': 'r' })).rejects.toThrow('no project.json')
+      await expect(readSchematicFolder('relative/path')).rejects.toThrow('absolute path')
+    } finally {
+      rmSync(other, { recursive: true, force: true })
+    }
+  })
+
+  it('knows the schematic paths', () => {
+    expect(['ioloom.json', 'devices.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath)).toBe(true)
+    expect(
+      ['sheets/../x.json', 'sheets/a/b.json', 'other.json', 'sheets/a.txt', 'symbols/.json'].some(isSchematicPath),
+    ).toBe(false)
+  })
+})
