@@ -9,7 +9,7 @@
  *
  * The commit comes from binary-versions.json ("qet-elements").
  * The result goes into resources/qet-elements: the .elmt files, the license
- * file, the index file, and a file with the commit.
+ * file, the credit file, the index file, and a file with the commit.
  */
 
 import { execFileSync } from 'child_process'
@@ -62,7 +62,7 @@ async function main(): Promise<void> {
     if (!top) throw new Error('The archive is empty')
 
     fs.rmSync(TARGET_DIR, { recursive: true, force: true })
-    const count = await makeCollection(path.join(extracted, top), TARGET_DIR)
+    const count = await makeCollection(path.join(extracted, top), TARGET_DIR, pin)
     fs.writeFileSync(COMMIT_FILE, `${pin.commit}\n`)
     console.log(`${count} elements are in ${path.relative(ROOT_DIR, TARGET_DIR)}.`)
   } finally {
