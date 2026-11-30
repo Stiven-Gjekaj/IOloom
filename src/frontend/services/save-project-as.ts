@@ -11,6 +11,7 @@
  * the retrieved case is simply the one where it is not optional.
  */
 
+import { saveSchematicAs } from '../../ioloom/seams/schematic-project'
 import type { PlatformCapabilities } from '../../middleware/shared/ports/platform-capabilities'
 import type { ProjectPort } from '../../middleware/shared/ports/project-port'
 import type { OpenPLCStore } from '../store'
@@ -107,6 +108,12 @@ export async function executeSaveProjectAs(
       variant: 'fail',
     })
     return { success: false }
+  }
+
+  // IOloom: the schematic goes into the new folder too, before the project adopts it.
+  const schematicError = await saveSchematicAs(picked.path)
+  if (schematicError) {
+    toast({ title: 'Schematic not saved', description: schematicError, variant: 'fail' })
   }
 
   // Adopt the new location only now. A project that has one is no longer

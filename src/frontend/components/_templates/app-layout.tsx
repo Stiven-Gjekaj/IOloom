@@ -1,5 +1,6 @@
 import { ComponentPropsWithoutRef, ReactNode, useCallback, useEffect, useState } from 'react'
 
+import { useSchematicProjectSync } from '../../../ioloom/seams/schematic-project'
 import { useAppUpdate, useCapabilities, useProject, useSystem, useTheme } from '../../../middleware/shared/providers'
 import { useAppUpdateStatus } from '../../hooks/use-app-update-status'
 import { useAutosaveTimer } from '../../hooks/use-autosave'
@@ -113,6 +114,7 @@ const AppLayout = ({ children, ...rest }: AppLayoutProps): ReactNode => {
   const appUpdate = useAppUpdate()
   const update = useAppUpdateStatus()
   useAutosaveTimer()
+  useSchematicProjectSync()
   const banner = appUpdate && update.state !== 'none' ? update : null
 
   return (

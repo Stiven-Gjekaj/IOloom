@@ -104,7 +104,8 @@ const LAYER_RULES: Record<LayerName, LayerRule> = {
   },
   services: {
     name: 'Services (frontend/services/)',
-    allowedDeps: ['ports', 'provider', 'store', 'services', 'utils', 'assets'],
+    // 'ioloom-seams': the save of a project also saves the IOloom files (seam 5 in docs/architecture.md).
+    allowedDeps: ['ports', 'provider', 'store', 'services', 'utils', 'assets', 'ioloom-seams'],
   },
   hooks: {
     name: 'Hooks (frontend/hooks/)',

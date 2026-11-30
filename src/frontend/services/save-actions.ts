@@ -1,3 +1,4 @@
+import { saveSchematic } from '../../ioloom/seams/schematic-project'
 import type { PlatformCapabilities } from '../../middleware/shared/ports/platform-capabilities'
 import type {
   ProjectPort,
@@ -447,6 +448,11 @@ export async function executeSaveProject(
     }
 
     const res = await projectPort.saveProject(files)
+    // IOloom: the schematic is saved with the project, into its ioloom/ folder.
+    const schematicError = res.success ? await saveSchematic(project.meta.path) : null
+    if (schematicError) {
+      toast({ title: 'Schematic not saved', description: schematicError, variant: 'fail' })
+    }
     if (res.success) {
       // Tell version-control what was just sent, so it can diff against baseline without a round trip to /changes.
       const savedRecords = [
