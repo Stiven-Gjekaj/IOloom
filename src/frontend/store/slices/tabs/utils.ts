@@ -132,6 +132,11 @@ const CreateDiagnosticsEditor = (name = 'I/O Image Diagnostics'): EditorModel =>
   meta: { name },
 })
 
+const CreateSchematicEditor = (name = 'Schematic'): EditorModel => ({
+  type: 'ioloom-schematic',
+  meta: { name },
+})
+
 const CreatePackageManagerEditor = (name = 'Package Manager'): EditorModel => ({
   type: 'plc-package-manager',
   meta: { name },
@@ -223,6 +228,8 @@ const CreateEditorObjectFromTab = (tab: TabsProps): EditorModel => {
       return CreateVendorScreenEditor(name, elementType.screenName)
     case 'diagnostics':
       return CreateDiagnosticsEditor(name)
+    case 'schematic':
+      return CreateSchematicEditor(name)
     case 'package-manager':
       return CreatePackageManagerEditor(name)
     case 'library-manager':

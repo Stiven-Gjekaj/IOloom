@@ -18,6 +18,8 @@ export type TabsProps = {
     | { type: 'remote-device'; protocol: 'modbus-tcp' | 'ethernet-ip' | 'ethercat' | 'profinet' }
     | { type: 'vendor-screen'; screenName: string }
     | { type: 'diagnostics' }
+    // IOloom: the schematic editor. It has no project element behind it.
+    | { type: 'schematic' }
     | { type: 'package-manager' }
     | { type: 'library-manager' }
     | { type: 'library-manifest' }

@@ -209,6 +209,13 @@ export type EditorModel = EditorModelBase &
         }
       }
     | {
+        /** IOloom: the schematic editor of the project (src/ioloom/schematic). */
+        type: 'ioloom-schematic'
+        meta: {
+          name: string
+        }
+      }
+    | {
         type: 'plc-package-manager'
         meta: {
           name: string

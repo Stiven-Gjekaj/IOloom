@@ -926,7 +926,9 @@ const createSharedSlice: StateCreator<SharedRootState, [], [], SharedSlice> = (s
         // A diff-viewer or diagnostics tab has no corresponding project-tree
         // leaf to highlight, so both map to `null` rather than a leaf type.
         type:
-          nextTab.elementType.type === 'diff-viewer' || nextTab.elementType.type === 'diagnostics'
+          nextTab.elementType.type === 'diff-viewer' ||
+          nextTab.elementType.type === 'diagnostics' ||
+          nextTab.elementType.type === 'schematic'
             ? null
             : nextTab.elementType.type,
       })

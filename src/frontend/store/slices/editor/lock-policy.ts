@@ -28,6 +28,7 @@ export function editorLockPolicy(type: EditorModel['type']): EditorLockPolicy {
     case 'plc-package-manager':
     case 'plc-library-manager':
     case 'plc-library-manifest':
+    case 'ioloom-schematic':
     case 'plc-ethercat-device':
     case 'plc-ethercat-module':
       return 'self-locked'
