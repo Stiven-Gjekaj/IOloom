@@ -1,6 +1,7 @@
 import { addSheet, addWire, ids, placeSymbol, setTitleBlock } from '../../model/ops'
 import { emptySchematic, type SymbolCopy } from '../../model/schematic'
-import { renderSheetSvg, titleCells } from '../render-sheet'
+import { renderSheetSvg } from '../render-sheet'
+import { titleCells } from '../sheet-ops'
 
 let n = 0
 beforeEach(() => {
