@@ -1,0 +1,442 @@
+// The schematic editor: the tool bar, the sheet tabs, the drawing area, and the properties of the
+// selection. It uses only React and the store. The seam gives it the host.
+import { type KeyboardEvent, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useStore } from 'zustand'
+
+import { schematicPdf } from '../export/pdf'
+import { svgToPng } from '../export/png'
+import { findDevices, type Found } from '../model/ops'
+import { SchematicCanvas, type View } from './canvas'
+import { contentBox } from './content-box'
+import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
+import type { ExportKind, SchematicHost } from './host'
+import { renderSheetSvg } from './render-sheet'
+import { TITLE_FIELDS } from './sheet-ops'
+import { schematicStore } from './store'
+
+const button =
+  'rounded px-2 py-1 font-caption text-xs font-medium text-neutral-1000 hover:bg-neutral-100 disabled:opacity-40 dark:text-neutral-50 dark:hover:bg-neutral-850'
+const active = 'bg-brand text-white hover:bg-brand dark:hover:bg-brand'
+const input =
+  'h-7 rounded border border-neutral-300 bg-white px-2 font-caption text-xs text-neutral-1000 focus:outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-50'
+
+function Field({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string
+  value: string
+  onCommit: (v: string) => void
+}): ReactElement {
+  const [text, setText] = useState(value)
+  useEffect(() => setText(value), [value])
+  return (
+    <label className='flex flex-col gap-0.5 font-caption text-[10px] text-neutral-500'>
+      {label}
+      <input
+        aria-label={label}
+        className={input}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => onCommit(text)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onCommit(text)
+          if (e.key === 'Escape') setText(value)
+          e.stopPropagation()
+        }}
+      />
+    </label>
+  )
+}
+
+function Properties(): ReactElement {
+  const s = useStore(schematicStore)
+  const schematic = s.history.present
+  const sheet = schematic.sheets[s.sheetIndex]
+  if (!sheet) return <div />
+  let body: ReactNode
+  if (s.selection.placements.length === 1 && s.selection.wires.length === 0) {
+    const p = sheet.placements.find((x) => x.id === s.selection.placements[0])
+    const device = schematic.devices.find((d) => d.id === p?.deviceId)
+    const symbol = p ? schematic.symbols[p.symbolId] : undefined
+    const others = p
+      ? schematic.sheets.flatMap((sh) => sh.placements).filter((x) => x.deviceId === p.deviceId).length - 1
+      : 0
+    body = p && device && (
+      <>
+        <p className='font-caption text-xs font-medium'>Device</p>
+        <Field label='Designation' value={device.designation} onCommit={(v) => s.setDesignation(p.id, v)} />
+        <Field label='Description' value={device.description} onCommit={(v) => s.setDescription(device.id, v)} />
+        <p className='font-caption text-[10px] text-neutral-500'>
+          {symbol ? Object.values(symbolOf(symbol).names)[0] : ''}
+          {others > 0 ? ` · ${others} more symbol${others === 1 ? '' : 's'} of this device` : ''}
+        </p>
+        <p className='font-caption text-[10px] text-neutral-500'>
+          Type the designation of another device to join it, for example the coil of a relay.
+        </p>
+      </>
+    )
+  } else if (s.selection.wires.length === 1 && s.selection.placements.length === 0) {
+    const w = sheet.wires.find((x) => x.id === s.selection.wires[0])
+    body = w && (
+      <>
+        <p className='font-caption text-xs font-medium'>Wire</p>
+        <Field label='Wire number' value={w.wireNumber ?? ''} onCommit={(v) => s.setWireNumber(w.id, v)} />
+        <p className='font-caption text-[10px] text-neutral-500'>Empty: an automatic number for the net.</p>
+      </>
+    )
+  } else if (s.selection.placements.length + s.selection.wires.length > 1) {
+    body = (
+      <p className='font-caption text-xs'>
+        {s.selection.placements.length} symbols and {s.selection.wires.length} wires selected.
+      </p>
+    )
+  } else {
+    body = (
+      <>
+        <p className='font-caption text-xs font-medium'>Title block</p>
+        {TITLE_FIELDS.filter(([k]) => k !== 'sheet').map(([key, label]) => (
+          <Field
+            key={key}
+            label={label}
+            value={sheet.titleBlock[key as Exclude<typeof key, 'sheet'>]}
+            onCommit={(v) => s.setTitleBlock({ [key]: v })}
+          />
+        ))}
+      </>
+    )
+  }
+  return (
+    <aside
+      aria-label='Properties'
+      className='flex w-56 flex-shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-200 p-2 text-neutral-1000 dark:border-neutral-800 dark:text-neutral-50'
+    >
+      {body}
+    </aside>
+  )
+}
+
+export interface SchematicEditorProps {
+  host: SchematicHost
+  /** The name of the project, for the names of the exported files. */
+  projectName: string
+}
+
+export function SchematicEditor({ host, projectName }: SchematicEditorProps): ReactElement {
+  const s = useStore(schematicStore)
+  const schematic = s.history.present
+  const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 })
+  const size = useRef({ width: 0, height: 0 })
+  const fitted = useRef(false)
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState<{ list: Found[]; index: number } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const findInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => schematicStore.getState().ensureSheet(), [])
+
+  const fit = useCallback(() => {
+    if (size.current.width === 0) return
+    setView(fitView(contentBox(), size.current))
+  }, [])
+  const fitPage = useCallback(() => {
+    if (size.current.width === 0) return
+    setView(fitView({ x: 0, y: 0, width: SHEET.width, height: SHEET.height }, size.current))
+  }, [])
+  const onSize = useCallback(
+    (next: { width: number; height: number }) => {
+      size.current = next
+      if (!fitted.current && next.width > 0) {
+        fitted.current = true
+        fitPage()
+      }
+    },
+    [fitPage],
+  )
+
+  // The Copy, Cut, and Paste of the Edit menu reach the page as clipboard events.
+  useEffect(() => {
+    const inEditor = () =>
+      root.current?.contains(document.activeElement) && !(document.activeElement instanceof HTMLInputElement)
+    const copy = (e: ClipboardEvent) => {
+      if (!inEditor()) return
+      e.preventDefault()
+      schematicStore.getState().copySelection()
+    }
+    const cut = (e: ClipboardEvent) => {
+      if (!inEditor()) return
+      e.preventDefault()
+      schematicStore.getState().copySelection()
+      schematicStore.getState().deleteSelection()
+    }
+    const paste = (e: ClipboardEvent) => {
+      if (!inEditor()) return
+      e.preventDefault()
+      schematicStore.getState().paste()
+    }
+    document.addEventListener('copy', copy)
+    document.addEventListener('cut', cut)
+    document.addEventListener('paste', paste)
+    return () => {
+      document.removeEventListener('copy', copy)
+      document.removeEventListener('cut', cut)
+      document.removeEventListener('paste', paste)
+    }
+  }, [])
+
+  const showFound = (list: Found[], index: number) => {
+    setFound({ list, index })
+    const hit = list[index]
+    if (!hit) return
+    const st = schematicStore.getState()
+    const sheetIndex = st.history.present.sheets.findIndex((sh) => sh.id === hit.sheetId)
+    st.setSheet(sheetIndex)
+    st.select({ placements: [hit.placementId], wires: [] })
+    const p = st.history.present.sheets[sheetIndex]?.placements.find((x) => x.id === hit.placementId)
+    const copy = p ? st.history.present.symbols[p.symbolId] : undefined
+    if (p && copy && size.current.width > 0) {
+      const b = boundsOf(p, symbolOf(copy))
+      const pad = 12 * GRID
+      setView(
+        fitView({ x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad }, size.current),
+      )
+    }
+  }
+  const runFind = () => {
+    const list = findDevices(schematicStore.getState().history.present, query)
+    if (found && found.list.length > 0 && list.length === found.list.length)
+      showFound(list, (found.index + 1) % list.length)
+    else showFound(list, 0)
+  }
+
+  const runExport = async (kind: ExportKind) => {
+    setBusy(true)
+    try {
+      const st = schematicStore.getState()
+      const s0 = st.history.present
+      const base = `${projectName || 'schematic'}`
+      let data: Uint8Array
+      let name: string
+      if (kind === 'pdf') {
+        data = await schematicPdf(s0, host.pdfFonts(), base)
+        name = `${base}.pdf`
+      } else {
+        const svg = renderSheetSvg(s0, st.sheetIndex)
+        name = `${base}-sheet-${st.sheetIndex + 1}.${kind}`
+        data = kind === 'svg' ? new TextEncoder().encode(svg) : await svgToPng(svg, SHEET.width, SHEET.height)
+      }
+      const path = await host.saveExport(name, kind, data)
+      if (path) st.setMessage(`Exported to ${path}.`)
+    } catch (e) {
+      schematicStore.getState().setMessage(`The export failed. ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target instanceof HTMLInputElement) return
+    const st = schematicStore.getState()
+    const mod = e.metaKey || e.ctrlKey
+    const step = e.shiftKey ? 10 * GRID : GRID
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }
+    if (arrows[e.key] && st.selection.placements.length) {
+      st.moveSelection(...arrows[e.key])
+    } else if (e.key === 'Delete' || (e.key === 'Backspace' && !mod)) {
+      st.deleteSelection()
+    } else if (e.key === 'Escape') {
+      st.cancel()
+    } else if (!mod && (e.key === 'r' || e.key === 'R')) {
+      st.rotateSelection()
+    } else if (!mod && (e.key === 'w' || e.key === 'W')) {
+      st.setTool('wire')
+    } else if (!mod && (e.key === 'v' || e.key === 'V')) {
+      st.setTool('select')
+    } else if (!mod && (e.key === 'f' || e.key === 'F')) {
+      fit()
+    } else if (mod && e.key.toLowerCase() === 'f') {
+      findInput.current?.focus()
+    } else if (mod && e.key.toLowerCase() === 'a') {
+      const sheet = st.history.present.sheets[st.sheetIndex]
+      st.select({ placements: sheet?.placements.map((p) => p.id) ?? [], wires: sheet?.wires.map((w) => w.id) ?? [] })
+    } else {
+      return
+    }
+    e.preventDefault()
+  }
+
+  const n = s.selection.placements.length
+  return (
+    <div
+      ref={root}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      aria-label='Schematic editor'
+      className='flex h-full w-full flex-col overflow-hidden bg-white outline-none dark:bg-neutral-950'
+    >
+      <div
+        role='toolbar'
+        aria-label='Schematic tools'
+        className='flex flex-wrap items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
+      >
+        <button
+          type='button'
+          className={`${button} ${s.tool === 'select' ? active : ''}`}
+          onClick={() => s.setTool('select')}
+          title='Select (V)'
+        >
+          Select
+        </button>
+        <button
+          type='button'
+          className={`${button} ${s.tool === 'wire' ? active : ''}`}
+          onClick={() => s.setTool('wire')}
+          title='Wire (W)'
+        >
+          Wire
+        </button>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <button type='button' className={button} onClick={() => s.undo()} disabled={s.history.past.length === 0}>
+          Undo
+        </button>
+        <button type='button' className={button} onClick={() => s.redo()} disabled={s.history.future.length === 0}>
+          Redo
+        </button>
+        <button
+          type='button'
+          className={button}
+          onClick={() => s.rotateSelection()}
+          disabled={n === 0}
+          title='Rotate (R)'
+        >
+          Rotate
+        </button>
+        <button
+          type='button'
+          className={button}
+          onClick={() => s.deleteSelection()}
+          disabled={n + s.selection.wires.length === 0}
+        >
+          Delete
+        </button>
+        <button type='button' className={button} onClick={() => s.copySelection()} disabled={n === 0}>
+          Copy
+        </button>
+        <button type='button' className={button} onClick={() => s.paste()} disabled={!s.clipboard}>
+          Paste
+        </button>
+        <select
+          aria-label='Align'
+          className={input}
+          value=''
+          disabled={n < 2}
+          onChange={(e) => {
+            if (e.target.value) s.align(e.target.value as Parameters<typeof s.align>[0])
+          }}
+        >
+          <option value=''>Align…</option>
+          <option value='left'>Left</option>
+          <option value='center-x'>Centre (vertical line)</option>
+          <option value='right'>Right</option>
+          <option value='top'>Top</option>
+          <option value='center-y'>Middle (horizontal line)</option>
+          <option value='bottom'>Bottom</option>
+        </select>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <button type='button' className={button} onClick={fit} title='Zoom to fit (F)'>
+          Zoom to fit
+        </button>
+        <button type='button' className={button} onClick={fitPage}>
+          Page
+        </button>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <input
+          ref={findInput}
+          type='search'
+          aria-label='Find a device'
+          placeholder='Find a device'
+          className={`${input} w-32`}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setFound(null)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') runFind()
+            e.stopPropagation()
+          }}
+        />
+        {found && (
+          <span className='font-caption text-[10px] text-neutral-500'>
+            {found.list.length === 0 ? 'Not found' : `${found.index + 1} of ${found.list.length}`}
+          </span>
+        )}
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        {(['pdf', 'svg', 'png'] as const).map((k) => (
+          <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
+            Export {k.toUpperCase()}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role='tablist'
+        aria-label='Sheets'
+        className='flex items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
+      >
+        {schematic.sheets.map((sh, i) => (
+          <button
+            key={sh.id}
+            type='button'
+            role='tab'
+            aria-selected={i === s.sheetIndex}
+            className={`${button} ${i === s.sheetIndex ? active : ''}`}
+            onClick={() => s.setSheet(i)}
+          >
+            {i + 1}
+            {sh.titleBlock.title ? ` ${sh.titleBlock.title}` : ''}
+          </button>
+        ))}
+        <button type='button' className={button} onClick={() => s.addSheet()} aria-label='Add a sheet'>
+          + Sheet
+        </button>
+        <button type='button' className={button} onClick={() => s.deleteSheet()} disabled={schematic.sheets.length < 2}>
+          Delete sheet
+        </button>
+        <span className='ml-auto font-caption text-[10px] text-neutral-500'>
+          {s.tool === 'place'
+            ? 'Click on the sheet to place the symbol. Esc cancels.'
+            : s.tool === 'wire'
+              ? s.wireStart
+                ? 'Click points for bends, then the other terminal. Esc cancels.'
+                : 'Click a terminal to start a wire.'
+              : 'Pick a symbol in the library to place it. Drag to move. Space or the middle button pans.'}
+        </span>
+      </div>
+
+      {s.message && (
+        <div
+          role='status'
+          className='flex items-center gap-2 border-b border-neutral-200 bg-neutral-100 px-2 py-1 font-caption text-xs dark:border-neutral-800 dark:bg-neutral-850'
+        >
+          <span className='flex-1'>{s.message}</span>
+          <button type='button' className={button} onClick={() => s.setMessage(null)}>
+            Close
+          </button>
+        </div>
+      )}
+
+      <div className='flex min-h-0 flex-1'>
+        <SchematicCanvas view={view} onView={setView} onSize={onSize} />
+        <Properties />
+      </div>
+    </div>
+  )
+}
