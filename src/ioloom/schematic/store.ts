@@ -52,10 +52,10 @@ export interface SchematicActions {
   /** Opens the schematic of a project from its files. A file that is not valid gives a message and an empty schematic. */
   open(projectPath: string, files: Record<string, string>): void
   close(): void
-  /** Gives the files to write, and marks the schematic as saved. */
-  takeFilesForSave(): Record<string, string>
-  /** Gives the files with no change to the saved state, for a save in a new folder. */
+  /** Gives the files of the present schematic. */
   files(): Record<string, string>
+  /** Marks a schematic as the one on the disk. Give the schematic that was written, so a later edit stays unsaved. */
+  markSaved(written: Schematic): void
   isDirty(): boolean
   /** Adds a first sheet when there is none. This is not a change: a project with no drawing stays unchanged. */
   ensureSheet(): void
@@ -136,10 +136,8 @@ export function createSchematicStore() {
         set(initial())
       },
 
-      takeFilesForSave() {
-        const s = present()
-        set({ saved: s })
-        return toFiles(s)
+      markSaved(written) {
+        set({ saved: written })
       },
 
       files() {

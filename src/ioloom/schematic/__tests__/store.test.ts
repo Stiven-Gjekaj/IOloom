@@ -36,8 +36,14 @@ describe('the schematic editor store', () => {
     expect(s(store).selection.placements).toEqual([sheet(store).placements[0].id])
     expect(s(store).tool).toBe('select')
     expect(s(store).isDirty()).toBe(true)
-    const files = s(store).takeFilesForSave()
-    expect(Object.keys(files)).toContain(ROOT_FILE)
+    const written = s(store).history.present
+    expect(Object.keys(s(store).files())).toContain(ROOT_FILE)
+    s(store).startPlacing({ symbol: copy, englishName: 'Coil' })
+    s(store).placeAt({ x: 200, y: 100 })
+    s(store).markSaved(written)
+    // An edit after the files were taken stays unsaved.
+    expect(s(store).isDirty()).toBe(true)
+    s(store).markSaved(s(store).history.present)
     expect(s(store).isDirty()).toBe(false)
   })
 
