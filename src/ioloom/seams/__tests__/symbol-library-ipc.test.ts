@@ -79,7 +79,7 @@ describe('the symbol library seams', () => {
     mkdirSync(join(work, 'in'))
     writeFileSync(join(work, 'in/coil.elmt'), elmt('{c}', 'Coil'))
     const { api, dialog, window } = setup([join(work, 'in/coil.elmt')])
-    expect(await api.importFile()).toEqual({ imported: ['coil.elmt'], unchanged: [], failed: [] })
+    expect(await api.importFile()).toEqual({ imported: ['user/coil.elmt'], unchanged: [], failed: [] })
     expect(dialog.showOpenDialog).toHaveBeenCalledWith(
       window,
       expect.objectContaining({
@@ -89,14 +89,15 @@ describe('the symbol library seams', () => {
     )
     const list = await api.list()
     expect(list.entries.map((e) => e.names.en)).toEqual(['Coil'])
-    expect(await api.svg('coil.elmt')).toMatch(/^<svg /)
+    expect(list.entries.map((e) => e.category)).toEqual([['User library']])
+    expect(await api.svg('user/coil.elmt')).toMatch(/^<svg /)
   })
 
   it('imports the folder that the user picks', async () => {
     mkdirSync(join(work, 'kit'))
     writeFileSync(join(work, 'kit/a.elmt'), elmt('{a}', 'A'))
     const { api, dialog } = setup([join(work, 'kit')])
-    expect((await api.importFolder())?.imported).toEqual(['kit/a.elmt'])
+    expect((await api.importFolder())?.imported).toEqual(['user/kit/a.elmt'])
     expect(dialog.showOpenDialog).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ properties: ['openDirectory'] }),
@@ -125,6 +126,34 @@ describe('the symbol library seams', () => {
   it('refuses a symbol ID that is not a string or that goes out of the library', async () => {
     const { ipc, api } = setup(null)
     await expect(ipc.handlers.get(SYMBOL_CHANNELS.svg)?.({}, 42)).rejects.toThrow('must be a string')
-    await expect(api.svg('../../etc/passwd.elmt')).rejects.toThrow('is not a symbol of the library')
+    await expect(api.svg('user/../../etc/passwd.elmt')).rejects.toThrow('is not a symbol of the library')
+    await expect(api.svg('coil.elmt')).rejects.toThrow('is not a symbol of the library')
+  })
+
+  it('lists the built-in libraries before the user library, and draws their symbols', async () => {
+    mkdirSync(join(work, 'qet/10_electric'), { recursive: true })
+    writeFileSync(join(work, 'qet/10_electric/lamp.elmt'), elmt('{l}', 'Lamp'))
+    mkdirSync(join(work, 'in'))
+    writeFileSync(join(work, 'in/coil.elmt'), elmt('{c}', 'Coil'))
+    const ipc = fakeIpc()
+    registerSymbolLibraryIpc({
+      ipcMain: ipc.ipcMain,
+      dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [join(work, 'in/coil.elmt')] }) },
+      getWindow: () => null,
+      root: join(work, 'library'),
+      builtin: [
+        { key: 'qet', label: 'QElectroTech', root: join(work, 'qet') },
+        { key: 'none', label: 'Missing', root: join(work, 'none') },
+      ],
+    } as unknown as SymbolLibraryMainDeps)
+    const api = createSymbolLibraryBridge(ipc.ipcRenderer as never)
+    await api.importFile()
+    const list = await api.list()
+    expect(list.entries.map((e) => [e.id, e.category])).toEqual([
+      ['qet/10_electric/lamp.elmt', ['QElectroTech', '10_electric']],
+      ['user/coil.elmt', ['User library']],
+    ])
+    expect(list.errors).toEqual([])
+    expect(await api.svg('qet/10_electric/lamp.elmt')).toMatch(/^<svg /)
   })
 })

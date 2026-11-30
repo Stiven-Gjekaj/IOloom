@@ -2,7 +2,21 @@
 import type { BrowserWindow, Dialog, IpcMain } from 'electron'
 
 import { type ImportResult, SYMBOL_CHANNELS } from '../library/api'
+import { BuiltinLibrary } from '../library/builtin-library'
+import { CombinedLibrary } from '../library/combined-library'
 import { UserLibrary } from '../library/user-library'
+
+/** A built-in library that the installer holds. */
+export interface BuiltinRoot {
+  /** The first part of the symbol IDs of this library. */
+  key: string
+  /** The name of the library in the browser. */
+  label: string
+  root: string
+}
+
+/** The key of the user library in the symbol IDs. */
+export const USER_KEY = 'user'
 
 export interface SymbolLibraryMainDeps {
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
@@ -11,6 +25,8 @@ export interface SymbolLibraryMainDeps {
   getWindow: () => BrowserWindow | null | undefined
   /** The folder of the user library. */
   root: string
+  /** The built-in libraries, in the order of the browser. */
+  builtin?: BuiltinRoot[]
 }
 
 /**
@@ -19,6 +35,13 @@ export interface SymbolLibraryMainDeps {
  */
 export function registerSymbolLibraryIpc(deps: SymbolLibraryMainDeps): UserLibrary {
   const library = new UserLibrary(deps.root)
+  const all = new CombinedLibrary([
+    ...(deps.builtin ?? []).map((b) => {
+      const lib = new BuiltinLibrary(b.root)
+      return { key: b.key, label: b.label, list: () => lib.list(), svg: (id: string) => lib.svg(id) }
+    }),
+    { key: USER_KEY, label: 'User library', list: () => library.list(), svg: (id: string) => library.svg(id) },
+  ])
   const { ipcMain } = deps
 
   const pick = async (kind: 'file' | 'folder'): Promise<string | null> => {
@@ -36,18 +59,18 @@ export function registerSymbolLibraryIpc(deps: SymbolLibraryMainDeps): UserLibra
   }
 
   const handlers: Record<string, (event: unknown, ...args: unknown[]) => Promise<unknown>> = {
-    [SYMBOL_CHANNELS.list]: () => library.list(),
+    [SYMBOL_CHANNELS.list]: () => all.list(),
     [SYMBOL_CHANNELS.svg]: async (_e, id) => {
       if (typeof id !== 'string') throw new Error('The symbol ID must be a string.')
-      return library.svg(id)
+      return all.svg(id)
     },
     [SYMBOL_CHANNELS.importFile]: async (): Promise<ImportResult | null> => {
       const file = await pick('file')
-      return file === null ? null : library.importFile(file)
+      return file === null ? null : CombinedLibrary.qualifyImport(USER_KEY, await library.importFile(file))
     },
     [SYMBOL_CHANNELS.importFolder]: async (): Promise<ImportResult | null> => {
       const dir = await pick('folder')
-      return dir === null ? null : library.importFolder(dir)
+      return dir === null ? null : CombinedLibrary.qualifyImport(USER_KEY, await library.importFolder(dir))
     },
   }
   for (const [channel, handler] of Object.entries(handlers)) {
