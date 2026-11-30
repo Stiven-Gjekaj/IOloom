@@ -33,6 +33,9 @@ jobs:
   debug-lock-e2e:
     uses: ./.github/workflows/ci-e2e-debug-lock.yml
 
+  schematic-e2e:
+    uses: ./.github/workflows/ci-e2e-schematic.yml
+
   format:
     needs: [architecture, build-check, lint]
     uses: ./.github/workflows/ci-format.yml
