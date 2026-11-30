@@ -97,9 +97,12 @@ function drawPrimitive(p: Primitive, paint: Paint): string {
   }
 }
 
-/** Draws one element as an SVG document. The view box puts the hotspot at the origin. */
-export function renderSvg(s: ElementSymbol, options: RenderOptions = {}): string {
-  const { showTerminals = true, scale = 2, idPrefix = 'qet-' } = options
+/**
+ * Draws the primitives of one element as SVG elements, in element units with the hotspot at the
+ * origin. A hatch fill needs the patterns in `defs`. The result has no outer `<svg>`, so a sheet
+ * can place many elements.
+ */
+export function renderSymbolBody(s: ElementSymbol, idPrefix = 'qet-'): { defs: string; body: string } {
   const paint = painter(idPrefix)
   const hatches = new Set<Hatch>()
   for (const p of s.primitives) {
@@ -107,8 +110,18 @@ export function renderSvg(s: ElementSymbol, options: RenderOptions = {}): string
       if (p.style.hatch) hatches.add(p.style.hatch)
     }
   }
-  const out = hatches.size ? [`<defs>${[...hatches].map((h) => hatchPattern(h, idPrefix)).join('')}</defs>`] : []
-  out.push(...s.primitives.map((p) => drawPrimitive(p, paint)))
+  return {
+    defs: [...hatches].map((h) => hatchPattern(h, idPrefix)).join(''),
+    body: s.primitives.map((p) => drawPrimitive(p, paint)).join(''),
+  }
+}
+
+/** Draws one element as an SVG document. The view box puts the hotspot at the origin. */
+export function renderSvg(s: ElementSymbol, options: RenderOptions = {}): string {
+  const { showTerminals = true, scale = 2, idPrefix = 'qet-' } = options
+  const { defs, body } = renderSymbolBody(s, idPrefix)
+  const out = defs ? [`<defs>${defs}</defs>`] : []
+  out.push(body)
   if (showTerminals) {
     for (const t of s.terminals) out.push(`<circle cx="${f(t.x)}" cy="${f(t.y)}" r="1.5" fill="red"/>`)
   }
