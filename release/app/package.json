@@ -1,7 +1,7 @@
 {
   "name": "open-plc-editor",
   "productName": "IOloom",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OpenPLC Editor - IDE capable of creating programs for the OpenPLC Runtime",
   "license": "GPL-3.0-only",
   "author": {
