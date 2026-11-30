@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ImperativePanelHandle } from 'react-resizable-panels'
 import { useShallow } from 'zustand/react/shallow'
 
+import { SchematicEditorTab } from '../../ioloom/seams/schematic-tab'
 import { isRemoteProjectPath, projectCapabilities } from '../../middleware/shared/ports/types'
 import {
   useCapabilities,
@@ -637,6 +638,7 @@ const WorkspaceScreen = () => {
                         {editor['type'] === 'plc-server' && editor.meta.protocol === 's7comm' && <S7CommServerEditor />}
                         {editor['type'] === 'plc-server' && editor.meta.protocol === 'opcua' && <OpcUaServerEditor />}
                         {editor['type'] === 'plc-diagnostics' && <DiagnosticsEditor />}
+                        {editor['type'] === 'ioloom-schematic' && <SchematicEditorTab />}
                         {editor['type'] === 'plc-package-manager' && <PackageManagerEditor />}
                         {editor['type'] === 'plc-library-manager' && <LibraryManagerEditor />}
                         {editor['type'] === 'plc-user-management' && (
