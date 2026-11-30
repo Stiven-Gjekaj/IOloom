@@ -6,9 +6,9 @@ import { basename, dirname, relative, resolve } from 'node:path'
 
 import { readElmt } from '../qet/read-elmt'
 import { renderSvg } from '../qet/render-svg'
-import type { FileError, ImportResult, ListResult } from './api'
+import type { ImportResult, ListResult } from './api'
+import { buildIndex } from './builtin-library'
 import { elmtPath, findElmt, message, toPosix } from './files'
-import { type SymbolEntry, toEntry } from './library-index'
 
 const digest = (s: string): string => createHash('sha256').update(s).digest('hex')
 
@@ -27,17 +27,7 @@ export class UserLibrary {
   /** Reads each element of the library. */
   async list(): Promise<ListResult> {
     await mkdir(this.root, { recursive: true })
-    const entries: SymbolEntry[] = []
-    const errors: FileError[] = []
-    for (const file of await findElmt(this.root)) {
-      const id = toPosix(relative(this.root, file))
-      try {
-        entries.push(toEntry(id, readElmt(await readFile(file, 'utf8'))))
-      } catch (e) {
-        errors.push({ path: id, message: message(e) })
-      }
-    }
-    return { entries, errors }
+    return buildIndex(this.root)
   }
 
   /** Draws one element of the library as SVG. */
