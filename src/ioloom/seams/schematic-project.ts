@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { type OpenPLCStore, useOpenPLCStoreApi } from '../../frontend/store'
 import { isRemoteProjectPath } from '../../middleware/shared/ports/types'
 import { schematicStore } from '../schematic/store'
+import { useSignalProgramSync } from './signal-program'
 import type {} from './symbol-library-preload'
 
 export const SCHEMATIC_TAB_NAME = 'Schematic'
@@ -63,9 +64,13 @@ export async function saveSchematicAs(projectPath: string): Promise<string | nul
   }
 }
 
-/** Loads the schematic when a project opens, and clears it when the project closes. Mount it once. */
+/**
+ * Loads the schematic when a project opens, and clears it when the project closes. It also keeps
+ * the signals and the program in step. Mount it once.
+ */
 export function useSchematicProjectSync(): void {
   const store = useOpenPLCStoreApi()
+  useSignalProgramSync()
   useEffect(() => {
     const follow = (path: string) => {
       const st = schematicStore.getState()
