@@ -291,3 +291,21 @@ export const signalOfChannel = (s: Schematic, deviceId: string, terminal: string
 /** The signals that a device takes part in: as a card, or as a field device. */
 export const signalsOfDevice = (s: Schematic, deviceId: string): Signal[] =>
   s.signals.filter((g) => g.channel?.deviceId === deviceId || g.fieldDevice?.deviceId === deviceId)
+
+/** Gives the renames of the signals between two lists, by signal ID. */
+export function signalRenames(before: Signal[], after: Signal[]): { from: string; to: string }[] {
+  if (before === after) return []
+  const old = new Map(before.map((g) => [g.id, g.name]))
+  const out: { from: string; to: string }[] = []
+  for (const g of after) {
+    const name = old.get(g.id)
+    if (name !== undefined && name !== g.name) out.push({ from: name, to: g.name })
+  }
+  return out
+}
+
+/** Renames the signal with a name, if there is one. The new name must be valid and free. */
+export function renameSignalNamed(s: Schematic, from: string, to: string): Schematic {
+  const signal = s.signals.find((g) => g.name.toLowerCase() === from.toLowerCase())
+  return signal ? updateSignal(s, signal.id, { name: to }) : s
+}

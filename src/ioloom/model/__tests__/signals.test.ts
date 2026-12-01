@@ -10,8 +10,10 @@ import {
   linkChannel,
   linkFieldDevice,
   parseChannel,
+  renameSignalNamed,
   signalNameProblem,
   signalOfChannel,
+  signalRenames,
   updateSignal,
 } from '../signals'
 
@@ -126,5 +128,21 @@ describe('the signal operations', () => {
     expect(linked.signals[0].fieldDevice).toEqual({ deviceId: s1 })
     expect(linkFieldDevice(linked, signalId, s1)).toBe(linked)
     expect(linkFieldDevice(linked, signalId, null).signals[0].fieldDevice).toBeUndefined()
+  })
+})
+
+describe('the renames of the signals', () => {
+  it('finds the signals with a new name, by ID', () => {
+    const a = addSignal(emptySchematic(), { name: 'Start', dataType: 'BOOL', direction: 'I', comment: '' })
+    const b = updateSignal(a.schematic, a.signalId, { name: 'StartPB' })
+    expect(signalRenames(a.schematic.signals, b.signals)).toEqual([{ from: 'Start', to: 'StartPB' }])
+    expect(signalRenames(b.signals, b.signals)).toEqual([])
+    expect(signalRenames([], b.signals)).toEqual([])
+  })
+
+  it('renames a signal by its name, and ignores a name that no signal has', () => {
+    const a = addSignal(emptySchematic(), { name: 'Start', dataType: 'BOOL', direction: 'I', comment: '' })
+    expect(renameSignalNamed(a.schematic, 'START', 'Go').signals[0].name).toBe('Go')
+    expect(renameSignalNamed(a.schematic, 'Other', 'Go')).toBe(a.schematic)
   })
 })

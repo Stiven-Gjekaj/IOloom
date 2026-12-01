@@ -1,4 +1,4 @@
-import { type Program, renameGlobal, usesOfGlobal, useLabel } from '../program'
+import { globalRenames, type Program, renameGlobal, usesOfGlobal, useLabel } from '../program'
 
 const v = (name: string, cls?: string) => ({
   name,
@@ -126,5 +126,20 @@ describe('the uses of a global variable', () => {
     expect(usesOfGlobal(program(), 'Stop')).toEqual([
       { pou: 'main', language: 'ld', rung: 1, rungId: 'r1', nodeId: 'c2', kind: 'contact', variant: 'negated' },
     ])
+  })
+})
+
+describe('the renames between two lists of global variables', () => {
+  it('finds a new name at the same place with the same type', () => {
+    const before = [v('Start'), v('Stop')]
+    expect(globalRenames(before, [v('Start'), v('StopPB')])).toEqual([{ from: 'Stop', to: 'StopPB' }])
+  })
+
+  it('finds no rename when the type changes or the length changes', () => {
+    const before = [v('Start'), v('Stop')]
+    const int = { ...v('Speed'), type: { definition: 'base-type', value: 'INT' } }
+    expect(globalRenames(before, [v('Start'), int])).toEqual([])
+    expect(globalRenames(before, [v('Start')])).toEqual([])
+    expect(globalRenames(before, before)).toEqual([])
   })
 })

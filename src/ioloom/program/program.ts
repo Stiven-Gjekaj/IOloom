@@ -210,3 +210,25 @@ export function useLabel(u: Use): string {
   if (u.language === 'fbd') return `${u.pou}, FBD`
   return `${u.pou}, line ${u.line}`
 }
+
+/** A change of a name, from the old name to the new name. */
+export interface NameChange {
+  from: string
+  to: string
+}
+
+/**
+ * Gives the renames between two lists of global variables. A rename is a variable at the same
+ * place in the list with a new name and the same type. A list with a different length has no
+ * rename: the user added or deleted a variable.
+ */
+export function globalRenames(before: ProgramVariable[], after: ProgramVariable[]): NameChange[] {
+  if (before === after || before.length !== after.length) return []
+  const out: NameChange[] = []
+  before.forEach((b, i) => {
+    const a = after[i]
+    if (a.name !== b.name && a.type.value.toLowerCase() === b.type.value.toLowerCase())
+      out.push({ from: b.name, to: a.name })
+  })
+  return out
+}
