@@ -524,6 +524,8 @@ jobs:
 
       - name: Collect the files
         run: |
+          # A rerun of this job also downloads its own output of an earlier attempt.
+          rm -rf artifacts/release-files
           mkdir release-files
           find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
             -exec mv -n {} release-files/ \;
@@ -551,6 +553,7 @@ jobs:
         with:
           name: release-files
           path: release-files/
+          overwrite: true
           retention-days: 30
           if-no-files-found: error
 
