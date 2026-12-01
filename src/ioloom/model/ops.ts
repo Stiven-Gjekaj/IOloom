@@ -4,6 +4,7 @@
 import { designationLetter, letterOf, nextDesignation } from './designation'
 import {
   type Device,
+  dropDeadSignalLinks,
   emptyTitleBlock,
   type Placement,
   type Point,
@@ -24,10 +25,10 @@ const mapSheet = (s: Schematic, sheetId: string, f: (sh: Sheet) => Sheet): Schem
   return { ...s, sheets: s.sheets.map((sh) => (sh.id === sheetId ? f(sh) : sh)) }
 }
 
-// Removes the devices that no placement uses.
+// Removes the devices that no placement uses, and the links of the signals to them.
 const pruneDevices = (s: Schematic): Schematic => {
   const used = new Set(s.sheets.flatMap((sh) => sh.placements.map((p) => p.deviceId)))
-  return { ...s, devices: s.devices.filter((d) => used.has(d.id)) }
+  return dropDeadSignalLinks({ ...s, devices: s.devices.filter((d) => used.has(d.id)) })
 }
 
 export function addSheet(

@@ -3,14 +3,14 @@
 import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
-import { DEVICES_FILE, ROOT_FILE, SCHEMATIC_FOLDER } from '../model/schematic'
+import { DEVICES_FILE, ROOT_FILE, SCHEMATIC_FOLDER, SIGNALS_FILE } from '../model/schematic'
 
 /** The two folders that hold one file for each sheet and for each symbol. */
 const LISTS = ['sheets', 'symbols'] as const
 
 /** True for a path that the schematic writes: the root file, the devices file, or one file in a list folder. */
 export function isSchematicPath(path: string): boolean {
-  if (path === ROOT_FILE || path === DEVICES_FILE) return true
+  if (path === ROOT_FILE || path === DEVICES_FILE || path === SIGNALS_FILE) return true
   const m = /^(sheets|symbols)\/([A-Za-z0-9_-]+)\.json$/.exec(path)
   return m !== null
 }
@@ -40,6 +40,7 @@ export async function readSchematicFolder(projectPath: string): Promise<Record<s
   }
   await read(ROOT_FILE)
   await read(DEVICES_FILE)
+  await read(SIGNALS_FILE)
   for (const list of LISTS) {
     let names: string[] = []
     try {

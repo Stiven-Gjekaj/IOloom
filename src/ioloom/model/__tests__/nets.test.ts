@@ -11,6 +11,7 @@ const wire = (id: string, a: string, b: string, wireNumber?: string): Wire => ({
 const schematic = (...sheets: Wire[][]): Schematic => ({
   devices: [],
   symbols: {},
+  signals: [],
   sheets: sheets.map((wires, i) => ({ id: `s${i}`, titleBlock: emptyTitleBlock(), placements: [], wires })),
 })
 

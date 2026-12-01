@@ -7,6 +7,7 @@ import {
   type Schematic,
   SchematicFileError,
   sheetPath,
+  SIGNALS_FILE,
   symbolPath,
   toFiles,
 } from '../schematic'
@@ -41,13 +42,25 @@ function sample(): Schematic {
         ],
       },
     ],
+    signals: [
+      {
+        id: 'g1',
+        name: 'Start',
+        dataType: 'BOOL',
+        direction: 'I',
+        comment: 'Start button',
+        channel: { deviceId: 'd1', terminal: 'DI0' },
+      },
+    ],
   }
 }
 
 describe('the schematic files', () => {
   it('reads back what it writes, with no unused device or symbol', () => {
     const files = toFiles(sample())
-    expect(Object.keys(files).sort()).toEqual([DEVICES_FILE, ROOT_FILE, sheetPath('s1'), symbolPath('coil')].sort())
+    expect(Object.keys(files).sort()).toEqual(
+      [DEVICES_FILE, ROOT_FILE, SIGNALS_FILE, sheetPath('s1'), symbolPath('coil')].sort(),
+    )
     const back = fromFiles(files)
     const expected = sample()
     expected.devices = expected.devices.filter((d) => d.id === 'd1')
@@ -56,7 +69,19 @@ describe('the schematic files', () => {
   })
 
   it('gives an empty schematic for a project with no schematic', () => {
-    expect(fromFiles({})).toEqual({ devices: [], sheets: [], symbols: {} })
+    expect(fromFiles({})).toEqual({ devices: [], sheets: [], symbols: {}, signals: [] })
+  })
+
+  it('reads a project from IOloom 0.3, which has no signal file, with no signals', () => {
+    const files = toFiles(sample())
+    delete files[SIGNALS_FILE]
+    expect(fromFiles(files).signals).toEqual([])
+  })
+
+  it('names the signal file when a signal is not valid', () => {
+    const files = toFiles(sample())
+    files[SIGNALS_FILE] = JSON.stringify({ formatVersion: 1, signals: [{ id: 'g', name: 'X', dataType: 'WORD' }] })
+    expect(() => fromFiles(files)).toThrow(/ioloom\/signals\.json: signals\.0\.dataType/)
   })
 
   it('makes a file name that is safe from an ID', () => {

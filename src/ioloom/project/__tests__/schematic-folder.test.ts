@@ -29,10 +29,16 @@ describe('the schematic folder', () => {
       'sheets/b.json': 'sb',
       'symbols/x.json': 'x',
     })
-    await writeSchematicFolder(project, { 'ioloom.json': 'r2', 'devices.json': 'd', 'sheets/a.json': 'sa2' })
+    await writeSchematicFolder(project, {
+      'ioloom.json': 'r2',
+      'devices.json': 'd',
+      'signals.json': 'g',
+      'sheets/a.json': 'sa2',
+    })
     expect(await readSchematicFolder(project)).toEqual({
       'ioloom.json': 'r2',
       'devices.json': 'd',
+      'signals.json': 'g',
       'sheets/a.json': 'sa2',
     })
     expect(existsSync(join(project, 'ioloom', 'sheets', 'b.json'))).toBe(false)
@@ -64,7 +70,7 @@ describe('the schematic folder', () => {
   })
 
   it('knows the schematic paths', () => {
-    expect(['ioloom.json', 'devices.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath)).toBe(true)
+    expect(['ioloom.json', 'devices.json', 'signals.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath)).toBe(true)
     expect(
       ['sheets/../x.json', 'sheets/a/b.json', 'other.json', 'sheets/a.txt', 'symbols/.json'].some(isSchematicPath),
     ).toBe(false)

@@ -70,11 +70,36 @@ export interface Sheet {
   wires: Wire[]
 }
 
+/** The data type of a signal. */
+export type SignalType = 'BOOL' | 'INT' | 'REAL'
+
+/** The direction of a signal, seen from the PLC: I is an input, Q is an output. */
+export type SignalDirection = 'I' | 'Q'
+
+/**
+ * The shared tag between the schematic and the program. The ID is the link key and does not
+ * change. The name is the name of the global variable in the program.
+ */
+export interface Signal {
+  id: string
+  /** An IEC identifier. It is the same as the name of the global variable. */
+  name: string
+  dataType: SignalType
+  direction: SignalDirection
+  comment: string
+  /** The channel of a PLC I/O card: the card device and the terminal name, for example "DI3". */
+  channel?: { deviceId: string; terminal: string }
+  /** The device in the field, for example the push button -S1. */
+  fieldDevice?: { deviceId: string }
+}
+
 export interface Schematic {
   devices: Device[]
   /** In the order of the sheet numbers. */
   sheets: Sheet[]
   symbols: Record<string, SymbolCopy>
+  /** In the order of the signal table. */
+  signals: Signal[]
 }
 
 const point = z.object({ x: z.number(), y: z.number() })
@@ -115,16 +140,28 @@ const sheetSchema = z.object({
   wires: z.array(wireSchema),
 })
 
+const signalSchema = z.object({
+  id,
+  name: z.string(),
+  dataType: z.union([z.literal('BOOL'), z.literal('INT'), z.literal('REAL')]),
+  direction: z.union([z.literal('I'), z.literal('Q')]),
+  comment: z.string(),
+  channel: z.object({ deviceId: id, terminal: z.string() }).optional(),
+  fieldDevice: z.object({ deviceId: id }).optional(),
+})
+
 const version = z.number().int().positive()
 const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
 const devicesFile = z.object({ formatVersion: version, devices: z.array(deviceSchema) })
 const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
 const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
+const signalsFile = z.object({ formatVersion: version, signals: z.array(signalSchema) })
 
 /** The folder of the schematic in the project folder. */
 export const SCHEMATIC_FOLDER = 'ioloom'
 export const ROOT_FILE = 'ioloom.json'
 export const DEVICES_FILE = 'devices.json'
+export const SIGNALS_FILE = 'signals.json'
 
 /** A file name that is safe on each operating system, from an ID. */
 const fileName = (s: string): string => s.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -146,6 +183,23 @@ export const usedSymbolIds = (s: Schematic): Set<string> =>
 export const usedDeviceIds = (s: Schematic): Set<string> =>
   new Set(s.sheets.flatMap((sh) => sh.placements.map((p) => p.deviceId)))
 
+/** Removes the links of the signals to devices that no placement uses. */
+export function dropDeadSignalLinks(s: Schematic): Schematic {
+  const used = usedDeviceIds(s)
+  let changed = false
+  const signals = s.signals.map((sig) => {
+    const channel = sig.channel && !used.has(sig.channel.deviceId)
+    const field = sig.fieldDevice && !used.has(sig.fieldDevice.deviceId)
+    if (!channel && !field) return sig
+    changed = true
+    const next = { ...sig }
+    if (channel) delete next.channel
+    if (field) delete next.fieldDevice
+    return next
+  })
+  return changed ? { ...s, signals } : s
+}
+
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 
 /**
@@ -157,6 +211,7 @@ export function toFiles(s: Schematic): Record<string, string> {
   const devices = usedDeviceIds(s)
   files[ROOT_FILE] = json({ formatVersion: FORMAT_VERSION, sheets: s.sheets.map((sh) => sh.id) })
   files[DEVICES_FILE] = json({ formatVersion: FORMAT_VERSION, devices: s.devices.filter((d) => devices.has(d.id)) })
+  files[SIGNALS_FILE] = json({ formatVersion: FORMAT_VERSION, signals: s.signals })
   for (const sheet of s.sheets) files[sheetPath(sheet.id)] = json({ formatVersion: FORMAT_VERSION, sheet })
   for (const symbolId of usedSymbolIds(s)) {
     const symbol = s.symbols[symbolId]
@@ -219,9 +274,11 @@ export function fromFiles(files: Record<string, string>): Schematic {
       }
     }
   }
-  return { devices, sheets, symbols }
+  // A project from IOloom 0.3 has no signal file.
+  const signals = files[SIGNALS_FILE] === undefined ? [] : parse(signalsFile, files, SIGNALS_FILE).signals
+  return { devices, sheets, symbols, signals }
 }
 
 export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })
 
-export const emptySchematic = (): Schematic => ({ devices: [], sheets: [], symbols: {} })
+export const emptySchematic = (): Schematic => ({ devices: [], sheets: [], symbols: {}, signals: [] })

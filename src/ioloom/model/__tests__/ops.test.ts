@@ -96,6 +96,30 @@ describe('the schematic operations', () => {
     expect(d.devices.map((x) => x.designation)).toEqual(['-S1'])
   })
 
+  it('removes the links of a signal to a device that it deletes, and keeps the signal', () => {
+    const { s, sheet, coil, button } = base()
+    const coilDevice = placements(s).find((p) => p.id === coil)!.deviceId
+    const buttonDevice = placements(s).find((p) => p.id === button)!.deviceId
+    const linked: Schematic = {
+      ...s,
+      signals: [
+        {
+          id: 'g1',
+          name: 'Run',
+          dataType: 'BOOL',
+          direction: 'Q',
+          comment: '',
+          channel: { deviceId: buttonDevice, terminal: 'DQ0' },
+          fieldDevice: { deviceId: coilDevice },
+        },
+      ],
+    }
+    const d = deleteItems(linked, sheet, [coil], [])
+    expect(d.signals).toEqual([
+      { id: 'g1', name: 'Run', dataType: 'BOOL', direction: 'Q', comment: '', channel: linked.signals[0].channel },
+    ])
+  })
+
   it('sets and clears a wire number', () => {
     const { s, sheet, coil, button } = base()
     const w = addWire(s, sheet, { placementId: coil, terminalId: 'a' }, { placementId: button, terminalId: 'b' })!
