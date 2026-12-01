@@ -4,7 +4,7 @@
 import { labelOfUse, type Program, usesOfGlobal } from '../program/program'
 import { readElmt } from '../qet/read-elmt'
 import type { Schematic, Signal, SymbolCopy } from './schematic'
-import { cardChannels } from './signals'
+import { type CardChannel, cardChannels } from './signals'
 
 export interface Finding {
   /** The signal that the finding is about, if there is one. */
@@ -57,30 +57,32 @@ function netsOf(s: Schematic): (key: string) => string {
 const designationOf = (s: Schematic, deviceId: string): string =>
   s.devices.find((d) => d.id === deviceId)?.designation ?? '?'
 
-/**
- * Compares the hand links of the signal table with the wires. It reports a channel with a link
- * and no wire, a link that no wire follows, and a wire from a channel to a device with no link.
- */
-export function wireCheck(s: Schematic): Finding[] {
+/** The wiring of one channel: the terminal has a wire, and the devices that its net reaches. */
+export interface ChannelWiring {
+  channel: CardChannel
+  hasWire: boolean
+  /** The devices on the net of the channel, other than the card. */
+  devices: string[]
+}
+
+/** Gives the wiring of each channel of each card, in the order of the channels. */
+export function channelWiring(s: Schematic): ChannelWiring[] {
   const find = netsOf(s)
   const placements = s.sheets.flatMap((sh) => sh.placements)
-  // The devices on each net, other than the card of the channel.
+  const deviceOf = new Map(placements.map((p) => [p.id, p.deviceId]))
   const devicesOnNet = new Map<string, Set<string>>()
   for (const sh of s.sheets) {
     for (const w of sh.wires) {
       for (const end of [w.from, w.to]) {
         const root = find(endKey(end.placementId, end.terminalId))
-        const device = placements.find((p) => p.id === end.placementId)?.deviceId
+        const device = deviceOf.get(end.placementId)
         if (!device) continue
         if (!devicesOnNet.has(root)) devicesOnNet.set(root, new Set())
         devicesOnNet.get(root)!.add(device)
       }
     }
   }
-  const out: Finding[] = []
-  for (const ch of cardChannels(s)) {
-    const signal = s.signals.find((g) => g.channel?.deviceId === ch.deviceId && g.channel.terminal === ch.terminal)
-    const label = `${ch.designation} ${ch.terminal}`
+  return cardChannels(s).map((ch) => {
     // The nets of the channel terminal, on each symbol of the card that has it.
     const roots = new Set<string>()
     for (const p of placements) {
@@ -88,13 +90,27 @@ export function wireCheck(s: Schematic): Finding[] {
       const symbol = s.symbols[p.symbolId]
       const tid = symbol && terminalIdsOf(symbol).get(ch.terminal)
       if (!tid) continue
-      const key = endKey(p.id, tid)
-      if (devicesOnNet.has(find(key))) roots.add(find(key))
+      const root = find(endKey(p.id, tid))
+      if (devicesOnNet.has(root)) roots.add(root)
     }
-    const wired = new Set<string>()
-    for (const r of roots) for (const d of devicesOnNet.get(r) ?? []) if (d !== ch.deviceId) wired.add(d)
+    const devices = new Set<string>()
+    for (const r of roots) for (const d of devicesOnNet.get(r) ?? []) if (d !== ch.deviceId) devices.add(d)
+    return { channel: ch, hasWire: roots.size > 0, devices: [...devices] }
+  })
+}
+
+/**
+ * Compares the hand links of the signal table with the wires. It reports a channel with a link
+ * and no wire, a link that no wire follows, and a wire from a channel to a device with no link.
+ */
+export function wireCheck(s: Schematic): Finding[] {
+  const out: Finding[] = []
+  for (const { channel: ch, hasWire, devices } of channelWiring(s)) {
+    const signal = s.signals.find((g) => g.channel?.deviceId === ch.deviceId && g.channel.terminal === ch.terminal)
+    const label = `${ch.designation} ${ch.terminal}`
+    const wired = new Set(devices)
     const field = signal?.fieldDevice?.deviceId
-    if (signal && field && roots.size === 0) {
+    if (signal && field && !hasWire) {
       out.push({
         signalId: signal.id,
         deviceId: ch.deviceId,
