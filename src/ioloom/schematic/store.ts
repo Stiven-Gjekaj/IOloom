@@ -17,6 +17,9 @@ import {
 
 export type Tool = 'select' | 'wire' | 'place'
 
+/** The page of the editor: the sheets, or the signal table. */
+export type Page = 'sheets' | 'signals'
+
 export interface Selection {
   placements: string[]
   wires: string[]
@@ -44,6 +47,9 @@ export interface SchematicState {
   clipboard: ops.Clip | null
   /** A message for the user, such as a file that did not load. */
   message: string | null
+  page: Page
+  /** A placement that the view must show. The number changes for each new request. */
+  focus: { placementId: string; seq: number } | null
 }
 
 const noSelection: Selection = { placements: [], wires: [] }
@@ -85,6 +91,9 @@ export interface SchematicActions {
   setDescription(deviceId: string, description: string): void
   setWireNumber(wireId: string, wireNumber: string): void
   setMessage(message: string | null): void
+  setPage(page: Page): void
+  /** Shows the first symbol of a device: its sheet, the selection, and the view. */
+  showDevice(deviceId: string): void
 }
 
 export type SchematicStore = SchematicState & SchematicActions
@@ -106,6 +115,8 @@ const initial = (): SchematicState => {
     wireBends: [],
     clipboard: null,
     message: null,
+    page: 'sheets',
+    focus: null,
   }
 }
 
@@ -301,6 +312,27 @@ export function createSchematicStore() {
 
       setMessage(message) {
         set({ message })
+      },
+
+      setPage(page) {
+        set({ page })
+      },
+
+      showDevice(deviceId) {
+        const sheets = present().sheets
+        const sheetIndex = sheets.findIndex((sh) => sh.placements.some((p) => p.deviceId === deviceId))
+        if (sheetIndex < 0) return
+        const placement = sheets[sheetIndex].placements.find((p) => p.deviceId === deviceId)!
+        set({
+          page: 'sheets',
+          sheetIndex,
+          tool: 'select',
+          placing: null,
+          wireStart: null,
+          wireBends: [],
+          selection: { placements: [placement.id], wires: [] },
+          focus: { placementId: placement.id, seq: (get().focus?.seq ?? 0) + 1 },
+        })
       },
     }
   })

@@ -133,4 +133,22 @@ describe('the schematic editor store', () => {
     expect(store.getState().message).toContain('ioloom/ioloom.json')
     expect(store.getState().history.present.sheets).toEqual([])
   })
+
+  it('shows a device on its sheet from the signal page, with a new focus each time', () => {
+    const store = opened()
+    s(store).startPlacing({ symbol: copy, englishName: 'Coil' })
+    s(store).placeAt({ x: 100, y: 100 })
+    s(store).addSheet()
+    s(store).setPage('signals')
+    const placement = s(store).history.present.sheets[0].placements[0]
+    s(store).showDevice(placement.deviceId)
+    expect(s(store).page).toBe('sheets')
+    expect(s(store).sheetIndex).toBe(0)
+    expect(s(store).selection.placements).toEqual([placement.id])
+    expect(s(store).focus).toEqual({ placementId: placement.id, seq: 1 })
+    s(store).showDevice(placement.deviceId)
+    expect(s(store).focus?.seq).toBe(2)
+    s(store).showDevice('none')
+    expect(s(store).focus?.seq).toBe(2)
+  })
 })
