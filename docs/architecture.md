@@ -84,25 +84,39 @@ JSON with one file for each sheet gives small git diffs. Each file has a
                   Fields: id, from{placementId, terminalId}, to{...},
                   wireNumber, points[].
 
-    PlcModule     a device that is a PLC I/O card. It is a consumer in the
-                  address registry.
-                  Fields: deviceId, channels[{channelId, terminalId,
-                  class: DI|DO|AI|AO}].
+    PlcModule     a device that is a PLC I/O card. Its channels are the
+                  terminals of its symbols with a channel name: DI0, DQ0,
+                  AI0, AQ0, and so on. IOloom finds them in the symbols, so
+                  the model has no separate record.
 
     Signal        the shared tag. This is the link.
                   Fields: id (UUID, never changes), name (IEC identifier),
                   dataType (BOOL, INT, REAL), direction (I, Q), comment,
-                  channel {deviceId, channelId}?, fieldDevice {deviceId}?,
-                  variableRef (the global variable in the program).
+                  channel {deviceId, terminal}?, fieldDevice {deviceId}?.
+                  The global variable of the signal is the one with the
+                  same name.
 
 ### 4.3 Rules
 
-- The link key is the signal UUID. It is never the name.
-- The name of the signal and the name of the program variable are the same.
-  A rename changes both in one operation, with undo.
-- The IEC address (`%IX0.0`) comes from the address registry. IOloom does
-  not store it as the source of truth.
-- The first release links a signal to a channel by hand (in the signal
-  table). A later check compares the hand links with the wires and reports
-  differences.
-
+- The link key of a signal is its UUID. The schematic links a channel and a
+  field device to the signal by UUID, never by name.
+- The name of the signal and the name of the global variable are the same.
+  A rename changes both in one operation. The seam
+  `src/ioloom/seams/signal-program.ts` watches the two stores. When a signal
+  gets a new name, it renames the global variable, the VAR_EXTERNAL
+  declarations, and each use. When the global table renames the variable of
+  a signal, the signal follows. An undo of either side goes back the same way.
+- A POU uses a global variable when it declares it as VAR_EXTERNAL. A POU
+  with a local variable of the same name does not change.
+- The rename reads ST and IL text with a lexer
+  (`src/ioloom/program/st-lexer.ts`). It does not change a comment, a string,
+  a pragma, a typed literal, or the member of a structure.
+- The IEC address (`%IX0.0`) is the location of the global variable. IOloom
+  does not store it in the signal. "Create variables" gives each new
+  variable the address of its channel: the cards of one kind fill one address
+  space in device order, 8 bits for each byte of a digital card and one word
+  for each analog channel.
+- The signal table links a signal to a channel by hand. The wire check
+  compares the hand links with the wires and reports each difference.
+- Limits: the rename does not change a global variable list (GVL), the debug
+  variable list, or a server configuration that names the variable.
