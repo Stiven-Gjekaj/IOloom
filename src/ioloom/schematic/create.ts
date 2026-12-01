@@ -135,3 +135,10 @@ export function globalsForSignals(s: Schematic, program: Program): ProgramVariab
       documentation: g.comment,
     }))
 }
+
+/** The address of a signal: the location of its global variable, else the address of its channel. */
+export function signalAddress(s: Schematic, program: Program | null, g: Signal): string {
+  const global = program && globalNamed(program, g.name)
+  if (global) return global.location
+  return (g.channel && channelAddress(s, g.channel.deviceId, g.channel.terminal)) ?? ''
+}

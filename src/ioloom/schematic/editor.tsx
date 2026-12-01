@@ -6,12 +6,16 @@ import { useStore } from 'zustand'
 import { schematicPdf } from '../export/pdf'
 import { svgToPng } from '../export/png'
 import { findDevices, type Found } from '../model/ops'
+import { signalsOfDevice } from '../model/signals'
+import { labelOfUse, usesOfGlobal } from '../program/program'
 import { SchematicCanvas, type View } from './canvas'
 import { contentBox } from './content-box'
 import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
 import type { ExportKind, SchematicHost } from './host'
+import { programView } from './program-view'
 import { renderSheetSvg } from './render-sheet'
 import { TITLE_FIELDS } from './sheet-ops'
+import { SignalTable } from './signal-table'
 import { schematicStore } from './store'
 
 const button =
@@ -50,7 +54,43 @@ function Field({
   )
 }
 
-function Properties(): ReactElement {
+/** The signals of a device, and the places in the program that use each one. */
+function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHost }): ReactElement | null {
+  const schematic = useStore(schematicStore, (x) => x.history.present)
+  const program = useStore(programView, (v) => v.program)
+  const signals = signalsOfDevice(schematic, deviceId)
+  if (signals.length === 0) return null
+  return (
+    <div aria-label='Signals of the device' className='flex flex-col gap-1'>
+      <p className='font-caption text-xs font-medium'>Signals</p>
+      {signals.map((g) => {
+        const uses = program ? usesOfGlobal(program, g.name) : []
+        return (
+          <div key={g.id} className='font-caption text-[10px]'>
+            <span className='font-medium'>{g.name}</span>
+            {g.channel ? ` · ${g.channel.terminal}` : ''}
+            {uses.length === 0 ? <span className='text-neutral-500'> · not used in the program</span> : null}
+            <div className='flex flex-wrap gap-1'>
+              {uses.map((u, i) => (
+                <button
+                  key={i}
+                  type='button'
+                  className={`${button} underline`}
+                  onClick={() => host.program?.openUse(u)}
+                  title='Open in the program'
+                >
+                  {labelOfUse(u)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Properties({ host }: { host: SchematicHost }): ReactElement {
   const s = useStore(schematicStore)
   const schematic = s.history.present
   const sheet = schematic.sheets[s.sheetIndex]
@@ -75,6 +115,7 @@ function Properties(): ReactElement {
         <p className='font-caption text-[10px] text-neutral-500'>
           Type the designation of another device to join it, for example the coil of a relay.
         </p>
+        <DeviceSignals deviceId={device.id} host={host} />
       </>
     )
   } else if (s.selection.wires.length === 1 && s.selection.placements.length === 0) {
@@ -204,6 +245,21 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       )
     }
   }
+  // A request from elsewhere (the signal table, or a rung) to show a device.
+  const focus = s.focus
+  useEffect(() => {
+    if (!focus || size.current.width === 0) return
+    const st = schematicStore.getState()
+    const sheet = st.history.present.sheets[st.sheetIndex]
+    const p = sheet?.placements.find((x) => x.id === focus.placementId)
+    const copy = p ? st.history.present.symbols[p.symbolId] : undefined
+    if (!p || !copy) return
+    const b = boundsOf(p, symbolOf(copy))
+    const pad = 12 * GRID
+    setView(fitView({ x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad }, size.current))
+    root.current?.focus()
+  }, [focus])
+
   const runFind = () => {
     const list = findDevices(schematicStore.getState().history.present, query)
     if (found && found.list.length > 0 && list.length === found.list.length)
@@ -397,9 +453,12 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
             key={sh.id}
             type='button'
             role='tab'
-            aria-selected={i === s.sheetIndex}
-            className={`${button} ${i === s.sheetIndex ? active : ''}`}
-            onClick={() => s.setSheet(i)}
+            aria-selected={s.page === 'sheets' && i === s.sheetIndex}
+            className={`${button} ${s.page === 'sheets' && i === s.sheetIndex ? active : ''}`}
+            onClick={() => {
+              s.setPage('sheets')
+              s.setSheet(i)
+            }}
           >
             {i + 1}
             {sh.titleBlock.title ? ` ${sh.titleBlock.title}` : ''}
@@ -410,6 +469,16 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         </button>
         <button type='button' className={button} onClick={() => s.deleteSheet()} disabled={schematic.sheets.length < 2}>
           Delete sheet
+        </button>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <button
+          type='button'
+          role='tab'
+          aria-selected={s.page === 'signals'}
+          className={`${button} ${s.page === 'signals' ? active : ''}`}
+          onClick={() => s.setPage('signals')}
+        >
+          Signals ({schematic.signals.length})
         </button>
         <span className='ml-auto font-caption text-[10px] text-neutral-500'>
           {s.tool === 'place'
@@ -434,10 +503,14 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         </div>
       )}
 
-      <div className='flex min-h-0 flex-1'>
-        <SchematicCanvas view={view} onView={setView} onSize={onSize} />
-        <Properties />
-      </div>
+      {s.page === 'signals' ? (
+        <SignalTable host={host} projectName={projectName} />
+      ) : (
+        <div className='flex min-h-0 flex-1'>
+          <SchematicCanvas view={view} onView={setView} onSize={onSize} />
+          <Properties host={host} />
+        </div>
+      )}
     </div>
   )
 }
