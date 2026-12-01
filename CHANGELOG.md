@@ -5,6 +5,33 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- The signal table: the "Signals" tab of the schematic editor. A signal is
+  the shared tag of the schematic and the program. It has a name, a type
+  (BOOL, INT, REAL), a direction (I or Q), a comment, a channel of a PLC I/O
+  card, and a device in the field.
+- A signal and its global variable have the same name. A rename on one side
+  renames the other side, the VAR_EXTERNAL declarations, and each use in the
+  ladder, FBD, ST, and IL code. The rename reads the ST and IL text with a
+  lexer, so it does not change a comment, a string, or the member of a
+  structure. An undo in the schematic takes the program back too.
+- Cross-references: each ladder contact and coil of a signal shows the sheet
+  and the column of its device, for example `-S1 /3.4`. A click opens the
+  schematic at the device. A selected device lists the rungs that use its
+  signals, and a click opens the rung.
+- A where-used list for each signal in the signal table.
+- Create from either side: "Signals from cards" adds a signal for each free
+  channel of a card, "Cards for signals" places the PLC I/O cards for the
+  signals with no channel, and "Create variables" adds a global variable for
+  each signal, with the address of its channel.
+- The wire check compares the links of the signal table with the wires, and
+  reports each difference.
+- The polarity check warns when the program reads a normally closed field
+  contact with a negated contact.
+- Export of the I/O list as CSV or XLSX, and import of it. An export and an
+  import with no edit give no change.
+
 ## 0.3.0 "Contactor" (2026-11-30)
 
 ### New
