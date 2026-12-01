@@ -70,7 +70,9 @@ describe('the schematic folder', () => {
   })
 
   it('knows the schematic paths', () => {
-    expect(['ioloom.json', 'devices.json', 'signals.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath)).toBe(true)
+    expect(
+      ['ioloom.json', 'devices.json', 'signals.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath),
+    ).toBe(true)
     expect(
       ['sheets/../x.json', 'sheets/a/b.json', 'other.json', 'sheets/a.txt', 'symbols/.json'].some(isSchematicPath),
     ).toBe(false)
