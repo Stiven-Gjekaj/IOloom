@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover'
 import { memo, useEffect, useRef, useState } from 'react'
 
+import { SignalCrossReference } from '../../../../../ioloom/seams/signal-xref'
 import { useDebugger } from '../../../../../middleware/shared/providers'
 import { useDebugCompositeKey } from '../../../../hooks/use-debug-composite-key'
 import { useDebugValue, useIsDebuggerVisible } from '../../../../hooks/use-debug-value'
@@ -197,6 +198,7 @@ const Coil = (block: CoilProps) => {
         onClick={isDebuggerVisible ? handleClick : undefined}
       >
         {coil.svg(wrongVariable, debuggerFillColor)}
+        <SignalCrossReference name={data.variable.name} />
         <div className='absolute left-1/2 w-[72px] -translate-x-1/2' ref={inputWrapperRef}>
           <HighlightedTextArea
             id={`coil-variable-input-${id}`}

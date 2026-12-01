@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover'
 import { memo, useEffect, useRef, useState } from 'react'
 
+import { SignalCrossReference } from '../../../../../ioloom/seams/signal-xref'
 import { useDebugger } from '../../../../../middleware/shared/providers'
 import { useDebugCompositeKey } from '../../../../hooks/use-debug-composite-key'
 import { useDebugValue, useIsDebuggerVisible } from '../../../../hooks/use-debug-value'
@@ -210,6 +211,7 @@ const Contact = (block: ContactProps) => {
         onClick={isDebuggerVisible ? handleClick : undefined}
       >
         {contact.svg(wrongVariable, debuggerStrokeColor)}
+        <SignalCrossReference name={data.variable.name} />
         <div className='absolute left-1/2 w-[72px] -translate-x-1/2' ref={inputWrapperRef}>
           <HighlightedTextArea
             id={`contact-variable-input-${id}`}
