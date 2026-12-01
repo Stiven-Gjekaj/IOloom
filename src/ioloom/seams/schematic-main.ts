@@ -1,10 +1,11 @@
 // Seam: the IPC handlers of the schematic, in the Electron main process.
-import { writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 
 import type { BrowserWindow, Dialog, IpcMain } from 'electron'
 
 import { readSchematicFolder, writeSchematicFolder } from '../project/schematic-folder'
-import type { ExportKind } from '../schematic/host'
+import type { ExportKind, ImportKind, OpenedFile } from '../schematic/host'
 import { SCHEMATIC_CHANNELS } from './schematic-channels'
 
 export { SCHEMATIC_CHANNELS }
@@ -13,11 +14,16 @@ const FILTERS: Record<ExportKind, Electron.FileFilter> = {
   pdf: { name: 'PDF document', extensions: ['pdf'] },
   svg: { name: 'SVG image', extensions: ['svg'] },
   png: { name: 'PNG image', extensions: ['png'] },
+  csv: { name: 'CSV table', extensions: ['csv'] },
+  xlsx: { name: 'Excel workbook', extensions: ['xlsx'] },
 }
+
+/** The largest file that an import reads. An I/O list is much smaller. */
+const IMPORT_LIMIT = 20 * 1024 * 1024
 
 export interface SchematicMainDeps {
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
-  dialog: Pick<Dialog, 'showSaveDialog'>
+  dialog: Pick<Dialog, 'showSaveDialog' | 'showOpenDialog'>
   getWindow: () => BrowserWindow | null | undefined
   /** The font of the PDF export. The main process has the fonts of the upstream print. */
   pdfFont?: () => Uint8Array
@@ -47,6 +53,21 @@ export function registerSchematicIpc(deps: SchematicMainDeps): void {
       if (r.canceled || !r.filePath) return null
       await writeFile(r.filePath, data)
       return r.filePath
+    },
+    [SCHEMATIC_CHANNELS.openImport]: async (_e, kinds): Promise<OpenedFile | null> => {
+      const valid = Array.isArray(kinds) && kinds.length > 0 && kinds.every((k) => k === 'csv' || k === 'xlsx')
+      if (!valid) throw new Error('The import request is not valid.')
+      const extensions = (kinds as ImportKind[]).flatMap((k) => FILTERS[k].extensions)
+      const options: Electron.OpenDialogOptions = {
+        properties: ['openFile'],
+        filters: [{ name: 'I/O list', extensions }, ...(kinds as ImportKind[]).map((k) => FILTERS[k])],
+      }
+      const window = deps.getWindow()
+      const r = window ? await deps.dialog.showOpenDialog(window, options) : await deps.dialog.showOpenDialog(options)
+      const path = r.filePaths[0]
+      if (r.canceled || !path) return null
+      if ((await stat(path)).size > IMPORT_LIMIT) throw new Error(`${basename(path)} is larger than 20 MB.`)
+      return { name: basename(path), data: new Uint8Array(await readFile(path)) }
     },
   }
   for (const [channel, handler] of Object.entries(handlers)) {

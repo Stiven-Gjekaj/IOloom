@@ -42,9 +42,12 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(work, { recursive: true, force: true }))
 
-function setup(savePath: string | null) {
+function setup(savePath: string | null, openPath: string | null = null) {
   const ipc = fakeIpc()
-  const dialog = { showSaveDialog: jest.fn(async () => ({ canceled: savePath === null, filePath: savePath ?? '' })) }
+  const dialog = {
+    showSaveDialog: jest.fn(async () => ({ canceled: savePath === null, filePath: savePath ?? '' })),
+    showOpenDialog: jest.fn(async () => ({ canceled: openPath === null, filePaths: openPath ? [openPath] : [] })),
+  }
   registerSchematicIpc({ ipcMain: ipc.ipcMain, dialog, getWindow: () => null } as unknown as SchematicMainDeps)
   return { ipc, dialog, bridge: createSchematicBridge(ipc.ipcRenderer as never) }
 }
@@ -72,6 +75,20 @@ describe('the schematic seams', () => {
     )
     const cancelled = setup(null)
     expect(await cancelled.bridge.saveExport('demo.pdf', 'pdf', new Uint8Array([1]))).toBeNull()
+  })
+
+  it('reads the file that the user opens for an import, or nothing if the user cancels', async () => {
+    const source = join(work, 'list.csv')
+    writeFileSync(source, 'Name\r\nStart\r\n')
+    const { bridge, dialog } = setup(null, source)
+    const opened = await bridge.openImport(['csv', 'xlsx'])
+    expect(opened?.name).toBe('list.csv')
+    expect(new TextDecoder().decode(opened!.data)).toBe('Name\r\nStart\r\n')
+    expect(dialog.showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: expect.arrayContaining([{ name: 'I/O list', extensions: ['csv', 'xlsx'] }]) }),
+    )
+    expect(await setup(null, null).bridge.openImport(['csv'])).toBeNull()
+    await expect(bridge.openImport(['exe' as never])).rejects.toThrow('not valid')
   })
 
   it('gives the font of the PDF from the main process', async () => {

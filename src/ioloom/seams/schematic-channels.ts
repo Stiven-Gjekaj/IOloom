@@ -5,4 +5,5 @@ export const SCHEMATIC_CHANNELS = {
   save: 'ioloom:schematic:save',
   saveExport: 'ioloom:schematic:save-export',
   pdfFont: 'ioloom:schematic:pdf-font',
+  openImport: 'ioloom:schematic:open-import',
 } as const

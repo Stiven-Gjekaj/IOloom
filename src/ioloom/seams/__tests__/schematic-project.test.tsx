@@ -23,6 +23,7 @@ function fakeBridge(files: Record<string, string> = {}): SchematicBridge & { sav
     save: jest.fn(async () => undefined),
     saveExport: jest.fn(async () => null),
     pdfFont: jest.fn(async () => undefined),
+    openImport: jest.fn(async () => null),
     onUndo: () => () => undefined,
     onRedo: () => () => undefined,
   }

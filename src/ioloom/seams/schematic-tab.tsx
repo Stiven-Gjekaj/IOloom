@@ -12,7 +12,14 @@ export function SchematicEditorTab(): ReactElement | null {
   const projectName = useOpenPLCStore((s) => s.project.meta.name)
   const bridge = window.ioloom?.schematic
   const host = useMemo<SchematicHost | null>(
-    () => (bridge ? { saveExport: (n, k, d) => bridge.saveExport(n, k, d), pdfFont: () => bridge.pdfFont() } : null),
+    () =>
+      bridge
+        ? {
+            saveExport: (n, k, d) => bridge.saveExport(n, k, d),
+            pdfFont: () => bridge.pdfFont(),
+            openImport: (kinds) => bridge.openImport(kinds),
+          }
+        : null,
     [bridge],
   )
   // The Undo and Redo of the Edit menu go to the schematic while its tab is on screen.

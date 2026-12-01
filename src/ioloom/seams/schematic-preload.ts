@@ -1,7 +1,7 @@
 // Seam: the renderer side of the schematic IPC. The preload script exposes it as `window.ioloom.schematic`.
 import type { IpcRenderer, IpcRendererEvent } from 'electron'
 
-import type { ExportKind } from '../schematic/host'
+import type { ExportKind, ImportKind, OpenedFile } from '../schematic/host'
 import { SCHEMATIC_CHANNELS } from './schematic-channels'
 
 export interface SchematicBridge {
@@ -9,6 +9,7 @@ export interface SchematicBridge {
   save(projectPath: string, files: Record<string, string>): Promise<void>
   saveExport(defaultName: string, kind: ExportKind, data: Uint8Array): Promise<string | null>
   pdfFont(): Promise<Uint8Array | undefined>
+  openImport(kinds: ImportKind[]): Promise<OpenedFile | null>
   /** The Undo and Redo of the Edit menu. Gives a function that stops the listener. */
   onUndo(callback: () => void): () => void
   onRedo(callback: () => void): () => void
@@ -32,6 +33,7 @@ export function createSchematicBridge(ipc: Pick<IpcRenderer, 'invoke' | 'on' | '
     saveExport: (defaultName, kind, data) =>
       ipc.invoke(SCHEMATIC_CHANNELS.saveExport, defaultName, kind, data) as Promise<string | null>,
     pdfFont: () => ipc.invoke(SCHEMATIC_CHANNELS.pdfFont) as Promise<Uint8Array | undefined>,
+    openImport: (kinds) => ipc.invoke(SCHEMATIC_CHANNELS.openImport, kinds) as Promise<OpenedFile | null>,
     onUndo: (callback) => listen(UNDO, callback),
     onRedo: (callback) => listen(REDO, callback),
   }
