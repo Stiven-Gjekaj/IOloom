@@ -1,8 +1,8 @@
 // The checks of the signals. The wire check compares the links in the signal table with the
 // wires. The polarity check compares the contact in the field with the contact in the program.
 // This file has no dependency on Node, Electron, or React.
+import { labelOfUse, type Program, usesOfGlobal } from '../program/program'
 import { readElmt } from '../qet/read-elmt'
-import { type Program, usesOfGlobal, useLabel } from '../program/program'
 import type { Schematic, Signal, SymbolCopy } from './schematic'
 import { cardChannels } from './signals'
 
@@ -156,7 +156,7 @@ export function polarityCheck(s: Schematic, program: Program): Finding[] {
       out.push({
         signalId: g.id,
         deviceId: field,
-        message: `${g.name}: ${designationOf(s, field)} is a normally closed contact, but ${useLabel(u)} reads it with a negated contact. A broken wire then reads as a closed contact.`,
+        message: `${g.name}: ${designationOf(s, field)} is a normally closed contact, but ${labelOfUse(u)} reads it with a negated contact. A broken wire then reads as a closed contact.`,
       })
     }
   }

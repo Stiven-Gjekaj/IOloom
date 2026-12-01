@@ -205,7 +205,7 @@ export function usesOfGlobal(p: Program, name: string): Use[] {
 }
 
 /** A short text for a use, for example "main, rung 3" or "main, line 12". */
-export function useLabel(u: Use): string {
+export function labelOfUse(u: Use): string {
   if (u.language === 'ld') return `${u.pou}, rung ${u.rung}`
   if (u.language === 'fbd') return `${u.pou}, FBD`
   return `${u.pou}, line ${u.line}`

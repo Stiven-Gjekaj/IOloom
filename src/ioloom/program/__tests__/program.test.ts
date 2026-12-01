@@ -1,4 +1,4 @@
-import { globalRenames, type Program, renameGlobal, usesOfGlobal, useLabel } from '../program'
+import { globalRenames, type Program, renameGlobal, usesOfGlobal, labelOfUse } from '../program'
 
 const v = (name: string, cls?: string) => ({
   name,
@@ -119,7 +119,7 @@ describe('the uses of a global variable', () => {
       { pou: 'calc', language: 'st', line: 1, column: 6 },
       { pou: 'diagram', language: 'fbd', nodeId: 'f1', kind: 'variable' },
     ])
-    expect(uses.map(useLabel)).toEqual(['main, rung 1', 'main, rung 2', 'calc, line 1', 'diagram, FBD'])
+    expect(uses.map(labelOfUse)).toEqual(['main, rung 1', 'main, rung 2', 'calc, line 1', 'diagram, FBD'])
   })
 
   it('gives the variant of a contact', () => {
