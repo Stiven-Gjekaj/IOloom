@@ -1,5 +1,7 @@
 // What the schematic editor needs from the app. The seams give it.
 // This file has no dependency on Node, Electron, or React.
+import type { ProgramVariable, Use } from '../program/program'
+
 export type ExportKind = 'pdf' | 'svg' | 'png' | 'csv' | 'xlsx'
 
 /** The kinds of file that the import of the I/O list reads. */
@@ -18,4 +20,16 @@ export interface SchematicHost {
   pdfFont(): Promise<Uint8Array | undefined>
   /** Asks the user for a file to import, and reads it. Gives null if the user cancels. */
   openImport(kinds: ImportKind[]): Promise<OpenedFile | null>
+  /** The program of the project. A window with no program has none. */
+  program?: ProgramHost
+}
+
+/** What the signal table needs from the program. The seams give it. */
+export interface ProgramHost {
+  /** Adds global variables at the end of the list. Gives a message, or null on success. */
+  addGlobals(variables: ProgramVariable[]): string | null
+  /** Changes the address or the comment of a global variable. Gives a message, or null on success. */
+  setGlobal(name: string, fields: Partial<Pick<ProgramVariable, 'location' | 'documentation'>>): string | null
+  /** Opens a use of a variable in its editor: the rung of a ladder diagram, or the line of a text. */
+  openUse(use: Use): void
 }
