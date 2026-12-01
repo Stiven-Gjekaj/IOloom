@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.4.0 "Diode" (2026-12-01)
+
 ### New
 
 - The signal table: the "Signals" tab of the schematic editor. A signal is
