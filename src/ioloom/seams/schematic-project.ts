@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { type OpenPLCStore, useOpenPLCStoreApi } from '../../frontend/store'
 import { isRemoteProjectPath } from '../../middleware/shared/ports/types'
 import { schematicStore } from '../schematic/store'
+import { useSchematicLiveSync } from './schematic-live'
 import { useSignalProgramSync } from './signal-program'
 import type {} from './symbol-library-preload'
 
@@ -71,6 +72,7 @@ export async function saveSchematicAs(projectPath: string): Promise<string | nul
 export function useSchematicProjectSync(): void {
   const store = useOpenPLCStoreApi()
   useSignalProgramSync()
+  useSchematicLiveSync()
   useEffect(() => {
     const follow = (path: string) => {
       const st = schematicStore.getState()
