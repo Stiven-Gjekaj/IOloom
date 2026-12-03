@@ -90,7 +90,14 @@ test('a tank fill exercise runs with no hardware, and a broken wire shows in the
     // Break the wire of -B2. The program reads HighLevel as FALSE, opens the valve, and the tank overflows.
     await page.getByRole('tab', { name: /Tank fill/ }).click()
     const wire = wireOfB2()
-    await page.locator(`[data-wire="${wire}"] polyline`).first().click({ force: true })
+    // Click on the middle of the first segment of the wire. The middle of its box can be off the wire.
+    const at = await page.evaluate((id) => {
+      const line = document.querySelector(`[data-wire="${id}"] polyline`) as SVGPolylineElement
+      const [a, b] = [line.points.getItem(0), line.points.getItem(1)]
+      const m = new DOMPoint((a.x + b.x) / 2, (a.y + b.y) / 2).matrixTransform(line.getScreenCTM()!)
+      return { x: m.x, y: m.y }
+    }, wire)
+    await page.mouse.click(at.x, at.y)
     await page.getByRole('button', { name: 'Break wire', exact: true }).click()
     await expect(page.locator(`[data-wire="${wire}"]`)).toHaveAttribute('data-broken', 'true')
     await page.getByRole('tab', { name: /^Signals/ }).click()
