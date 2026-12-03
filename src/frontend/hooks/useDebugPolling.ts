@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
+import { onSchematicSignalsChange, schematicDebugKeys } from '../../ioloom/seams/schematic-live'
 import type { DebugTreeNode } from '../../middleware/shared/ports/types'
 import { useCapabilities, useDebugger } from '../../middleware/shared/providers'
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../store'
@@ -91,6 +92,7 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   // These only change on user interaction (not every poll cycle).
   const pous = useOpenPLCStore(useCallback((s) => s.project.data.pous, []))
   const editorName = useOpenPLCStore(useCallback((s) => s.editor.meta.name, []))
+  const editorType = useOpenPLCStore(useCallback((s) => s.editor.type, []))
   const debugForcedVariables = useOpenPLCStore(useCallback((s) => s.workspace.debugForcedVariables, []))
   const debugExpandedNodes = useOpenPLCStore(useCallback((s) => s.workspace.debugExpandedNodes, []))
   const debugGraphList = useOpenPLCStore(useCallback((s) => s.workspace.debugGraphList, []))
@@ -126,7 +128,16 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   useEffect(() => {
     activeIndexesRef.current = null
     visibleVarsCacheRef.current = null
-  }, [pous, editorName, debugForcedVariables, debugExpandedNodes, debugGraphList, fbSelectedInstance])
+  }, [pous, editorName, editorType, debugForcedVariables, debugExpandedNodes, debugGraphList, fbSelectedInstance])
+
+  // The IOloom schematic polls the global variables of its signals while its tab is open.
+  useEffect(
+    () =>
+      onSchematicSignalsChange(() => {
+        activeIndexesRef.current = null
+      }),
+    [],
+  )
 
   /** Build the full leaf metadata map from all debug trees (once per session). */
   const getAllLeaves = useCallback(() => {
@@ -160,7 +171,12 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
     // Use cached active indexes — only rebuild when invalidation triggers change
     if (!activeIndexesRef.current) {
       const state = store.getState()
-      const { activeIndexes, cacheResult } = buildActiveIndexSet(state, allLeaves, visibleVarsCacheRef.current)
+      const { activeIndexes, cacheResult } = buildActiveIndexSet(
+        state,
+        allLeaves,
+        visibleVarsCacheRef.current,
+        schematicDebugKeys(state),
+      )
       if (cacheResult !== visibleVarsCacheRef.current) {
         visibleVarsCacheRef.current = cacheResult
       }

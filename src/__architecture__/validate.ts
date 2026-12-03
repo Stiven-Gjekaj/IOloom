@@ -109,7 +109,8 @@ const LAYER_RULES: Record<LayerName, LayerRule> = {
   },
   hooks: {
     name: 'Hooks (frontend/hooks/)',
-    allowedDeps: ['ports', 'provider', 'store', 'hooks', 'services', 'utils', 'assets'],
+    // 'ioloom-seams': the debug polling also polls the signals of the schematic (seam 4 in docs/architecture.md).
+    allowedDeps: ['ports', 'provider', 'store', 'hooks', 'services', 'utils', 'assets', 'ioloom-seams'],
   },
   components: {
     name: 'Components (frontend/components/)',
