@@ -18,6 +18,7 @@ import {
   wirePath,
 } from './geometry'
 import { type LiveMark, liveMarks, liveView } from './live'
+import { plantView } from './plant-run'
 import { opsToSvg } from './render-sheet'
 import { designationAnchor, frameOps, sheetWirePaths, wireNumberAnchor } from './sheet-ops'
 import { schematicStore } from './store'
@@ -40,6 +41,8 @@ const LIVE_ON = '#16a34a'
 const LIVE_FORCED_ON = '#80C000'
 const LIVE_FORCED_OFF = '#4080FF'
 const LIVE_TEXT = '#0369a1'
+// The colour of a fault: a broken wire or a tripped device.
+const FAULT = '#dc2626'
 
 const liveState = (m: LiveMark | undefined): 'on' | 'off' | undefined =>
   m?.on === undefined ? undefined : m.on ? 'on' : 'off'
@@ -111,6 +114,9 @@ export function SchematicCanvas({ view, onView, onSize }: CanvasProps): ReactEle
     [schematic, sheet],
   )
   const numbers = useMemo(() => wireNumbers(schematic), [schematic])
+  const faults = useStore(plantView, (v) => v.faults)
+  const broken = useMemo(() => new Set(faults.flatMap((f) => (f.kind === 'broken-wire' ? [f.wireId] : []))), [faults])
+  const tripped = useMemo(() => new Set(faults.flatMap((f) => (f.kind === 'tripped' ? [f.deviceId] : []))), [faults])
   const live = useStore(liveView)
   const marks = useMemo(() => (live.online ? liveMarks(schematic, live.values) : null), [live, schematic])
 
@@ -262,10 +268,17 @@ export function SchematicCanvas({ view, onView, onSize }: CanvasProps): ReactEle
           const n = numbers.get(id)
           const a = n ? wireNumberAnchor(path) : null
           const on = selectedWires.has(id)
+          const cut = broken.has(id)
           return (
-            <g key={id} data-wire={id}>
+            <g key={id} data-wire={id} data-broken={cut ? 'true' : undefined}>
               <polyline points={pts} fill='none' stroke='transparent' strokeWidth={8} />
-              <polyline points={pts} fill='none' stroke={on ? SELECTED : 'black'} strokeWidth={on ? 2 : 1} />
+              <polyline
+                points={pts}
+                fill='none'
+                stroke={on ? SELECTED : cut ? FAULT : 'black'}
+                strokeWidth={on ? 2 : 1}
+                strokeDasharray={cut ? '6 3' : undefined}
+              />
               {a && (
                 <text
                   x={a.x}
@@ -297,7 +310,20 @@ export function SchematicCanvas({ view, onView, onSize }: CanvasProps): ReactEle
               data-designation={designations.get(p.deviceId) ?? ''}
               data-live={liveState(mark)}
               data-forced={mark?.forced ? 'true' : undefined}
+              data-tripped={tripped.has(p.deviceId) ? 'true' : undefined}
             >
+              {tripped.has(p.deviceId) && (
+                <rect
+                  x={b.x - 5}
+                  y={b.y - 5}
+                  width={b.width + 10}
+                  height={b.height + 10}
+                  fill='none'
+                  stroke={FAULT}
+                  strokeWidth={1.5}
+                  pointerEvents='none'
+                />
+              )}
               <rect x={b.x} y={b.y} width={b.width} height={b.height} fill='transparent' />
               {colour && (
                 <rect
