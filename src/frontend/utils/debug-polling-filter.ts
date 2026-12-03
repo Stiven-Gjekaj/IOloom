@@ -10,6 +10,7 @@
  * 4. Diagram-visible variables (LD/FBD contacts, coils, variable nodes, block outputs)
  * 5. Source-visible variables (ST/IL — regex-matched against source text)
  * 6. Expanded nested children (only when parent hierarchy is expanded)
+ * 7. Extra keys of another view (the signals of the IOloom schematic)
  *
  * Diagram/source scan results are cached per {pouName, language, fbContext}
  * since the editor is read-only during debug — no recomputation needed
@@ -70,14 +71,17 @@ export type VisibleVarsCache = {
  * @param allLeaves    - Full index→{compositeKey,type}[] map (all debug tree
  *                       leaves; one index maps to many leaves for shared globals)
  * @param cachedResult - Previous diagram/source scan cache (or null)
+ * @param extraKeys    - Composite keys that another view polls, for example the
+ *                       signals of the IOloom schematic while its tab is open
  * @returns activeIndexes (sorted) and updated cache
  */
 export function buildActiveIndexSet(
   state: DebugPollingState,
   allLeaves: Map<number, { compositeKey: string; type: string }[]>,
   cachedResult: VisibleVarsCache,
+  extraKeys: Iterable<string> = [],
 ): { activeIndexes: number[]; cacheResult: VisibleVarsCache } {
-  const activeKeys = new Set<string>()
+  const activeKeys = new Set<string>(extraKeys)
 
   const {
     debugVariableIndexes,

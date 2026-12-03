@@ -250,6 +250,22 @@ describe('buildActiveIndexSet', () => {
     })
   })
 
+  describe('extra keys of another view', () => {
+    it('includes the extra keys, and only them', () => {
+      const indexMap = new Map([
+        ['Config0:Start', 4],
+        ['Config0:Motor', 9],
+        ['Config0:Other', 5],
+      ])
+      const state = makeState({ debugVariableIndexes: indexMap })
+      const allLeaves = new Map<number, { compositeKey: string; type: string }[]>()
+
+      const { activeIndexes } = buildActiveIndexSet(state, allLeaves, null, ['Config0:Motor', 'Config0:Start'])
+      expect(activeIndexes).toEqual([4, 9])
+      expect(buildActiveIndexSet(state, allLeaves, null).activeIndexes).toEqual([])
+    })
+  })
+
   describe('expanded nested children', () => {
     it('includes nested variable when ancestor is watched and path is expanded', () => {
       const pou = makePou('Main', 'program', [makeDerivedVariable('MyStruct', 'MY_STRUCT_TYPE', true)])
