@@ -48,6 +48,8 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     if (now.running || now.forced.size > 0 || now.levels.size > 0) plantView.setState(idle())
     return
   }
+  // With no tank, no fault, and no force, the plant has nothing to do.
+  if (s.tanks.length === 0 && now.faults.length === 0 && now.forced.size === 0) return
   if (busy) return
   busy = true
   try {
