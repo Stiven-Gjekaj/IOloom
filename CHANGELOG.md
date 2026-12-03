@@ -5,6 +5,22 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- The plant model: the Plant page of the schematic editor has tanks. A tank
+  links to devices of the schematic: the device that fills it, the device
+  that empties it, level switches, and a level transmitter. While a debug
+  session runs, the tank fills and empties with the outputs of the program,
+  and its switches and transmitter give their values to the inputs.
+- Faults for the exercises: break a wire (select it on the sheet), trip a
+  device (select it), or make an input sensor stick at TRUE or FALSE. The
+  program sees the fault: a broken wire to a sensor reads FALSE. The sheet
+  shows a broken wire and a tripped device in red, and the Plant page lists
+  the faults.
+- The course example Tank Fill on the start screen: a program, a schematic
+  with its I/O cards, signals and wires, and a tank. It runs on the
+  simulator with no hardware.
+
 ## 0.5.0 "Encoder" (2026-12-03)
 
 ### New
