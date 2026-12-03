@@ -1,0 +1,185 @@
+import { IO_CARDS, ioCardXml } from '../../library/io-cards'
+import { addSheet, addWire, ids, placeSymbol } from '../ops'
+import {
+  addFault,
+  cutSignals,
+  deviceDriven,
+  type Fault,
+  levelPercent,
+  newTank,
+  plantInputs,
+  removeFault,
+  stepTank,
+} from '../plant'
+import { emptySchematic, type Schematic, type SymbolCopy, type Tank } from '../schematic'
+import { addSignal, linkChannel, linkFieldDevice } from '../signals'
+
+let n = 0
+beforeEach(() => {
+  n = 0
+  ids.next = () => `id${++n}`
+})
+
+const di8 = IO_CARDS.find((c) => c.key === 'digital-input-8')!
+const card: SymbolCopy = { id: 'card', source: { library: 'ioloom/x', uuid: 'c' }, xml: ioCardXml(di8) }
+const contact = (id: string, state: 'NO' | 'NC'): SymbolCopy => ({
+  id,
+  source: { library: `qet/${id}`, uuid: id },
+  xml:
+    '<definition type="element" width="20" height="40" hotspot_x="10" hotspot_y="20"><names><name lang="en">Push button</name></names>' +
+    `<kindInformations><kindInformation name="state">${state}</kindInformation></kindInformations><description>` +
+    `<terminal x="0" y="-20" orientation="n" name="1" uuid="{${id}-1}"/><terminal x="0" y="20" orientation="s" name="2" uuid="{${id}-2}"/>` +
+    '</description></definition>',
+})
+const terminalOf = (name: string) => {
+  const m = new RegExp(`name="${name.replace('+', '\\+')}" uuid="([^"]+)"`).exec(card.xml)
+  return m![1]
+}
+
+// A card -A1 and two level switches -S1 and -S2. The signal Low links DI0 and -S1. The signal
+// High links DI1 and -S2. The tests add the wires, the valve, and the tank.
+function base(): {
+  s: Schematic
+  sheet: string
+  a1: string
+  s1: string
+  s2: string
+  pa: string
+  p1: string
+  p2: string
+} {
+  const a = addSheet(emptySchematic())
+  const b = placeSymbol(a.schematic, a.sheetId, card, { x: 300, y: 100 }, 'Digital input card')
+  const c = placeSymbol(b.schematic, a.sheetId, contact('start', 'NO'), { x: 100, y: 100 }, 'Push button')
+  const d = placeSymbol(c.schematic, a.sheetId, contact('stop', 'NC'), { x: 150, y: 100 }, 'Push button')
+  const pl = d.schematic.sheets[0].placements
+  const dev = (pid: string) => pl.find((p) => p.id === pid)!.deviceId
+  let s = d.schematic
+  const start = addSignal(s, { name: 'Low', dataType: 'BOOL', direction: 'I', comment: '' })
+  s = linkFieldDevice(
+    linkChannel(start.schematic, start.signalId, { deviceId: dev(b.placementId), terminal: 'DI0' }),
+    start.signalId,
+    dev(c.placementId),
+  )
+  const stop = addSignal(s, { name: 'High', dataType: 'BOOL', direction: 'I', comment: '' })
+  s = linkFieldDevice(
+    linkChannel(stop.schematic, stop.signalId, { deviceId: dev(b.placementId), terminal: 'DI1' }),
+    stop.signalId,
+    dev(d.placementId),
+  )
+  return {
+    s,
+    sheet: a.sheetId,
+    a1: dev(b.placementId),
+    s1: dev(c.placementId),
+    s2: dev(d.placementId),
+    pa: b.placementId,
+    p1: c.placementId,
+    p2: d.placementId,
+  }
+}
+const wire = (s: Schematic, sheet: string, a: [string, string], b: [string, string]): Schematic =>
+  addWire(s, sheet, { placementId: a[0], terminalId: a[1] }, { placementId: b[0], terminalId: b[1] })!.schematic
+
+// The wires of both switches, the valve -Y1 with the output signal Fill, and the tank.
+function plant(): { s: Schematic; w1: string; w2: string; y1: string; tank: Tank } {
+  const b = base()
+  const a = addWire(
+    b.s,
+    b.sheet,
+    { placementId: b.p1, terminalId: '{start-2}' },
+    { placementId: b.pa, terminalId: terminalOf('DI0') },
+  )!
+  const c = addWire(
+    a.schematic,
+    b.sheet,
+    { placementId: b.p2, terminalId: '{stop-2}' },
+    { placementId: b.pa, terminalId: terminalOf('DI1') },
+  )!
+  const v = placeSymbol(c.schematic, b.sheet, contact('valve', 'NO'), { x: 200, y: 300 }, 'Valve')
+  const y1 = v.schematic.sheets[0].placements.find((p) => p.id === v.placementId)!.deviceId
+  const fill = addSignal(v.schematic, { name: 'Fill', dataType: 'BOOL', direction: 'Q', comment: '' })
+  const level = addSignal(linkFieldDevice(fill.schematic, fill.signalId, y1), {
+    name: 'Level',
+    dataType: 'INT',
+    direction: 'I',
+    comment: '',
+  })
+  const tank: Tank = {
+    ...newTank('Tank'),
+    capacity: 1000,
+    initial: 0,
+    fillRate: 100,
+    drainRate: 50,
+    fillDeviceId: y1,
+    switches: [
+      { deviceId: b.s1, at: 20 },
+      { deviceId: b.s2, at: 80 },
+    ],
+    transmitter: { deviceId: y1, max: 27648 },
+  }
+  const s = linkFieldDevice(level.schematic, level.signalId, y1)
+  return { s: { ...s, tanks: [tank] }, w1: a.wireId, w2: c.wireId, y1, tank }
+}
+
+const signalId = (s: Schematic, name: string) => s.signals.find((g) => g.name === name)!.id
+
+describe('the tank', () => {
+  it('fills, drains, and stays between empty and full', () => {
+    const t = { ...newTank('T'), capacity: 100, fillRate: 10, drainRate: 4 }
+    expect(stepTank(t, 50, true, false, 0.5)).toBe(55)
+    expect(stepTank(t, 50, true, true, 1)).toBe(56)
+    expect(stepTank(t, 50, false, true, 1)).toBe(46)
+    expect(stepTank(t, 98, true, false, 1)).toBe(100)
+    expect(stepTank(t, 2, false, true, 1)).toBe(0)
+    expect(levelPercent(t, 25)).toBe(25)
+  })
+
+  it('gives the values of the switches and the transmitter to the input signals', () => {
+    const { s, tank } = plant()
+    expect([...plantInputs(s, new Map([[tank.id, 500]]), [])]).toEqual([
+      ['Low', 'TRUE'],
+      ['High', 'FALSE'],
+      ['Level', '13824'],
+    ])
+    expect(plantInputs(s, new Map([[tank.id, 800]]), []).get('High')).toBe('TRUE')
+    // With no level yet, the tank is at its initial level.
+    expect(plantInputs(s, new Map(), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the faults', () => {
+  it('keeps one fault for each thing', () => {
+    const a: Fault = { kind: 'stuck', signalId: 'g', value: true }
+    const b: Fault = { kind: 'stuck', signalId: 'g', value: false }
+    expect(addFault(addFault([], a), b)).toEqual([b])
+    expect(removeFault([a, { kind: 'tripped', deviceId: 'd' }], b)).toEqual([{ kind: 'tripped', deviceId: 'd' }])
+  })
+
+  it('cuts the signal of a broken wire, and only that signal', () => {
+    const { s, w2, tank } = plant()
+    const faults: Fault[] = [{ kind: 'broken-wire', wireId: w2 }]
+    expect([...cutSignals(s, faults)]).toEqual([signalId(s, 'High')])
+    // The tank is full, but the program sees FALSE for the switch of the broken wire.
+    const inputs = plantInputs(s, new Map([[tank.id, 900]]), faults)
+    expect(inputs.get('High')).toBe('FALSE')
+    expect(inputs.get('Low')).toBe('TRUE')
+    expect(cutSignals(s, [])).toEqual(new Set())
+  })
+
+  it('gives the stuck value of a sensor, and FALSE or 0 for a tripped device', () => {
+    const { s, y1, tank } = plant()
+    const stuck: Fault = { kind: 'stuck', signalId: signalId(s, 'High'), value: true }
+    expect(plantInputs(s, new Map([[tank.id, 0]]), [stuck]).get('High')).toBe('TRUE')
+    const tripped: Fault = { kind: 'tripped', deviceId: y1 }
+    expect(plantInputs(s, new Map([[tank.id, 500]]), [tripped]).get('Level')).toBe('0')
+  })
+
+  it('drives a device when its output signal is TRUE, and not when it is tripped', () => {
+    const { s, y1 } = plant()
+    const on = (name: string) => name === 'Fill'
+    expect(deviceDriven(s, y1, on, [])).toBe(true)
+    expect(deviceDriven(s, y1, () => false, [])).toBe(false)
+    expect(deviceDriven(s, y1, on, [{ kind: 'tripped', deviceId: y1 }])).toBe(false)
+  })
+})

@@ -1,0 +1,132 @@
+// The plant model and the faults: how a tank fills and empties, what its switches and its
+// transmitter give to the program, and what a broken wire, a stuck sensor, or a tripped overload
+// does to the signals. This file has no dependency on Node, Electron, or React.
+import { channelWiring } from './checks'
+import { ids } from './ops'
+import type { Schematic, Signal, Tank } from './schematic'
+
+/** A fault that the teacher or the student puts into the plant. */
+export type Fault =
+  | { kind: 'broken-wire'; wireId: string }
+  | { kind: 'stuck'; signalId: string; value: boolean }
+  | { kind: 'tripped'; deviceId: string }
+
+/** The key of a fault. Two faults of the same thing have the same key. */
+export function faultKey(f: Fault): string {
+  switch (f.kind) {
+    case 'broken-wire':
+      return `wire|${f.wireId}`
+    case 'stuck':
+      return `stuck|${f.signalId}`
+    case 'tripped':
+      return `tripped|${f.deviceId}`
+  }
+}
+
+/** Adds a fault, or replaces the fault with the same key. */
+export const addFault = (faults: Fault[], f: Fault): Fault[] => [
+  ...faults.filter((x) => faultKey(x) !== faultKey(f)),
+  f,
+]
+
+/** Removes the fault with the key of f. */
+export const removeFault = (faults: Fault[], f: Fault): Fault[] => faults.filter((x) => faultKey(x) !== faultKey(f))
+
+const linked = (wiring: ReturnType<typeof channelWiring>, g: Signal): boolean =>
+  wiring.some(
+    (w) =>
+      w.channel.deviceId === g.channel?.deviceId &&
+      w.channel.terminal === g.channel.terminal &&
+      g.fieldDevice !== undefined &&
+      w.devices.includes(g.fieldDevice.deviceId),
+  )
+
+/**
+ * The IDs of the signals whose wiring a broken wire cuts: the wires join the channel of the
+ * signal to its field device, and without the broken wires they do not.
+ */
+export function cutSignals(s: Schematic, faults: Fault[]): Set<string> {
+  const broken = new Set(faults.flatMap((f) => (f.kind === 'broken-wire' ? [f.wireId] : [])))
+  if (broken.size === 0) return new Set()
+  const before = channelWiring(s)
+  const after = channelWiring({
+    ...s,
+    sheets: s.sheets.map((sh) => ({ ...sh, wires: sh.wires.filter((w) => !broken.has(w.id)) })),
+  })
+  return new Set(s.signals.filter((g) => linked(before, g) && !linked(after, g)).map((g) => g.id))
+}
+
+/** The IDs of the tripped devices. */
+const trippedDevices = (faults: Fault[]): Set<string> =>
+  new Set(faults.flatMap((f) => (f.kind === 'tripped' ? [f.deviceId] : [])))
+
+/**
+ * True when the PLC drives a device in the field: an output signal of the device is TRUE, its
+ * wiring is not cut, and the device is not tripped.
+ */
+export function deviceDriven(
+  s: Schematic,
+  deviceId: string,
+  isOn: (signalName: string) => boolean,
+  faults: Fault[],
+): boolean {
+  if (trippedDevices(faults).has(deviceId)) return false
+  const cut = cutSignals(s, faults)
+  return s.signals.some(
+    (g) => g.direction === 'Q' && g.fieldDevice?.deviceId === deviceId && !cut.has(g.id) && isOn(g.name),
+  )
+}
+
+/** The level of a tank after dt seconds, in litres. The level stays between 0 and the capacity. */
+export function stepTank(t: Tank, level: number, fill: boolean, drain: boolean, dt: number): number {
+  const next = level + ((fill ? t.fillRate : 0) - (drain ? t.drainRate : 0)) * dt
+  return Math.min(t.capacity, Math.max(0, next))
+}
+
+/** The level of a tank in percent of its capacity. */
+export const levelPercent = (t: Tank, level: number): number => (t.capacity > 0 ? (level / t.capacity) * 100 : 0)
+
+const falseOf = (g: Signal): string => (g.dataType === 'BOOL' ? 'FALSE' : '0')
+
+/**
+ * The values that the plant and the faults write into the input signals, by signal name. The
+ * plant gives the values of the switches and the transmitters of the tanks. Then the faults win:
+ * a cut wire or a tripped device gives FALSE (or 0), and a stuck sensor gives its stuck value.
+ */
+export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, faults: Fault[]): Map<string, string> {
+  const out = new Map<string, string>()
+  const inputsOf = (deviceId: string) =>
+    s.signals.filter((g) => g.direction === 'I' && g.fieldDevice?.deviceId === deviceId)
+  for (const t of s.tanks) {
+    const percent = levelPercent(t, levels.get(t.id) ?? t.initial)
+    for (const sw of t.switches) {
+      for (const g of inputsOf(sw.deviceId)) {
+        if (g.dataType === 'BOOL') out.set(g.name, percent >= sw.at ? 'TRUE' : 'FALSE')
+      }
+    }
+    if (t.transmitter) {
+      const raw = (percent / 100) * t.transmitter.max
+      for (const g of inputsOf(t.transmitter.deviceId)) {
+        if (g.dataType === 'INT') out.set(g.name, String(Math.round(raw)))
+        if (g.dataType === 'REAL') out.set(g.name, String(Math.round(raw * 100) / 100))
+      }
+    }
+  }
+  const cut = cutSignals(s, faults)
+  const tripped = trippedDevices(faults)
+  for (const g of s.signals) {
+    if (g.direction !== 'I') continue
+    if (cut.has(g.id) || (g.fieldDevice && tripped.has(g.fieldDevice.deviceId))) out.set(g.name, falseOf(g))
+  }
+  for (const f of faults) {
+    if (f.kind !== 'stuck') continue
+    const g = s.signals.find((x) => x.id === f.signalId)
+    if (g?.direction === 'I' && g.dataType === 'BOOL') out.set(g.name, f.value ? 'TRUE' : 'FALSE')
+  }
+  return out
+}
+
+/** A new tank with the values of a small course tank. */
+export function newTank(name: string): Tank {
+  return { id: ids.next(), name, capacity: 1000, initial: 0, fillRate: 100, drainRate: 50, switches: [] }
+}
