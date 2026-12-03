@@ -5,6 +5,18 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- The live schematic. While a debug session runs, the schematic shows the
+  state of each signal on its devices: a lamp, a coil, or a contact is green
+  when its signal is TRUE. Each channel of a PLC I/O card shows the state of
+  its signal at its terminal.
+- Live analog values: the value of an INT or REAL signal shows as text next
+  to its device and its card channel.
+- Force a signal from the schematic: the properties of a device and the
+  signal table have Force TRUE, Force FALSE, and Release buttons, and a value
+  field for an INT or REAL signal. A forced value has its own colour.
+
 ## 0.4.0 "Diode" (2026-12-01)
 
 ### New
