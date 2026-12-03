@@ -2,16 +2,19 @@
 import { type ReactElement, useEffect, useMemo } from 'react'
 
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../../frontend/store'
+import { useDebugger } from '../../middleware/shared/providers'
 import { SchematicEditor } from '../schematic/editor'
 import type { SchematicHost } from '../schematic/host'
 import { schematicStore } from '../schematic/store'
 import { createProgramHost } from './program-host'
+import { createLiveHost } from './schematic-live'
 import type {} from './symbol-library-preload'
 
 /** The schematic editor in its tab, with the host of the window. */
 export function SchematicEditorTab(): ReactElement | null {
   const projectName = useOpenPLCStore((s) => s.project.meta.name)
   const store = useOpenPLCStoreApi()
+  const debuggerPort = useDebugger()
   const bridge = window.ioloom?.schematic
   const host = useMemo<SchematicHost | null>(
     () =>
@@ -21,9 +24,10 @@ export function SchematicEditorTab(): ReactElement | null {
             pdfFont: () => bridge.pdfFont(),
             openImport: (kinds) => bridge.openImport(kinds),
             program: createProgramHost(store),
+            live: createLiveHost(store, debuggerPort),
           }
         : null,
-    [bridge, store],
+    [bridge, store, debuggerPort],
   )
   // The Undo and Redo of the Edit menu go to the schematic while its tab is on screen.
   useEffect(() => {
