@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.6.0 "Fuse" (2026-12-03)
+
 ### New
 
 - The plant model: the Plant page of the schematic editor has tanks. A tank
