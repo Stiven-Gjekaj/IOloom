@@ -120,3 +120,23 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   compares the hand links with the wires and reports each difference.
 - Limits: the rename does not change a global variable list (GVL), the debug
   variable list, or a server configuration that names the variable.
+
+### 4.4 The live schematic
+
+- The live schematic uses the debugger of the editor. It does not read the
+  I/O image directly. The seam `src/ioloom/seams/schematic-live.ts` gives the
+  debug polling the key of the global variable of each signal
+  (`Config0:<name>`) while the schematic tab is the active editor. The
+  polling hook (`useDebugPolling.ts`) adds these keys to the variables that
+  it polls.
+- The same seam copies the polled values into the live view of the schematic
+  (`src/ioloom/schematic/live.ts`). A device in the field of a signal shows
+  the state of the signal: green when a BOOL value is TRUE. A card channel
+  shows the state of its signal at its terminal. An INT or REAL value shows
+  as text next to the device. A forced value has its own colour, as in the
+  ladder editor.
+- The force buttons of the device properties and of the signal table force
+  the global variable through the debug protocol, with the force function of
+  the editor. A release gives the variable back to the program.
+- Limits: a signal with no global variable has no live state. The schematic
+  does not lock its editing during a debug session.
