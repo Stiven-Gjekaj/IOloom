@@ -5,10 +5,18 @@ import { createOpenPLCStore, type OpenPLCStore, OpenPLCStoreProvider } from '../
 import type { DebuggerPort } from '../../../middleware/shared/ports/debugger-port'
 import type { PLCVariable } from '../../../middleware/shared/ports/types'
 import { ids } from '../../model/ops'
+import { newTank } from '../../model/plant'
 import { addSignal } from '../../model/signals'
 import { liveView } from '../../schematic/live'
+import { addFault, clearFaults } from '../../schematic/plant-run'
 import { schematicStore } from '../../schematic/store'
-import { createLiveHost, liveValues, schematicDebugKeys, useSchematicLiveSync } from '../schematic-live'
+import {
+  createLiveHost,
+  liveValues,
+  onSchematicSignalsChange,
+  schematicDebugKeys,
+  useSchematicLiveSync,
+} from '../schematic-live'
 
 const global = (name: string, type = 'BOOL'): PLCVariable => ({
   name,
@@ -59,6 +67,20 @@ describe('the live schematic seam', () => {
     expect(schematicDebugKeys(store.getState())).toEqual([])
     store.setState((s) => ({ editor: { ...s.editor, type: 'ioloom-schematic' } as typeof s.editor }))
     expect(schematicDebugKeys(store.getState())).toEqual(['Config0:Start', 'Config0:Level'])
+  })
+
+  it('polls the globals of the signals on each tab while the plant has a tank or a fault', () => {
+    const changes = jest.fn()
+    const stop = onSchematicSignalsChange(changes)
+    act(() => schematicStore.getState().apply((x) => ({ ...x, tanks: [{ ...newTank('Tank'), id: 't' }] })))
+    expect(schematicDebugKeys(store.getState())).toEqual(['Config0:Start', 'Config0:Level'])
+    act(() => schematicStore.getState().apply((x) => ({ ...x, tanks: [] })))
+    expect(schematicDebugKeys(store.getState())).toEqual([])
+    addFault({ kind: 'tripped', deviceId: 'K1' })
+    expect(schematicDebugKeys(store.getState())).toEqual(['Config0:Start', 'Config0:Level'])
+    clearFaults()
+    expect(changes).toHaveBeenCalledTimes(4)
+    stop()
   })
 
   it('reads the values of the signals from the debug state, by the key of the global', () => {

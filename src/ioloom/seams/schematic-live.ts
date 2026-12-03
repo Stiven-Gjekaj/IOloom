@@ -10,6 +10,7 @@ import { encodeForceValue, isForcedValueHigh } from '../../frontend/utils/variab
 import type { DebuggerPort } from '../../middleware/shared/ports/debugger-port'
 import type { Signal } from '../model/schematic'
 import { type LiveHost, liveKey, type LiveValue, liveView } from '../schematic/live'
+import { plantView } from '../schematic/plant-run'
 import { schematicStore } from '../schematic/store'
 
 type Global = RootState['project']['data']['configurations']['resource']['globalVariables'][number]
@@ -21,20 +22,33 @@ function globalOf(state: RootState, name: string): Global | undefined {
   return state.project.data.configurations.resource.globalVariables.find((g) => liveKey(g.name) === key)
 }
 
-/** The debug keys of the global variables of the signals, while the schematic tab is the active editor. */
+/**
+ * The debug keys of the global variables of the signals: while the schematic tab is the active
+ * editor, and on each tab while the plant model has a tank or a fault.
+ */
 export function schematicDebugKeys(state: RootState): string[] {
-  if (state.editor.type !== 'ioloom-schematic') return []
+  const plant = schematicStore.getState().history.present.tanks.length > 0 || plantView.getState().faults.length > 0
+  if (state.editor.type !== 'ioloom-schematic' && !plant) return []
   return signals().flatMap((s) => {
     const g = globalOf(state, s.name)
     return g ? [buildGlobalCompositeKey(g.name)] : []
   })
 }
 
-/** Calls back when the signals of the schematic change. Gives the function that stops it. */
+/** Calls back when the signals, the tanks, or the faults change. Gives the function that stops it. */
 export function onSchematicSignalsChange(callback: () => void): () => void {
-  return schematicStore.subscribe((now, before) => {
-    if (now.history.present.signals !== before.history.present.signals) callback()
+  const stopSchematic = schematicStore.subscribe((now, before) => {
+    const a = now.history.present
+    const b = before.history.present
+    if (a.signals !== b.signals || a.tanks !== b.tanks) callback()
   })
+  const stopPlant = plantView.subscribe((now, before) => {
+    if (now.faults !== before.faults) callback()
+  })
+  return () => {
+    stopSchematic()
+    stopPlant()
+  }
 }
 
 /** The values of the signals in the debug state of the store. */
