@@ -5,13 +5,13 @@ import { isAbsolute, join } from 'node:path'
 
 import { DEVICES_FILE, ROOT_FILE, SCHEMATIC_FOLDER, SIGNALS_FILE } from '../model/schematic'
 
-/** The two folders that hold one file for each sheet and for each symbol. */
-const LISTS = ['sheets', 'symbols'] as const
+/** The folders that hold one file for each sheet, each symbol, and each tank of the plant. */
+const LISTS = ['sheets', 'symbols', 'plant'] as const
 
 /** True for a path that the schematic writes: the root file, the devices file, or one file in a list folder. */
 export function isSchematicPath(path: string): boolean {
   if (path === ROOT_FILE || path === DEVICES_FILE || path === SIGNALS_FILE) return true
-  const m = /^(sheets|symbols)\/([A-Za-z0-9_-]+)\.json$/.exec(path)
+  const m = /^(sheets|symbols|plant)\/([A-Za-z0-9_-]+)\.json$/.exec(path)
   return m !== null
 }
 
@@ -57,8 +57,8 @@ export async function readSchematicFolder(projectPath: string): Promise<Record<s
 }
 
 /**
- * Writes the files of the schematic into the `ioloom/` folder, and deletes each sheet or symbol
- * file that is not in the set. It refuses the whole set if one path is not a schematic path.
+ * Writes the files of the schematic into the `ioloom/` folder, and deletes each sheet, symbol, or
+ * tank file that is not in the set. It refuses the whole set if one path is not a schematic path.
  */
 export async function writeSchematicFolder(projectPath: string, files: Record<string, string>): Promise<void> {
   const bad = Object.keys(files).find((p) => !isSchematicPath(p))

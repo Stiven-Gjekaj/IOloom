@@ -93,6 +93,38 @@ export interface Signal {
   fieldDevice?: { deviceId: string }
 }
 
+/** A level switch of a tank: its signal is TRUE when the level is at or above the percent. */
+export interface LevelSwitch {
+  deviceId: string
+  /** The level of the switch, in percent of the capacity. */
+  at: number
+}
+
+/**
+ * A tank of the plant model. The plant connects to devices of the schematic, not to addresses:
+ * the signals of the devices carry the values to the program.
+ */
+export interface Tank {
+  id: string
+  name: string
+  /** The capacity, in litres. */
+  capacity: number
+  /** The level when the plant starts, in litres. */
+  initial: number
+  /** The flow in, in litres per second, while the fill device is on. */
+  fillRate: number
+  /** The flow out, in litres per second, while the drain device is on. */
+  drainRate: number
+  /** The device that fills the tank, for example the valve -Y1 or the pump -M1. */
+  fillDeviceId?: string
+  /** The device that empties the tank, for example the valve -Y2. */
+  drainDeviceId?: string
+  /** The level switches. */
+  switches: LevelSwitch[]
+  /** The level transmitter: its signal goes from 0 at an empty tank to max at a full tank. */
+  transmitter?: { deviceId: string; max: number }
+}
+
 export interface Schematic {
   devices: Device[]
   /** In the order of the sheet numbers. */
@@ -100,6 +132,8 @@ export interface Schematic {
   symbols: Record<string, SymbolCopy>
   /** In the order of the signal table. */
   signals: Signal[]
+  /** The tanks of the plant model. */
+  tanks: Tank[]
 }
 
 const point = z.object({ x: z.number(), y: z.number() })
@@ -150,12 +184,27 @@ const signalSchema = z.object({
   fieldDevice: z.object({ deviceId: id }).optional(),
 })
 
+const finite = z.number().finite()
+const tankSchema = z.object({
+  id,
+  name: z.string(),
+  capacity: finite.positive(),
+  initial: finite.nonnegative(),
+  fillRate: finite.nonnegative(),
+  drainRate: finite.nonnegative(),
+  fillDeviceId: id.optional(),
+  drainDeviceId: id.optional(),
+  switches: z.array(z.object({ deviceId: id, at: finite })),
+  transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
+})
+
 const version = z.number().int().positive()
 const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
 const devicesFile = z.object({ formatVersion: version, devices: z.array(deviceSchema) })
 const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
 const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
 const signalsFile = z.object({ formatVersion: version, signals: z.array(signalSchema) })
+const tankFile = z.object({ formatVersion: version, tank: tankSchema })
 
 /** The folder of the schematic in the project folder. */
 export const SCHEMATIC_FOLDER = 'ioloom'
@@ -167,6 +216,7 @@ export const SIGNALS_FILE = 'signals.json'
 const fileName = (s: string): string => s.replace(/[^A-Za-z0-9_-]/g, '_')
 export const sheetPath = (sheetId: string): string => `sheets/${fileName(sheetId)}.json`
 export const symbolPath = (symbolId: string): string => `symbols/${fileName(symbolId)}.json`
+export const tankPath = (tankId: string): string => `plant/${fileName(tankId)}.json`
 
 export class SchematicFileError extends Error {
   constructor(file: string, detail: string) {
@@ -183,7 +233,7 @@ export const usedSymbolIds = (s: Schematic): Set<string> =>
 export const usedDeviceIds = (s: Schematic): Set<string> =>
   new Set(s.sheets.flatMap((sh) => sh.placements.map((p) => p.deviceId)))
 
-/** Removes the links of the signals to devices that no placement uses. */
+/** Removes the links of the signals and of the tanks to devices that no placement uses. */
 export function dropDeadSignalLinks(s: Schematic): Schematic {
   const used = usedDeviceIds(s)
   let changed = false
@@ -197,7 +247,24 @@ export function dropDeadSignalLinks(s: Schematic): Schematic {
     if (field) delete next.fieldDevice
     return next
   })
-  return changed ? { ...s, signals } : s
+  const dead = (deviceId: string | undefined) => deviceId !== undefined && !used.has(deviceId)
+  const tanks = s.tanks.map((t) => {
+    const switches = t.switches.filter((w) => used.has(w.deviceId))
+    if (
+      !dead(t.fillDeviceId) &&
+      !dead(t.drainDeviceId) &&
+      !dead(t.transmitter?.deviceId) &&
+      switches.length === t.switches.length
+    )
+      return t
+    changed = true
+    const next: Tank = { ...t, switches }
+    if (dead(t.fillDeviceId)) delete next.fillDeviceId
+    if (dead(t.drainDeviceId)) delete next.drainDeviceId
+    if (dead(t.transmitter?.deviceId)) delete next.transmitter
+    return next
+  })
+  return changed ? { ...s, signals, tanks } : s
 }
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
@@ -217,6 +284,7 @@ export function toFiles(s: Schematic): Record<string, string> {
     const symbol = s.symbols[symbolId]
     if (symbol) files[symbolPath(symbolId)] = json({ formatVersion: FORMAT_VERSION, symbol })
   }
+  for (const tank of s.tanks) files[tankPath(tank.id)] = json({ formatVersion: FORMAT_VERSION, tank })
   return files
 }
 
@@ -276,9 +344,14 @@ export function fromFiles(files: Record<string, string>): Schematic {
   }
   // A project from IOloom 0.3 has no signal file.
   const signals = files[SIGNALS_FILE] === undefined ? [] : parse(signalsFile, files, SIGNALS_FILE).signals
-  return { devices, sheets, symbols, signals }
+  // A project from IOloom 0.5 or before has no plant folder. The tanks are in the order of their file names.
+  const tanks = Object.keys(files)
+    .filter((p) => p.startsWith('plant/'))
+    .sort()
+    .map((p) => parse(tankFile, files, p).tank)
+  return { devices, sheets, symbols, signals, tanks }
 }
 
 export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })
 
-export const emptySchematic = (): Schematic => ({ devices: [], sheets: [], symbols: {}, signals: [] })
+export const emptySchematic = (): Schematic => ({ devices: [], sheets: [], symbols: {}, signals: [], tanks: [] })

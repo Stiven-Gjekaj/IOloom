@@ -9,8 +9,10 @@ import {
   sheetPath,
   SIGNALS_FILE,
   symbolPath,
+  tankPath,
   toFiles,
 } from '../schematic'
+import { dropDeadSignalLinks } from '../schematic'
 
 // Each test builds its own schematic.
 function sample(): Schematic {
@@ -52,6 +54,19 @@ function sample(): Schematic {
         channel: { deviceId: 'd1', terminal: 'DI0' },
       },
     ],
+    tanks: [
+      {
+        id: 't1',
+        name: 'Tank 1',
+        capacity: 1000,
+        initial: 100,
+        fillRate: 50,
+        drainRate: 20,
+        fillDeviceId: 'd1',
+        switches: [{ deviceId: 'd1', at: 80 }],
+        transmitter: { deviceId: 'd1', max: 1000 },
+      },
+    ],
   }
 }
 
@@ -59,7 +74,7 @@ describe('the schematic files', () => {
   it('reads back what it writes, with no unused device or symbol', () => {
     const files = toFiles(sample())
     expect(Object.keys(files).sort()).toEqual(
-      [DEVICES_FILE, ROOT_FILE, SIGNALS_FILE, sheetPath('s1'), symbolPath('coil')].sort(),
+      [DEVICES_FILE, ROOT_FILE, SIGNALS_FILE, sheetPath('s1'), symbolPath('coil'), tankPath('t1')].sort(),
     )
     const back = fromFiles(files)
     const expected = sample()
@@ -69,7 +84,30 @@ describe('the schematic files', () => {
   })
 
   it('gives an empty schematic for a project with no schematic', () => {
-    expect(fromFiles({})).toEqual({ devices: [], sheets: [], symbols: {}, signals: [] })
+    expect(fromFiles({})).toEqual({ devices: [], sheets: [], symbols: {}, signals: [], tanks: [] })
+  })
+
+  it('reads a project from IOloom 0.5, which has no plant folder, with no tanks', () => {
+    const files = toFiles(sample())
+    delete files[tankPath('t1')]
+    expect(fromFiles(files).tanks).toEqual([])
+  })
+
+  it('names a tank file that is not valid', () => {
+    const files = toFiles(sample())
+    files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: { ...sample().tanks[0], capacity: 0 } })
+    expect(() => fromFiles(files)).toThrow(/ioloom\/plant\/t1\.json: tank\.capacity/)
+  })
+
+  it('removes the links of a tank to a device that no placement uses', () => {
+    const s = sample()
+    s.tanks[0] = {
+      ...s.tanks[0],
+      drainDeviceId: 'd-unused',
+      switches: [...s.tanks[0].switches, { deviceId: 'd-unused', at: 20 }],
+    }
+    expect(dropDeadSignalLinks(s).tanks).toEqual(sample().tanks)
+    expect(dropDeadSignalLinks(sample())).toEqual(sample())
   })
 
   it('reads a project from IOloom 0.3, which has no signal file, with no signals', () => {

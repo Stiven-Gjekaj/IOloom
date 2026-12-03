@@ -21,27 +21,32 @@ describe('the schematic folder', () => {
     expect(await readSchematicFolder(project)).toEqual({})
   })
 
-  it('reads back what it writes, and deletes the sheets and symbols that are not in the set', async () => {
+  it('reads back what it writes, and deletes the sheets, symbols, and tanks that are not in the set', async () => {
     await writeSchematicFolder(project, {
       'ioloom.json': 'r',
       'devices.json': 'd',
       'sheets/a.json': 'sa',
       'sheets/b.json': 'sb',
       'symbols/x.json': 'x',
+      'plant/t1.json': 't1',
+      'plant/t2.json': 't2',
     })
     await writeSchematicFolder(project, {
       'ioloom.json': 'r2',
       'devices.json': 'd',
       'signals.json': 'g',
       'sheets/a.json': 'sa2',
+      'plant/t2.json': 't2b',
     })
     expect(await readSchematicFolder(project)).toEqual({
       'ioloom.json': 'r2',
       'devices.json': 'd',
       'signals.json': 'g',
       'sheets/a.json': 'sa2',
+      'plant/t2.json': 't2b',
     })
     expect(existsSync(join(project, 'ioloom', 'sheets', 'b.json'))).toBe(false)
+    expect(existsSync(join(project, 'ioloom', 'plant', 't1.json'))).toBe(false)
   })
 
   it('keeps a file of the user in the folder that is not a schematic file', async () => {
@@ -71,10 +76,14 @@ describe('the schematic folder', () => {
 
   it('knows the schematic paths', () => {
     expect(
-      ['ioloom.json', 'devices.json', 'signals.json', 'sheets/a-1_b.json', 'symbols/x.json'].every(isSchematicPath),
+      ['ioloom.json', 'devices.json', 'signals.json', 'sheets/a-1_b.json', 'symbols/x.json', 'plant/t.json'].every(
+        isSchematicPath,
+      ),
     ).toBe(true)
     expect(
-      ['sheets/../x.json', 'sheets/a/b.json', 'other.json', 'sheets/a.txt', 'symbols/.json'].some(isSchematicPath),
+      ['sheets/../x.json', 'sheets/a/b.json', 'other.json', 'sheets/a.txt', 'symbols/.json', 'plant/a/b.json'].some(
+        isSchematicPath,
+      ),
     ).toBe(false)
   })
 })

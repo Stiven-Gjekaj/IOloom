@@ -12,6 +12,7 @@ const schematic = (...sheets: Wire[][]): Schematic => ({
   devices: [],
   symbols: {},
   signals: [],
+  tanks: [],
   sheets: sheets.map((wires, i) => ({ id: `s${i}`, titleBlock: emptyTitleBlock(), placements: [], wires })),
 })
 
