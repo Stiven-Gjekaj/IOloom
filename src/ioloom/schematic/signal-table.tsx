@@ -20,6 +20,8 @@ import {
 import { globalNamed, labelOfUse, type Program, usesOfGlobal } from '../program/program'
 import { cardsForSignals, globalsForSignals, signalAddress, signalsFromCards } from './create'
 import type { SchematicHost } from './host'
+import { liveView } from './live'
+import { LiveForce } from './live-force'
 import { programView } from './program-view'
 import { schematicStore } from './store'
 import { signalDeviceId } from './xref'
@@ -89,6 +91,7 @@ interface RowProps {
 function SignalRow({ signal: g, schematic, program, host, findings, selected, onSelect }: RowProps): ReactElement {
   const global = program ? globalNamed(program, g.name) : undefined
   const uses = program && global ? usesOfGlobal(program, g.name) : []
+  const online = useStore(liveView, (v) => v.online)
   const channels = cardChannels(schematic)
   const channelKey = g.channel ? `${g.channel.deviceId}|${g.channel.terminal}` : ''
   const typeMismatch = global && global.type.value.toUpperCase() !== g.dataType
@@ -241,6 +244,11 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
           </p>
         ))}
       </td>
+      {online && (
+        <td className='px-1'>
+          <LiveForce signal={g} host={host.live} />
+        </td>
+      )}
     </tr>
   )
 }
@@ -252,6 +260,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
   const schematic = s.history.present
   const sheet = schematic.sheets[s.sheetIndex]
   const [selected, setSelected] = useState<string | null>(null)
+  const online = useStore(liveView, (v) => v.online)
   const findings = useMemo(() => signalFindings(schematic, program), [schematic, program])
   const loose = findings.filter((f) => !f.signalId)
   const missing = program ? globalsForSignals(schematic, program) : []
@@ -384,13 +393,23 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
         <table aria-label='Signals' className='w-full border-collapse'>
           <thead className='sticky top-0 bg-white dark:bg-neutral-950'>
             <tr className='border-b border-neutral-200 dark:border-neutral-800'>
-              {['Name', 'Type', 'Dir', 'Address', 'Channel', 'Field device', '', 'Comment', 'Variable', 'Used in'].map(
-                (h, i) => (
-                  <th key={i} className={th}>
-                    {h}
-                  </th>
-                ),
-              )}
+              {[
+                'Name',
+                'Type',
+                'Dir',
+                'Address',
+                'Channel',
+                'Field device',
+                '',
+                'Comment',
+                'Variable',
+                'Used in',
+                ...(online ? ['Live'] : []),
+              ].map((h, i) => (
+                <th key={i} className={th}>
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

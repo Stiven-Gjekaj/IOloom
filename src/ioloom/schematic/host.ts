@@ -1,6 +1,7 @@
 // What the schematic editor needs from the app. The seams give it.
 // This file has no dependency on Node, Electron, or React.
 import type { ProgramVariable, Use } from '../program/program'
+import type { LiveHost } from './live'
 
 export type ExportKind = 'pdf' | 'svg' | 'png' | 'csv' | 'xlsx'
 
@@ -22,6 +23,8 @@ export interface SchematicHost {
   openImport(kinds: ImportKind[]): Promise<OpenedFile | null>
   /** The program of the project. A window with no program has none. */
   program?: ProgramHost
+  /** The debugger, to force the signals while a debug session runs. A window with no debugger has none. */
+  live?: LiveHost
 }
 
 /** What the signal table needs from the program. The seams give it. */

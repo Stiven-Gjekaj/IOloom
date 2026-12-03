@@ -27,6 +27,12 @@ export const liveKey = (name: string): string => name.toUpperCase()
 /** True when a BOOL value of the debugger is TRUE. */
 export const isTrue = (value: string): boolean => value === '1' || value.toUpperCase() === 'TRUE'
 
+/** The value of a signal, as text: TRUE or FALSE for a BOOL. */
+export function liveText(signal: Signal, value: string): string {
+  if (signal.dataType !== 'BOOL') return value
+  return isTrue(value) ? 'TRUE' : 'FALSE'
+}
+
 /** What a device or a card channel shows. */
 export interface LiveMark {
   /** The state of the BOOL signals: true when one of them is TRUE. Not set with no BOOL value. */

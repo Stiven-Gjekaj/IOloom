@@ -12,6 +12,7 @@ import { SchematicCanvas, type View } from './canvas'
 import { contentBox } from './content-box'
 import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
 import type { ExportKind, SchematicHost } from './host'
+import { LiveForce } from './live-force'
 import { programView } from './program-view'
 import { renderSheetSvg } from './render-sheet'
 import { TITLE_FIELDS } from './sheet-ops'
@@ -70,6 +71,7 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
             <span className='font-medium'>{g.name}</span>
             {g.channel ? ` · ${g.channel.terminal}` : ''}
             {uses.length === 0 ? <span className='text-neutral-500'> · not used in the program</span> : null}
+            <LiveForce signal={g} host={host.live} />
             <div className='flex flex-wrap gap-1'>
               {uses.map((u, i) => (
                 <button
