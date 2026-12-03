@@ -17,6 +17,7 @@ import {
   terminalsOf,
   wirePath,
 } from './geometry'
+import { type LiveMark, liveMarks, liveView } from './live'
 import { opsToSvg } from './render-sheet'
 import { designationAnchor, frameOps, sheetWirePaths, wireNumberAnchor } from './sheet-ops'
 import { schematicStore } from './store'
@@ -33,6 +34,21 @@ type Drag =
   | { kind: 'box'; start: Point; end: Point; add: boolean }
 
 const SELECTED = '#2563eb'
+
+// The colours of the live state, as in the ladder editor: green is TRUE. A forced value has its own colour.
+const LIVE_ON = '#16a34a'
+const LIVE_FORCED_ON = '#80C000'
+const LIVE_FORCED_OFF = '#4080FF'
+const LIVE_TEXT = '#0369a1'
+
+const liveState = (m: LiveMark | undefined): 'on' | 'off' | undefined =>
+  m?.on === undefined ? undefined : m.on ? 'on' : 'off'
+
+/** The colour of a live mark, or none for a value that is FALSE and not forced. */
+function liveColour(m: LiveMark): string | undefined {
+  if (m.forced) return m.on ? LIVE_FORCED_ON : LIVE_FORCED_OFF
+  return m.on ? LIVE_ON : undefined
+}
 
 export interface CanvasProps {
   view: View
@@ -95,6 +111,8 @@ export function SchematicCanvas({ view, onView, onSize }: CanvasProps): ReactEle
     [schematic, sheet],
   )
   const numbers = useMemo(() => wireNumbers(schematic), [schematic])
+  const live = useStore(liveView)
+  const marks = useMemo(() => (live.online ? liveMarks(schematic, live.values) : null), [live, schematic])
 
   if (!sheet) return <div className='flex-1' />
 
@@ -269,13 +287,74 @@ export function SchematicCanvas({ view, onView, onSize }: CanvasProps): ReactEle
           const b = boundsOf(p, sym)
           const a = designationAnchor(p, sym)
           const on = selected.has(p.id)
+          const mark = marks?.devices.get(p.deviceId)
+          const colour = mark ? liveColour(mark) : undefined
+          const channels = marks?.channels.get(p.deviceId)
           return (
-            <g key={p.id} data-placement={p.id} data-designation={designations.get(p.deviceId) ?? ''}>
+            <g
+              key={p.id}
+              data-placement={p.id}
+              data-designation={designations.get(p.deviceId) ?? ''}
+              data-live={liveState(mark)}
+              data-forced={mark?.forced ? 'true' : undefined}
+            >
               <rect x={b.x} y={b.y} width={b.width} height={b.height} fill='transparent' />
+              {colour && (
+                <rect
+                  x={b.x - 3}
+                  y={b.y - 3}
+                  width={b.width + 6}
+                  height={b.height + 6}
+                  rx={2}
+                  fill={colour}
+                  fillOpacity={mark?.on ? 0.18 : 0}
+                  stroke={colour}
+                  strokeWidth={1.25}
+                  strokeDasharray={mark?.forced ? '3 2' : undefined}
+                  pointerEvents='none'
+                />
+              )}
               <g dangerouslySetInnerHTML={{ __html: opsToSvg([{ kind: 'symbol', placement: p, symbol: sym }]) }} />
               <text x={a.x} y={a.y} fontSize={9} fill={on ? SELECTED : 'black'}>
                 {designations.get(p.deviceId)}
               </text>
+              {mark?.text && (
+                <text
+                  x={b.x}
+                  y={b.y + b.height + 10}
+                  fontSize={8}
+                  fill={mark.forced ? LIVE_FORCED_OFF : LIVE_TEXT}
+                  data-live-text=''
+                  pointerEvents='none'
+                >
+                  {mark.text}
+                </text>
+              )}
+              {channels &&
+                terminalsOf(p, sym).flatMap((t) => {
+                  const m = channels.get(t.name)
+                  if (!m) return []
+                  const c = liveColour(m)
+                  return [
+                    <g key={`live-${t.id}`} data-live-channel={t.name} data-live={liveState(m)} pointerEvents='none'>
+                      {m.on !== undefined && (
+                        <circle
+                          cx={t.x}
+                          cy={t.y}
+                          r={3}
+                          fill={c ?? 'white'}
+                          stroke={c ?? LIVE_TEXT}
+                          strokeWidth={0.75}
+                        />
+                      )}
+                      {m.text && (
+                        <text x={t.x + 4} y={t.y - 4} fontSize={7} fill={LIVE_TEXT}>
+                          {m.text}
+                        </text>
+                      )}
+                    </g>,
+                  ]
+                })}
               {on && (
                 <rect
                   x={b.x - 2}

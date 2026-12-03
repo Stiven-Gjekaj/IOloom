@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { ids } from '../../model/ops'
-import type { SymbolCopy } from '../../model/schematic'
+import type { Signal, SymbolCopy } from '../../model/schematic'
 import { SchematicEditor } from '../editor'
 import type { SchematicHost } from '../host'
+import { liveView } from '../live'
 import { schematicStore } from '../store'
 
 // jsdom has no ResizeObserver and no PointerEvent. A PointerEvent here is a MouseEvent with a pointer ID.
@@ -126,5 +127,59 @@ describe('the schematic editor', () => {
     expect([name, kind]).toEqual(['demo-sheet-1.svg', 'svg'])
     expect(new TextDecoder().decode(data)).toMatch(/^<svg /)
     expect(screen.getByRole('status').textContent).toContain('Exported to /out/file.svg.')
+  })
+
+  it('shows the live state of the devices and the card channels while a debug session runs', () => {
+    render(<SchematicEditor host={host} projectName='demo' />)
+    // The coil of -K1, and a card -A1 whose top terminal is the channel DI0.
+    place(200)
+    const card: SymbolCopy = {
+      ...coil,
+      id: 'card',
+      xml: coil.xml.replace('<terminal uuid="{top}"', '<terminal name="DI0" uuid="{top}"'),
+    }
+    act(() => {
+      schematicStore.getState().startPlacing({ symbol: card, englishName: 'PLC card' })
+      schematicStore.getState().placeAt({ x: 400, y: 200 })
+    })
+    const [k1, a1] = schematicStore.getState().history.present.devices.map((d) => d.id)
+    const signals: Signal[] = [
+      { id: 's1', name: 'Motor', dataType: 'BOOL', direction: 'Q', comment: '', fieldDevice: { deviceId: k1 } },
+      {
+        id: 's2',
+        name: 'Start',
+        dataType: 'BOOL',
+        direction: 'I',
+        comment: '',
+        channel: { deviceId: a1, terminal: 'DI0' },
+      },
+      { id: 's3', name: 'Level', dataType: 'INT', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
+    ]
+    act(() => schematicStore.getState().apply((x) => ({ ...x, signals })))
+    const k1Group = () =>
+      document.querySelector(
+        `[data-placement="${schematicStore.getState().history.present.sheets[0].placements[0].id}"]`,
+      )
+    expect(k1Group()?.getAttribute('data-live')).toBeNull()
+
+    act(() =>
+      liveView.setState({
+        online: true,
+        values: new Map([
+          ['MOTOR', { value: '1', forced: false }],
+          ['START', { value: 'FALSE', forced: true }],
+          ['LEVEL', { value: '42', forced: false }],
+        ]),
+      }),
+    )
+    expect(k1Group()?.getAttribute('data-live')).toBe('on')
+    expect(k1Group()?.querySelector('[data-live-text]')?.textContent).toBe('Level = 42')
+    const channel = document.querySelector('[data-live-channel="DI0"]')
+    expect(channel?.getAttribute('data-live')).toBe('off')
+    expect(channel?.querySelector('circle')?.getAttribute('fill')).toBe('#4080FF')
+
+    act(() => liveView.setState({ online: false, values: new Map() }))
+    expect(k1Group()?.getAttribute('data-live')).toBeNull()
+    expect(document.querySelector('[data-live-channel]')).toBeNull()
   })
 })
