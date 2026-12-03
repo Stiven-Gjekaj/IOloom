@@ -83,3 +83,23 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     busy = false
   }
 }
+
+/** The description of a fault, with the designations and names of the schematic. */
+export function faultText(s: Schematic, f: Fault): string {
+  const designation = (id: string) => s.devices.find((d) => d.id === id)?.designation ?? '?'
+  switch (f.kind) {
+    case 'broken-wire': {
+      const w = s.sheets.flatMap((sh) => sh.wires).find((x) => x.id === f.wireId)
+      const ends = s.sheets.flatMap((sh) => sh.placements)
+      const end = (placementId: string | undefined) => {
+        const p = ends.find((x) => x.id === placementId)
+        return p ? designation(p.deviceId) : '?'
+      }
+      return `Broken wire from ${end(w?.from.placementId)} to ${end(w?.to.placementId)}`
+    }
+    case 'stuck':
+      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is stuck at ${f.value ? 'TRUE' : 'FALSE'}`
+    case 'tripped':
+      return `${designation(f.deviceId)} is tripped`
+  }
+}

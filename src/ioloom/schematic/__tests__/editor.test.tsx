@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
-import { ids } from '../../model/ops'
+import { addWire, ids } from '../../model/ops'
 import type { Signal, SymbolCopy } from '../../model/schematic'
 import { SchematicEditor } from '../editor'
 import type { SchematicHost } from '../host'
 import { liveView } from '../live'
+import { clearFaults, plantView } from '../plant-run'
 import { schematicStore } from '../store'
 
 // jsdom has no ResizeObserver and no PointerEvent. A PointerEvent here is a MouseEvent with a pointer ID.
@@ -181,5 +182,98 @@ describe('the schematic editor', () => {
     act(() => liveView.setState({ online: false, values: new Map() }))
     expect(k1Group()?.getAttribute('data-live')).toBeNull()
     expect(document.querySelector('[data-live-channel]')).toBeNull()
+  })
+
+  it('breaks a wire, trips a device, and makes an input stick, from the properties', () => {
+    clearFaults()
+    render(<SchematicEditor host={host} projectName='demo' />)
+    place(200)
+    place(400)
+    const sheet = () => schematicStore.getState().history.present.sheets[0]
+    const [p1, p2] = sheet().placements.map((p) => p.id)
+    act(() =>
+      schematicStore
+        .getState()
+        .apply(
+          (x) =>
+            addWire(
+              x,
+              sheet().id,
+              { placementId: p1, terminalId: '{bottom}' },
+              { placementId: p2, terminalId: '{top}' },
+            )!.schematic,
+        ),
+    )
+    const wireId = sheet().wires[0].id
+    const k1 = sheet().placements[0].deviceId
+    act(() =>
+      schematicStore.getState().apply((x) => ({
+        ...x,
+        signals: [
+          { id: 'g', name: 'High', dataType: 'BOOL', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
+        ],
+      })),
+    )
+
+    act(() => schematicStore.getState().select({ placements: [], wires: [wireId] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Break wire' }))
+    expect(document.querySelector(`[data-wire="${wireId}"]`)?.getAttribute('data-broken')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'Plant (1 faults)' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Repair wire' }))
+    expect(document.querySelector(`[data-wire="${wireId}"]`)?.getAttribute('data-broken')).toBeNull()
+
+    act(() => schematicStore.getState().select({ placements: [p1], wires: [] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trip' }))
+    expect(document.querySelector(`[data-placement="${p1}"]`)?.getAttribute('data-tripped')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Stuck TRUE' }))
+    expect(screen.getByLabelText('Stuck sensor of High').textContent).toContain('stuck at TRUE')
+    expect(plantView.getState().faults).toEqual([
+      { kind: 'tripped', deviceId: k1 },
+      { kind: 'stuck', signalId: 'g', value: true },
+    ])
+
+    // The Plant page lists the faults with the designations and names of the schematic.
+    fireEvent.click(screen.getByRole('tab', { name: 'Plant (2 faults)' }))
+    const faults = screen.getByLabelText('Faults')
+    expect(faults.textContent).toContain('-K1 is tripped')
+    expect(faults.textContent).toContain('High is stuck at TRUE')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(plantView.getState().faults).toEqual([])
+  })
+
+  it('adds a tank on the Plant page, links it to devices, and shows its level', () => {
+    clearFaults()
+    render(<SchematicEditor host={host} projectName='demo' />)
+    place(200)
+    act(() => schematicStore.getState().setPage('plant'))
+    expect(screen.getByRole('status', { name: 'Plant state' }).textContent).toBe(
+      'The plant runs while a debug session runs.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add tank' }))
+    const tank = () => schematicStore.getState().history.present.tanks[0]
+    expect(tank()).toMatchObject({ name: 'Tank 1', capacity: 1000, initial: 0 })
+    const capacity = screen.getByLabelText('Capacity (l)')
+    fireEvent.change(capacity, { target: { value: '2000' } })
+    fireEvent.keyDown(capacity, { key: 'Enter' })
+    fireEvent.change(capacity, { target: { value: '-5' } })
+    fireEvent.blur(capacity)
+    expect(tank().capacity).toBe(2000)
+    expect((capacity as HTMLInputElement).value).toBe('2000')
+    const k1 = schematicStore.getState().history.present.devices[0].id
+    fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: k1 } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add switch' }))
+    expect(tank()).toMatchObject({ fillDeviceId: k1, switches: [{ deviceId: k1, at: 50 }] })
+
+    act(() => plantView.setState({ levels: new Map([[tank().id, 500]]), running: true }))
+    expect(screen.getByRole('meter', { name: 'Level of Tank 1' }).getAttribute('aria-valuenow')).toBe('25')
+    expect(screen.getByTestId('level-Tank 1').textContent).toBe('500 l (25 %)')
+    expect(screen.getByRole('status', { name: 'Plant state' }).textContent).toBe('The plant runs.')
+    act(() => plantView.setState({ levels: new Map(), running: false }))
+
+    // The tank is part of the schematic, so Undo takes it back.
+    act(() => {
+      for (let i = 0; i < 4; i++) schematicStore.getState().undo()
+    })
+    expect(schematicStore.getState().history.present.tanks).toEqual([])
   })
 })

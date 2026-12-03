@@ -1,0 +1,297 @@
+// The Plant page of the schematic editor: the tanks of the plant model, their links to devices,
+// their live levels, and the faults of the exercise. It uses only React and the stores.
+import { type ReactElement, useEffect, useState } from 'react'
+import { useStore } from 'zustand'
+
+import { levelPercent, newTank } from '../model/plant'
+import type { Schematic, Tank } from '../model/schematic'
+import { clearFaults, faultText, plantView, removeFault, resetLevels } from './plant-run'
+import { schematicStore } from './store'
+
+const button =
+  'rounded px-2 py-1 font-caption text-xs font-medium text-neutral-1000 hover:bg-neutral-100 disabled:opacity-40 dark:text-neutral-50 dark:hover:bg-neutral-850'
+const input =
+  'h-6 rounded border border-neutral-300 bg-transparent px-1 font-caption text-xs text-neutral-1000 focus:border-brand focus:outline-none dark:border-neutral-700 dark:text-neutral-50'
+const labelText = 'flex flex-col gap-0.5 font-caption text-[10px] text-neutral-500'
+
+const setTank = (id: string, f: (t: Tank) => Tank): void =>
+  schematicStore.getState().apply((s) => ({ ...s, tanks: s.tanks.map((t) => (t.id === id ? f(t) : t)) }))
+
+/** A number field that commits a finite number on Enter or on blur, and goes back on a bad value. */
+function NumberField({
+  label,
+  value,
+  min,
+  onCommit,
+}: {
+  label: string
+  value: number
+  min: number
+  onCommit: (v: number) => void
+}): ReactElement {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  const commit = () => {
+    const v = Number(text)
+    if (text.trim() !== '' && Number.isFinite(v) && v >= min) onCommit(v)
+    else setText(String(value))
+  }
+  return (
+    <label className={labelText}>
+      {label}
+      <input
+        aria-label={label}
+        className={`${input} w-24`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit()
+          e.stopPropagation()
+        }}
+      />
+    </label>
+  )
+}
+
+function DeviceSelect({
+  label,
+  schematic,
+  value,
+  onChange,
+}: {
+  label: string
+  schematic: Schematic
+  value: string | undefined
+  onChange: (deviceId: string | undefined) => void
+}): ReactElement {
+  return (
+    <label className={labelText}>
+      {label}
+      <select
+        aria-label={label}
+        className={`${input} w-40`}
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
+      >
+        <option value=''>None</option>
+        {schematic.devices.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.designation}
+            {d.description ? ` ${d.description}` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }): ReactElement {
+  const level = useStore(plantView, (v) => v.levels.get(t.id))
+  const litres = level ?? t.initial
+  const percent = Math.round(levelPercent(t, litres))
+  const set = (f: (x: Tank) => Tank) => setTank(t.id, f)
+  return (
+    <section
+      aria-label={`Tank ${t.name}`}
+      className='flex gap-4 border-b border-neutral-200 p-3 dark:border-neutral-800'
+    >
+      <div className='flex w-24 flex-col items-center gap-1'>
+        <div
+          role='meter'
+          aria-label={`Level of ${t.name}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className='relative h-32 w-16 overflow-hidden rounded-b border-2 border-t-0 border-neutral-500'
+        >
+          <div className='absolute bottom-0 w-full bg-sky-500/70' style={{ height: `${percent}%` }} />
+          {t.switches.map((sw, i) => (
+            <div
+              key={i}
+              className='absolute w-full border-t border-dashed border-orange-500'
+              style={{ bottom: `${Math.min(100, Math.max(0, sw.at))}%` }}
+            />
+          ))}
+        </div>
+        <span className='font-caption text-[10px]' data-testid={`level-${t.name}`}>
+          {Math.round(litres)} l ({percent} %)
+        </span>
+      </div>
+      <div className='flex flex-1 flex-wrap content-start gap-2'>
+        <label className={labelText}>
+          Name
+          <input
+            aria-label='Tank name'
+            className={`${input} w-32`}
+            defaultValue={t.name}
+            onBlur={(e) => e.target.value.trim() !== '' && set((x) => ({ ...x, name: e.target.value.trim() }))}
+          />
+        </label>
+        <NumberField
+          label='Capacity (l)'
+          value={t.capacity}
+          min={1}
+          onCommit={(v) => set((x) => ({ ...x, capacity: v }))}
+        />
+        <NumberField
+          label='Initial level (l)'
+          value={t.initial}
+          min={0}
+          onCommit={(v) => set((x) => ({ ...x, initial: Math.min(v, x.capacity) }))}
+        />
+        <NumberField
+          label='Fill rate (l/s)'
+          value={t.fillRate}
+          min={0}
+          onCommit={(v) => set((x) => ({ ...x, fillRate: v }))}
+        />
+        <NumberField
+          label='Drain rate (l/s)'
+          value={t.drainRate}
+          min={0}
+          onCommit={(v) => set((x) => ({ ...x, drainRate: v }))}
+        />
+        <DeviceSelect
+          label='Fill device'
+          schematic={schematic}
+          value={t.fillDeviceId}
+          onChange={(id) => set((x) => ({ ...x, fillDeviceId: id }))}
+        />
+        <DeviceSelect
+          label='Drain device'
+          schematic={schematic}
+          value={t.drainDeviceId}
+          onChange={(id) => set((x) => ({ ...x, drainDeviceId: id }))}
+        />
+        <DeviceSelect
+          label='Level transmitter'
+          schematic={schematic}
+          value={t.transmitter?.deviceId}
+          onChange={(id) =>
+            set((x) => ({ ...x, transmitter: id ? { deviceId: id, max: x.transmitter?.max ?? 27648 } : undefined }))
+          }
+        />
+        {t.transmitter && (
+          <NumberField
+            label='Transmitter value at full'
+            value={t.transmitter.max}
+            min={1}
+            onCommit={(v) => set((x) => ({ ...x, transmitter: x.transmitter && { ...x.transmitter, max: v } }))}
+          />
+        )}
+        <div className='flex w-full flex-col gap-1'>
+          <p className='font-caption text-[10px] font-medium'>Level switches (TRUE at or above the level)</p>
+          {t.switches.map((sw, i) => (
+            <div key={i} className='flex items-end gap-2'>
+              <DeviceSelect
+                label={`Switch ${i + 1}`}
+                schematic={schematic}
+                value={sw.deviceId}
+                onChange={(id) =>
+                  set((x) => ({
+                    ...x,
+                    switches: id
+                      ? x.switches.map((y, k) => (k === i ? { ...y, deviceId: id } : y))
+                      : x.switches.filter((_, k) => k !== i),
+                  }))
+                }
+              />
+              <NumberField
+                label={`Switch ${i + 1} level (%)`}
+                value={sw.at}
+                min={0}
+                onCommit={(v) =>
+                  set((x) => ({ ...x, switches: x.switches.map((y, k) => (k === i ? { ...y, at: v } : y)) }))
+                }
+              />
+            </div>
+          ))}
+          <div className='flex gap-1'>
+            <button
+              type='button'
+              className={button}
+              disabled={schematic.devices.length === 0}
+              onClick={() =>
+                set((x) => ({ ...x, switches: [...x.switches, { deviceId: schematic.devices[0].id, at: 50 }] }))
+              }
+            >
+              Add switch
+            </button>
+            <button
+              type='button'
+              className={`${button} text-red-500`}
+              onClick={() =>
+                schematicStore.getState().apply((s) => ({ ...s, tanks: s.tanks.filter((x) => x.id !== t.id) }))
+              }
+            >
+              Delete tank
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** The Plant page: the tanks and the faults. */
+export function PlantPage(): ReactElement {
+  const schematic = useStore(schematicStore, (x) => x.history.present)
+  const plant = useStore(plantView)
+  return (
+    <div className='flex min-h-0 flex-1 flex-col text-neutral-1000 dark:text-neutral-50'>
+      <div className='flex items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'>
+        <button
+          type='button'
+          className={button}
+          onClick={() =>
+            schematicStore
+              .getState()
+              .apply((s) => ({ ...s, tanks: [...s.tanks, newTank(`Tank ${s.tanks.length + 1}`)] }))
+          }
+        >
+          Add tank
+        </button>
+        <button type='button' className={button} onClick={resetLevels}>
+          Reset levels
+        </button>
+        <span role='status' aria-label='Plant state' className='ml-auto font-caption text-[10px] text-neutral-500'>
+          {plant.running ? 'The plant runs.' : 'The plant runs while a debug session runs.'}
+          {plant.message ? ` ${plant.message}` : ''}
+        </span>
+      </div>
+      <div className='min-h-0 flex-1 overflow-auto'>
+        {schematic.tanks.map((t) => (
+          <TankCard key={t.id} tank={t} schematic={schematic} />
+        ))}
+        {schematic.tanks.length === 0 && (
+          <p className='p-4 font-caption text-xs text-neutral-500'>
+            No tanks. Add a tank, then pick the devices of the schematic that fill it, empty it, and measure it.
+          </p>
+        )}
+        <section aria-label='Faults' className='flex flex-col gap-1 p-3'>
+          <div className='flex items-center gap-2'>
+            <p className='font-caption text-xs font-medium'>Faults</p>
+            <button type='button' className={button} disabled={plant.faults.length === 0} onClick={clearFaults}>
+              Clear all
+            </button>
+          </div>
+          {plant.faults.length === 0 && (
+            <p className='font-caption text-[10px] text-neutral-500'>
+              No faults. Select a wire to break it, a device to trip it, or an input signal of a device to make it
+              stick.
+            </p>
+          )}
+          {plant.faults.map((f, i) => (
+            <div key={i} className='flex items-center gap-2 font-caption text-xs'>
+              <span className='text-red-500'>{faultText(schematic, f)}</span>
+              <button type='button' className={button} onClick={() => removeFault(f)}>
+                Clear
+              </button>
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  )
+}

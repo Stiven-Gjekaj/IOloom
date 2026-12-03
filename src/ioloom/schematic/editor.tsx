@@ -6,6 +6,7 @@ import { useStore } from 'zustand'
 import { schematicPdf } from '../export/pdf'
 import { svgToPng } from '../export/png'
 import { findDevices, type Found } from '../model/ops'
+import { type Fault, faultKey } from '../model/plant'
 import { signalsOfDevice } from '../model/signals'
 import { labelOfUse, usesOfGlobal } from '../program/program'
 import { SchematicCanvas, type View } from './canvas'
@@ -13,6 +14,8 @@ import { contentBox } from './content-box'
 import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
 import type { ExportKind, SchematicHost } from './host'
 import { LiveForce } from './live-force'
+import { PlantPage } from './plant-page'
+import { addFault, plantView, removeFault } from './plant-run'
 import { programView } from './program-view'
 import { renderSheetSvg } from './render-sheet'
 import { TITLE_FIELDS } from './sheet-ops'
@@ -56,6 +59,41 @@ function Field({
 }
 
 /** The signals of a device, and the places in the program that use each one. */
+/** A button that puts a fault into the plant, or takes it out. */
+function FaultButton({ fault, on, off }: { fault: Fault; on: string; off: string }): ReactElement {
+  const active = useStore(plantView, (v) => v.faults.some((f) => faultKey(f) === faultKey(fault)))
+  return (
+    <button
+      type='button'
+      className={`${button} self-start ${active ? 'text-red-500' : ''}`}
+      onClick={() => (active ? removeFault(fault) : addFault(fault))}
+    >
+      {active ? off : on}
+    </button>
+  )
+}
+
+/** The buttons that make an input signal stick at TRUE or FALSE, or free it. */
+function StuckButtons({ signalId, name }: { signalId: string; name: string }): ReactElement {
+  const stuck = useStore(plantView, (v) => v.faults.find((f) => f.kind === 'stuck' && f.signalId === signalId))
+  return (
+    <div className='flex flex-wrap items-center gap-1' aria-label={`Stuck sensor of ${name}`}>
+      {stuck?.kind === 'stuck' && <span className='text-red-500'>stuck at {stuck.value ? 'TRUE' : 'FALSE'}</span>}
+      <button type='button' className={button} onClick={() => addFault({ kind: 'stuck', signalId, value: true })}>
+        Stuck TRUE
+      </button>
+      <button type='button' className={button} onClick={() => addFault({ kind: 'stuck', signalId, value: false })}>
+        Stuck FALSE
+      </button>
+      {stuck && (
+        <button type='button' className={button} onClick={() => removeFault(stuck)}>
+          Not stuck
+        </button>
+      )}
+    </div>
+  )
+}
+
 function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHost }): ReactElement | null {
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const program = useStore(programView, (v) => v.program)
@@ -72,6 +110,7 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
             {g.channel ? ` · ${g.channel.terminal}` : ''}
             {uses.length === 0 ? <span className='text-neutral-500'> · not used in the program</span> : null}
             <LiveForce signal={g} host={host.live} />
+            {g.direction === 'I' && g.dataType === 'BOOL' && <StuckButtons signalId={g.id} name={g.name} />}
             <div className='flex flex-wrap gap-1'>
               {uses.map((u, i) => (
                 <button
@@ -117,6 +156,7 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
         <p className='font-caption text-[10px] text-neutral-500'>
           Type the designation of another device to join it, for example the coil of a relay.
         </p>
+        <FaultButton fault={{ kind: 'tripped', deviceId: device.id }} on='Trip' off='Reset trip' />
         <DeviceSignals deviceId={device.id} host={host} />
       </>
     )
@@ -127,6 +167,7 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
         <p className='font-caption text-xs font-medium'>Wire</p>
         <Field label='Wire number' value={w.wireNumber ?? ''} onCommit={(v) => s.setWireNumber(w.id, v)} />
         <p className='font-caption text-[10px] text-neutral-500'>Empty: an automatic number for the net.</p>
+        <FaultButton fault={{ kind: 'broken-wire', wireId: w.id }} on='Break wire' off='Repair wire' />
       </>
     )
   } else if (s.selection.placements.length + s.selection.wires.length > 1) {
@@ -168,6 +209,7 @@ export interface SchematicEditorProps {
 
 export function SchematicEditor({ host, projectName }: SchematicEditorProps): ReactElement {
   const s = useStore(schematicStore)
+  const faults = useStore(plantView, (v) => v.faults)
   const schematic = s.history.present
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 })
   const size = useRef({ width: 0, height: 0 })
@@ -482,6 +524,15 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         >
           Signals ({schematic.signals.length})
         </button>
+        <button
+          type='button'
+          role='tab'
+          aria-selected={s.page === 'plant'}
+          className={`${button} ${s.page === 'plant' ? active : ''}`}
+          onClick={() => s.setPage('plant')}
+        >
+          Plant{faults.length > 0 ? ` (${faults.length} faults)` : ''}
+        </button>
         <span className='ml-auto font-caption text-[10px] text-neutral-500'>
           {s.tool === 'place'
             ? 'Click on the sheet to place the symbol. Esc cancels.'
@@ -507,6 +558,8 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
 
       {s.page === 'signals' ? (
         <SignalTable host={host} projectName={projectName} />
+      ) : s.page === 'plant' ? (
+        <PlantPage />
       ) : (
         <div className='flex min-h-0 flex-1'>
           <SchematicCanvas view={view} onView={setView} onSize={onSize} />
