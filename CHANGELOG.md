@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.5.0 "Encoder" (2026-12-03)
+
 ### New
 
 - The live schematic. While a debug session runs, the schematic shows the
