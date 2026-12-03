@@ -66,10 +66,21 @@ jobs:
           mkdir -p release/app/configs/dll
           cp release/app/dist/main/preload.js release/app/configs/dll/preload.js
 
+      # The live schematic spec builds the firmware of the simulator. It needs arduino-cli in
+      # resources/bin and the AVR core in the arduino-cli data folder of the source profile.
+      - name: Download arduino-cli and the AVR core of the simulator
+        run: |
+          npx ts-node scripts/download-binaries.ts --arch x64
+          node scripts/download-arduino-core.js --arch x64
+          mkdir -p "$RUNNER_TEMP/editor-profile/arduino"
+          ln -s "$PWD/resources/arduino-core/linux/x64/data" "$RUNNER_TEMP/editor-profile/arduino/data"
+          ls "$RUNNER_TEMP/editor-profile/arduino/data/packages/arduino/hardware/avr"
+
       - name: Run the schematic specs
         run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test schematic-
         env:
           NODE_ENV: production
+          OPENPLC_E2E_SOURCE_USER_DATA: ${{ runner.temp }}/editor-profile
 
       - name: Upload the Playwright report
         if: ${{ !cancelled() }}
