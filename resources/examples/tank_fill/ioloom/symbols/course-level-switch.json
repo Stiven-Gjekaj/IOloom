@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "symbol": {
+    "id": "course-level-switch",
+    "source": {
+      "library": "ioloom/course/level-switch.elmt",
+      "uuid": "{level-switch}"
+    },
+    "xml": "<definition version=\"0.100.0\" type=\"element\" link_type=\"simple\" width=\"40\" height=\"60\" hotspot_x=\"20\" hotspot_y=\"30\"><uuid uuid=\"{level-switch}\"/><names><name lang=\"en\">Level switch</name></names><description><line x1=\"0\" y1=\"-30\" x2=\"0\" y2=\"-12\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"0\" y1=\"12\" x2=\"0\" y2=\"30\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"0\" y1=\"-12\" x2=\"-8\" y2=\"10\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"0\" y1=\"12\" x2=\"0\" y2=\"10\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"-4\" y1=\"-1\" x2=\"-14\" y2=\"-1\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><circle x=\"-20\" y=\"-5\" diameter=\"10\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><terminal x=\"0\" y=\"-30\" orientation=\"n\" name=\"1\" uuid=\"{level-switch-1}\" type=\"Generic\"/><terminal x=\"0\" y=\"30\" orientation=\"s\" name=\"2\" uuid=\"{level-switch-2}\" type=\"Generic\"/></description></definition>"
+  }
+}

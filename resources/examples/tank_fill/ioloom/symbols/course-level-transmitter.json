@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "symbol": {
+    "id": "course-level-transmitter",
+    "source": {
+      "library": "ioloom/course/level-transmitter.elmt",
+      "uuid": "{level-transmitter}"
+    },
+    "xml": "<definition version=\"0.100.0\" type=\"element\" link_type=\"simple\" width=\"40\" height=\"60\" hotspot_x=\"20\" hotspot_y=\"30\"><uuid uuid=\"{level-transmitter}\"/><names><name lang=\"en\">Level transmitter</name></names><description><line x1=\"0\" y1=\"-30\" x2=\"0\" y2=\"-12\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"0\" y1=\"12\" x2=\"0\" y2=\"30\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><circle x=\"-12\" y=\"-12\" diameter=\"24\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><text x=\"-6\" y=\"4\" size=\"9\" text=\"LT\"/><terminal x=\"0\" y=\"-30\" orientation=\"n\" name=\"1\" uuid=\"{level-transmitter-1}\" type=\"Generic\"/><terminal x=\"0\" y=\"30\" orientation=\"s\" name=\"2\" uuid=\"{level-transmitter-2}\" type=\"Generic\"/></description></definition>"
+  }
+}

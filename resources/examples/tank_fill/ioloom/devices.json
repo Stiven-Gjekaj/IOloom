@@ -1,0 +1,55 @@
+{
+  "formatVersion": 1,
+  "devices": [
+    {
+      "id": "tank-fill-002",
+      "designation": "-A1",
+      "description": ""
+    },
+    {
+      "id": "tank-fill-004",
+      "designation": "-A2",
+      "description": ""
+    },
+    {
+      "id": "tank-fill-006",
+      "designation": "-S1",
+      "description": "Start the fill"
+    },
+    {
+      "id": "tank-fill-009",
+      "designation": "-S2",
+      "description": "Stop the fill"
+    },
+    {
+      "id": "tank-fill-012",
+      "designation": "-S3",
+      "description": "Open the drain"
+    },
+    {
+      "id": "tank-fill-015",
+      "designation": "-B1",
+      "description": "Level at 20 %"
+    },
+    {
+      "id": "tank-fill-018",
+      "designation": "-B2",
+      "description": "Level at 80 %"
+    },
+    {
+      "id": "tank-fill-021",
+      "designation": "-Y1",
+      "description": "Fill valve"
+    },
+    {
+      "id": "tank-fill-024",
+      "designation": "-Y2",
+      "description": "Drain valve"
+    },
+    {
+      "id": "tank-fill-027",
+      "designation": "-B3",
+      "description": "Level of the tank"
+    }
+  ]
+}

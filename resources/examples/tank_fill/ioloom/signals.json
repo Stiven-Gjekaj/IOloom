@@ -1,0 +1,113 @@
+{
+  "formatVersion": 1,
+  "signals": [
+    {
+      "id": "tank-fill-029",
+      "name": "Start",
+      "dataType": "BOOL",
+      "direction": "I",
+      "comment": "Start the fill",
+      "channel": {
+        "deviceId": "tank-fill-002",
+        "terminal": "DI0"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-006"
+      }
+    },
+    {
+      "id": "tank-fill-030",
+      "name": "Stop",
+      "dataType": "BOOL",
+      "direction": "I",
+      "comment": "Stop the fill",
+      "channel": {
+        "deviceId": "tank-fill-002",
+        "terminal": "DI1"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-009"
+      }
+    },
+    {
+      "id": "tank-fill-031",
+      "name": "Drain",
+      "dataType": "BOOL",
+      "direction": "I",
+      "comment": "Open the drain",
+      "channel": {
+        "deviceId": "tank-fill-002",
+        "terminal": "DI2"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-012"
+      }
+    },
+    {
+      "id": "tank-fill-032",
+      "name": "LowLevel",
+      "dataType": "BOOL",
+      "direction": "I",
+      "comment": "Level at 20 %",
+      "channel": {
+        "deviceId": "tank-fill-002",
+        "terminal": "DI3"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-015"
+      }
+    },
+    {
+      "id": "tank-fill-033",
+      "name": "HighLevel",
+      "dataType": "BOOL",
+      "direction": "I",
+      "comment": "Level at 80 %",
+      "channel": {
+        "deviceId": "tank-fill-002",
+        "terminal": "DI4"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-018"
+      }
+    },
+    {
+      "id": "tank-fill-034",
+      "name": "FillValve",
+      "dataType": "BOOL",
+      "direction": "Q",
+      "comment": "Fill valve",
+      "channel": {
+        "deviceId": "tank-fill-004",
+        "terminal": "DQ0"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-021"
+      }
+    },
+    {
+      "id": "tank-fill-035",
+      "name": "DrainValve",
+      "dataType": "BOOL",
+      "direction": "Q",
+      "comment": "Drain valve",
+      "channel": {
+        "deviceId": "tank-fill-004",
+        "terminal": "DQ1"
+      },
+      "fieldDevice": {
+        "deviceId": "tank-fill-024"
+      }
+    },
+    {
+      "id": "tank-fill-036",
+      "name": "Level",
+      "dataType": "INT",
+      "direction": "I",
+      "comment": "Level, 0 to 27648",
+      "fieldDevice": {
+        "deviceId": "tank-fill-027"
+      }
+    }
+  ]
+}

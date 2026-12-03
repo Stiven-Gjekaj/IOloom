@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "symbol": {
+    "id": "course-solenoid-valve",
+    "source": {
+      "library": "ioloom/course/solenoid-valve.elmt",
+      "uuid": "{solenoid-valve}"
+    },
+    "xml": "<definition version=\"0.100.0\" type=\"element\" link_type=\"simple\" width=\"40\" height=\"60\" hotspot_x=\"20\" hotspot_y=\"30\"><uuid uuid=\"{solenoid-valve}\"/><names><name lang=\"en\">Solenoid valve</name></names><description><line x1=\"0\" y1=\"-30\" x2=\"0\" y2=\"-12\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"0\" y1=\"12\" x2=\"0\" y2=\"30\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><rect x=\"-10\" y=\"-12\" width=\"20\" height=\"24\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><line x1=\"-10\" y1=\"12\" x2=\"10\" y2=\"-12\" style=\"line-style:normal;line-weight:normal;filling:none;color:black\"/><terminal x=\"0\" y=\"-30\" orientation=\"n\" name=\"1\" uuid=\"{solenoid-valve-1}\" type=\"Generic\"/><terminal x=\"0\" y=\"30\" orientation=\"s\" name=\"2\" uuid=\"{solenoid-valve-2}\" type=\"Generic\"/></description></definition>"
+  }
+}

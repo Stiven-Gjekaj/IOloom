@@ -1,0 +1,181 @@
+{
+  "formatVersion": 1,
+  "sheet": {
+    "id": "tank-fill-001",
+    "titleBlock": {
+      "title": "Tank fill",
+      "project": "",
+      "drawnBy": "",
+      "date": "",
+      "revision": ""
+    },
+    "placements": [
+      {
+        "id": "tank-fill-003",
+        "deviceId": "tank-fill-002",
+        "symbolId": "digital-input-8-269a61b0",
+        "x": 120,
+        "y": 140,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-005",
+        "deviceId": "tank-fill-004",
+        "symbolId": "digital-output-8-a432ac95",
+        "x": 120,
+        "y": 470,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-007",
+        "deviceId": "tank-fill-006",
+        "symbolId": "course-push-button",
+        "x": 360,
+        "y": 200,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-010",
+        "deviceId": "tank-fill-009",
+        "symbolId": "course-push-button",
+        "x": 450,
+        "y": 200,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-013",
+        "deviceId": "tank-fill-012",
+        "symbolId": "course-push-button",
+        "x": 540,
+        "y": 200,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-016",
+        "deviceId": "tank-fill-015",
+        "symbolId": "course-level-switch",
+        "x": 630,
+        "y": 200,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-019",
+        "deviceId": "tank-fill-018",
+        "symbolId": "course-level-switch",
+        "x": 720,
+        "y": 200,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-022",
+        "deviceId": "tank-fill-021",
+        "symbolId": "course-solenoid-valve",
+        "x": 360,
+        "y": 530,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-025",
+        "deviceId": "tank-fill-024",
+        "symbolId": "course-solenoid-valve",
+        "x": 450,
+        "y": 530,
+        "rotation": 0
+      },
+      {
+        "id": "tank-fill-028",
+        "deviceId": "tank-fill-027",
+        "symbolId": "course-level-transmitter",
+        "x": 900,
+        "y": 200,
+        "rotation": 0
+      }
+    ],
+    "wires": [
+      {
+        "id": "tank-fill-008",
+        "from": {
+          "placementId": "tank-fill-007",
+          "terminalId": "{push-button-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-003",
+          "terminalId": "{372cc734-b7c3-eb11-a63e-897a08a80a57}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-011",
+        "from": {
+          "placementId": "tank-fill-010",
+          "terminalId": "{push-button-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-003",
+          "terminalId": "{382cc8c7-b6c3-e97e-a73e-8b0d07a808c4}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-014",
+        "from": {
+          "placementId": "tank-fill-013",
+          "terminalId": "{push-button-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-003",
+          "terminalId": "{392cca5a-b5c3-e7eb-a43e-86540aa80d7d}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-017",
+        "from": {
+          "placementId": "tank-fill-016",
+          "terminalId": "{level-switch-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-003",
+          "terminalId": "{3a2ccbed-b4c3-e658-a53e-87e709a80bea}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-020",
+        "from": {
+          "placementId": "tank-fill-019",
+          "terminalId": "{level-switch-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-003",
+          "terminalId": "{332cc0e8-bbc3-f15d-a23e-832e04a8040b}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-023",
+        "from": {
+          "placementId": "tank-fill-022",
+          "terminalId": "{solenoid-valve-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-005",
+          "terminalId": "{ed2d9f33-dfd4-7f84-3f55-8fb58d6c86fe}"
+        },
+        "bends": []
+      },
+      {
+        "id": "tank-fill-026",
+        "from": {
+          "placementId": "tank-fill-025",
+          "terminalId": "{solenoid-valve-1}"
+        },
+        "to": {
+          "placementId": "tank-fill-005",
+          "terminalId": "{ec2d9da0-e0d4-8117-3e55-8e228e6c8891}"
+        },
+        "bends": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "tank": {
+    "id": "tank-fill-tank",
+    "name": "Tank",
+    "capacity": 1000,
+    "initial": 100,
+    "fillRate": 100,
+    "drainRate": 60,
+    "fillDeviceId": "tank-fill-021",
+    "drainDeviceId": "tank-fill-024",
+    "switches": [
+      {
+        "deviceId": "tank-fill-015",
+        "at": 20
+      },
+      {
+        "deviceId": "tank-fill-018",
+        "at": 80
+      }
+    ],
+    "transmitter": {
+      "deviceId": "tank-fill-027",
+      "max": 27648
+    }
+  }
+}

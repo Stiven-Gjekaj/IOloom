@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "name": "Tank Fill",
+    "type": "plc-project"
+  },
+  "data": {
+    "dataTypes": [],
+    "pous": [],
+    "configuration": {
+      "resource": {
+        "tasks": [
+          {
+            "name": "task0",
+            "triggering": "Cyclic",
+            "interval": "T#20ms",
+            "priority": 1
+          }
+        ],
+        "instances": [
+          {
+            "name": "instance0",
+            "program": "main",
+            "task": "task0"
+          }
+        ],
+        "globalVariables": [
+          {
+            "name": "Start",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.0",
+            "documentation": "Start the fill"
+          },
+          {
+            "name": "Stop",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.1",
+            "documentation": "Stop the fill"
+          },
+          {
+            "name": "Drain",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.2",
+            "documentation": "Open the drain"
+          },
+          {
+            "name": "LowLevel",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.3",
+            "documentation": "Level at 20 %"
+          },
+          {
+            "name": "HighLevel",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.4",
+            "documentation": "Level at 80 %"
+          },
+          {
+            "name": "FillValve",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%QX0.0",
+            "documentation": "Fill valve"
+          },
+          {
+            "name": "DrainValve",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%QX0.1",
+            "documentation": "Drain valve"
+          },
+          {
+            "name": "Level",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "INT"
+            },
+            "location": "%IW0",
+            "documentation": "Level, 0 to 27648"
+          }
+        ]
+      }
+    },
+    "libraries": [],
+    "debugVariables": {
+      "global": [],
+      "pous": {}
+    }
+  }
+}
