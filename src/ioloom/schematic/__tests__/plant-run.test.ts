@@ -1,0 +1,92 @@
+import { emptySchematic, type Schematic, type Signal, type Tank } from '../../model/schematic'
+import type { LiveHost, LiveValue, LiveViewState } from '../live'
+import { addFault, clearFaults, plantTick, plantView, removeFault, resetLevels } from '../plant-run'
+
+const signal = (id: string, name: string, direction: 'I' | 'Q', deviceId: string): Signal => ({
+  id,
+  name,
+  dataType: 'BOOL',
+  direction,
+  comment: '',
+  fieldDevice: { deviceId },
+})
+
+// A tank of 100 litres that fills at 10 litres a second through the valve Y1, with a high switch
+// S2 at 50 percent.
+const tank: Tank = {
+  id: 't',
+  name: 'Tank',
+  capacity: 100,
+  initial: 40,
+  fillRate: 10,
+  drainRate: 5,
+  fillDeviceId: 'Y1',
+  switches: [{ deviceId: 'S2', at: 50 }],
+}
+const schematic: Schematic = {
+  ...emptySchematic(),
+  signals: [signal('g1', 'Fill', 'Q', 'Y1'), signal('g2', 'High', 'I', 'S2')],
+  tanks: [tank],
+}
+
+const live = (values: Record<string, string>, online = true): LiveViewState => ({
+  online,
+  values: new Map(Object.entries(values).map(([k, value]) => [k, { value, forced: false } satisfies LiveValue])),
+})
+
+let host: LiveHost & { force: jest.Mock; release: jest.Mock }
+beforeEach(() => {
+  host = { force: jest.fn(async () => null), release: jest.fn(async () => null) }
+  clearFaults()
+  plantView.setState({ levels: new Map(), running: false, forced: new Map(), message: null })
+})
+
+describe('the run of the plant', () => {
+  it('fills the tank while the PLC drives the valve, and forces the switch when the level reaches it', async () => {
+    await plantTick(schematic, live({ FILL: 'FALSE' }), host, 1)
+    expect(plantView.getState().levels.get('t')).toBe(40)
+    expect(host.force).toHaveBeenLastCalledWith('High', 'FALSE')
+    expect(plantView.getState().running).toBe(true)
+
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.5)
+    expect(plantView.getState().levels.get('t')).toBe(45)
+    // The value did not change, so the plant does not force it again.
+    expect(host.force).toHaveBeenCalledTimes(1)
+
+    await plantTick(schematic, live({ FILL: '1' }), host, 1)
+    expect(plantView.getState().levels.get('t')).toBe(55)
+    expect(host.force).toHaveBeenLastCalledWith('High', 'TRUE')
+    expect(plantView.getState().forced).toEqual(new Map([['High', 'TRUE']]))
+  })
+
+  it('gives a stuck value, and releases the signal when the plant no longer gives a value', async () => {
+    const noSwitch: Schematic = { ...schematic, tanks: [{ ...tank, switches: [] }] }
+    const stuck = { kind: 'stuck', signalId: 'g2', value: true } as const
+    addFault(stuck)
+    await plantTick(noSwitch, live({}), host, 1)
+    expect(host.force).toHaveBeenLastCalledWith('High', 'TRUE')
+    removeFault(stuck)
+    await plantTick(noSwitch, live({}), host, 1)
+    expect(host.release).toHaveBeenCalledWith('High')
+    expect(plantView.getState().forced.size).toBe(0)
+  })
+
+  it('keeps the message of a failed force, and tries again on the next tick', async () => {
+    host.force.mockResolvedValueOnce('The debugger does not know High.')
+    await plantTick(schematic, live({}), host, 1)
+    expect(plantView.getState().message).toBe('The debugger does not know High.')
+    await plantTick(schematic, live({}), host, 1)
+    expect(host.force).toHaveBeenCalledTimes(2)
+    expect(plantView.getState().message).toBeNull()
+  })
+
+  it('stops and forgets its forces when the debug session ends, and resets the levels', async () => {
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 1)
+    expect(plantView.getState().levels.get('t')).toBe(50)
+    resetLevels()
+    expect(plantView.getState().levels.size).toBe(0)
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 1)
+    await plantTick(schematic, live({}, false), host, 1)
+    expect(plantView.getState()).toMatchObject({ running: false, forced: new Map(), levels: new Map() })
+  })
+})

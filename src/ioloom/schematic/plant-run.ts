@@ -1,0 +1,83 @@
+// The run of the plant model while a debug session runs. Each tick reads the outputs of the PLC
+// from the live view, steps the tanks, and forces the input signals that the plant and the faults
+// give. The faults stay in this store: they are part of an exercise, not of the project files.
+// This file has no dependency on Node, Electron, or React.
+import { createStore } from 'zustand/vanilla'
+
+import { addFault as add, deviceDriven, type Fault, plantInputs, removeFault as remove, stepTank } from '../model/plant'
+import type { Schematic } from '../model/schematic'
+import { isTrue, type LiveHost, liveKey, type LiveViewState } from './live'
+
+export interface PlantViewState {
+  faults: Fault[]
+  /** The level of each tank, in litres, by tank ID. A tank with no level is at its initial level. */
+  levels: ReadonlyMap<string, number>
+  /** True while the plant runs. */
+  running: boolean
+  /** The input signals that the plant forces now, by name, with their values. */
+  forced: ReadonlyMap<string, string>
+  /** The last message of the debugger, or null. */
+  message: string | null
+}
+
+const idle = (): Omit<PlantViewState, 'faults'> => ({
+  levels: new Map(),
+  running: false,
+  forced: new Map(),
+  message: null,
+})
+
+export const plantView = createStore<PlantViewState>()(() => ({ faults: [], ...idle() }))
+
+export const addFault = (f: Fault): void => plantView.setState((s) => ({ faults: add(s.faults, f) }))
+export const removeFault = (f: Fault): void => plantView.setState((s) => ({ faults: remove(s.faults, f) }))
+export const clearFaults = (): void => plantView.setState({ faults: [] })
+
+/** Puts each tank back to its initial level. */
+export const resetLevels = (): void => plantView.setState({ levels: new Map() })
+
+let busy = false
+
+/**
+ * One step of the plant: dt seconds. With no debug session, the plant stops and forgets what it
+ * forced, because the debug session that held the forces is gone.
+ */
+export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHost, dt: number): Promise<void> {
+  const now = plantView.getState()
+  if (!live.online) {
+    if (now.running || now.forced.size > 0 || now.levels.size > 0) plantView.setState(idle())
+    return
+  }
+  if (busy) return
+  busy = true
+  try {
+    const isOn = (name: string) => {
+      const v = live.values.get(liveKey(name))
+      return v !== undefined && isTrue(v.value)
+    }
+    const levels = new Map<string, number>()
+    for (const t of s.tanks) {
+      const fill = t.fillDeviceId !== undefined && deviceDriven(s, t.fillDeviceId, isOn, now.faults)
+      const drain = t.drainDeviceId !== undefined && deviceDriven(s, t.drainDeviceId, isOn, now.faults)
+      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fill, drain, dt))
+    }
+    const wanted = plantInputs(s, levels, now.faults)
+    const forced = new Map(now.forced)
+    let message: string | null = null
+    for (const [name, value] of wanted) {
+      if (forced.get(name) === value) continue
+      const error = await host.force(name, value)
+      if (error) message = error
+      else forced.set(name, value)
+    }
+    for (const name of [...forced.keys()]) {
+      if (wanted.has(name)) continue
+      const error = await host.release(name)
+      if (error) message = error
+      else forced.delete(name)
+    }
+    plantView.setState({ levels, running: true, forced, message })
+  } finally {
+    busy = false
+  }
+}
