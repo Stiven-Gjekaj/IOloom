@@ -140,3 +140,26 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   the editor. A release gives the variable back to the program.
 - Limits: a signal with no global variable has no live state. The schematic
   does not lock its editing during a debug session.
+
+### 4.5 The plant model and the faults
+
+- A tank of the plant model is in `ioloom/plant/<id>.json`. It links to
+  devices of the schematic, not to addresses: a fill device, a drain device,
+  level switches, and a level transmitter. The signals of these devices carry
+  the values to the program.
+- The plant runs in the renderer while a debug session runs
+  (`src/ioloom/seams/plant-run.ts`, every 200 ms). Each step reads the
+  outputs of the PLC from the live view, steps the tanks
+  (`src/ioloom/model/plant.ts`), and forces the input signals that change.
+  While the plant has a tank or a fault, the debugger polls the signals on
+  each tab, not only on the schematic tab.
+- The faults are part of an exercise, not of the project. They stay in the
+  memory of the app (`src/ioloom/schematic/plant-run.ts`):
+  - A broken wire cuts each signal whose channel and field device the wires
+    no longer join. A cut input reads FALSE (or 0). A cut output does not
+    drive its device.
+  - A stuck sensor gives its stuck value to its input signal.
+  - A tripped device does not run, and its input signals read FALSE (or 0).
+- Limits: the plant writes its values with the force of the debugger, so a
+  forced input of the plant shows as forced. The plant has tanks only. A
+  conveyor comes later.
