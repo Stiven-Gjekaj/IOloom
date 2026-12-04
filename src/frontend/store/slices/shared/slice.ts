@@ -334,6 +334,45 @@ const createSharedSlice: StateCreator<SharedRootState, [], [], SharedSlice> = (s
 
       return { ok: true }
     },
+
+    add: (pou) => {
+      const state = getState()
+      const collision = elementNameCollision(state, pou.name, 'pou')
+      if (collision) return { ok: false, message: collision }
+
+      const nameCheck = validateElementName(pou.name)
+      if (!nameCheck.ok) return nameCheck
+
+      const language = pou.body.language as 'il' | 'st' | 'ld' | 'sfc' | 'fbd' | 'python' | 'cpp'
+      const pouDto = createPouObject({ type: pou.pouType, name: pou.name, language })
+      // A graphical body carries the name of its POU, like the flow that the editor reads.
+      const graphical = language === 'ld' || language === 'fbd'
+      pouDto.data.body = graphical
+        ? { ...pou.body, value: { ...(pou.body.value as object), name: pou.name } }
+        : { ...pou.body }
+      pouDto.data.variables = [...(pou.interface?.variables ?? [])]
+      pouDto.data.documentation = pou.documentation ?? ''
+      if (pou.pouType === 'function' && 'returnType' in pouDto.data) {
+        pouDto.data.returnType = pou.interface?.returnType ?? 'BOOL'
+      }
+
+      const result = state.projectActions.createPou(pouDto)
+      /* istanbul ignore next -- defensive: shared slice already validates name uniqueness */
+      if (!result.ok) return { ok: false, message: result.message }
+
+      if (language === 'ld') state.ladderFlowActions.addLadderFlow(pouDto.data.body.value as LadderFlowType)
+      else if (language === 'fbd') state.fbdFlowActions.addFBDFlow(pouDto.data.body.value as FBDFlowType)
+
+      const editorModel = createEditorObjectForPou(pou.name, pou.pouType, language)
+      state.editorActions.addModel(editorModel)
+      state.fileActions.addFile({ name: pou.name, type: pou.pouType, filePath: pou.name, isNew: true })
+      if (pou.pouType !== 'program' && pou.pouType !== 'interface') {
+        state.libraryActions.addLibrary(pou.name, pou.pouType)
+      }
+      state.sharedWorkspaceActions.handleFileAndWorkspaceSavedState(pou.name)
+
+      return { ok: true }
+    },
   },
 
   globalVariableListActions: {
@@ -595,6 +634,25 @@ const createSharedSlice: StateCreator<SharedRootState, [], [], SharedSlice> = (s
 
       // Persist only on save: flag the new datatype dirty instead of auto-saving.
       state.sharedWorkspaceActions.handleFileAndWorkspaceSavedState(newName)
+
+      return { ok: true }
+    },
+
+    add: (dataType) => {
+      const state = getState()
+      const collision = elementNameCollision(state, dataType.name, 'data-type')
+      if (collision) return { ok: false, message: collision }
+
+      const nameCheck = validateElementName(dataType.name)
+      if (!nameCheck.ok) return nameCheck
+
+      const result = state.projectActions.createDatatype({ data: dataType })
+      /* istanbul ignore next -- defensive: shared slice already validates name uniqueness */
+      if (!result.ok) return { ok: false, message: result.message }
+
+      state.editorActions.addModel(createEditorObjectForDatatype(dataType.name, dataType.derivation))
+      state.fileActions.addFile({ name: dataType.name, type: 'data-type', filePath: dataType.name, isNew: true })
+      state.sharedWorkspaceActions.handleFileAndWorkspaceSavedState(dataType.name)
 
       return { ok: true }
     },

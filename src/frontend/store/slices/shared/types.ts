@@ -3,6 +3,7 @@ import type {
   DeviceConfiguration,
   DevicePin,
   PLCDataType,
+  PLCPou,
   PLCProjectData,
   PLCVariable,
   ProjectMeta,
@@ -76,6 +77,8 @@ export type PouActions = {
   delete: (name: string) => SharedResponse
   rename: (oldName: string, newName: string) => SharedResponse
   duplicate: (sourceName: string, newName: string) => SharedResponse
+  /** Adds a whole POU from an exchange file, with its interface and its body. */
+  add: (pou: PLCPou) => SharedResponse
 }
 
 export type DatatypeRenameResponse = SharedResponse & {
@@ -125,6 +128,8 @@ export type DatatypeActions = {
   /** Confirm (`true`) or cancel (`false`) the pending delete's impact modal. */
   respondToPendingDelete: (confirmed: boolean) => void
   duplicate: (sourceName: string, newName: string) => SharedResponse
+  /** Adds a whole data type from an exchange file. */
+  add: (dataType: PLCDataType) => SharedResponse
 }
 
 export type ServerActions = {
