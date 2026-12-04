@@ -1,10 +1,12 @@
 import * as Popover from '@radix-ui/react-popover'
+import { useProject } from '@root/middleware/shared/providers'
 import { ComponentPropsWithoutRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ArrowIcon } from '../../../assets/icons/interface/Arrow'
 import { CloseIcon } from '../../../assets/icons/interface/Close'
 import { ConfigIcon } from '../../../assets/icons/interface/Config'
 import { DeviceTransferIcon } from '../../../assets/icons/interface/DeviceTransfer'
+import { DownloadIcon } from '../../../assets/icons/interface/Download'
 import { DuplicateIcon } from '../../../assets/icons/interface/Duplicate'
 import { MoreOptionsIcon } from '../../../assets/icons/interface/MoreOptions'
 import { PencilIcon } from '../../../assets/icons/interface/Pencil'
@@ -33,10 +35,12 @@ import { SFCIcon } from '../../../assets/icons/project/SFC'
 import { STIcon } from '../../../assets/icons/project/ST'
 import { StructureIcon } from '../../../assets/icons/project/Structure'
 import { UsersIcon } from '../../../assets/icons/project/Users'
+import { executeExportElement } from '../../../services/element-exchange-actions'
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../../../store'
 import { elementNameCollision, type NamedElementKind } from '../../../store/slices/shared/name-collision'
 import { WorkspaceProjectTreeLeafType } from '../../../store/slices/workspace/types'
 import { cn } from '../../../utils/cn'
+import { hasStructuredText } from '../../../utils/PLC/element-exchange'
 import { isUnsaved, unsavedLabel } from '../../../utils/unsaved-label'
 import { HighlightedText } from '../../_atoms/highlighted-text'
 import { toast } from '../../_features/[app]/toast/use-toast'
@@ -535,6 +539,7 @@ const ProjectTreeLeaf = ({
   ...res
 }: IProjectTreeLeafProps) => {
   const store = useOpenPLCStoreApi()
+  const projectPort = useProject()
   const {
     editor: {
       meta: { name },
@@ -848,8 +853,27 @@ const ProjectTreeLeaf = ({
         },
         icon: <CloseIcon className='h-4 w-4 stroke-brand dark:stroke-brand-light' />,
       },
+      // A POU or a data type goes out alone, with what it uses (upstream issue 648).
+      ...(label && (isAPou || isDatatype)
+        ? [
+            {
+              name: 'Export as PLCopen XML',
+              onClick: () => void executeExportElement(store, projectPort, label, 'xml'),
+              icon: <DownloadIcon className='h-4 w-4 fill-brand dark:fill-brand-light' />,
+            },
+            ...(hasStructuredText(store.getState().project.data, label)
+              ? [
+                  {
+                    name: 'Export as Structured Text',
+                    onClick: () => void executeExportElement(store, projectPort, label, 'st'),
+                    icon: <DownloadIcon className='h-4 w-4 fill-brand dark:fill-brand-light' />,
+                  },
+                ]
+              : []),
+          ]
+        : []),
     ]
-  }, [handleDeleteFile, handleDuplicateFile, setIsEditing])
+  }, [handleDeleteFile, handleDuplicateFile, setIsEditing, label, isAPou, isDatatype, store, projectPort])
 
   useEffect(() => {
     if (isEditing && inputNameRef.current) {

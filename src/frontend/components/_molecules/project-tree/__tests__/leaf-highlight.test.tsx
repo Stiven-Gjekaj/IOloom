@@ -1,6 +1,7 @@
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 
+import { PlatformProvider, type PlatformPorts } from '../../../../../middleware/shared/providers'
 import type { OpenPLCStore } from '../../../../store'
 import { createStoreWrapper, createTestStore } from '../../../../store/testing'
 import { ProjectTreeExpandableLeaf, ProjectTreeLeaf } from '../index'
@@ -13,7 +14,17 @@ import { ProjectTreeExpandableLeaf, ProjectTreeLeaf } from '../index'
 // name; highlighting is applied safely inside the leaf via `highlightQuery`.
 let store: OpenPLCStore
 
-const render = (ui: ReactElement) => rtlRender(ui, { wrapper: createStoreWrapper(store) })
+// The leaf reaches the project port for its Export entries, so it needs the platform provider.
+const render = (ui: ReactElement) => {
+  const StoreWrapper = createStoreWrapper(store)
+  return rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <PlatformProvider ports={{ project: {} } as unknown as PlatformPorts}>
+        <StoreWrapper>{children}</StoreWrapper>
+      </PlatformProvider>
+    ),
+  })
+}
 
 describe('ProjectTreeLeaf search highlight', () => {
   beforeEach(() => {
