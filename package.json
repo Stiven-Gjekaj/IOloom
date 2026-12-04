@@ -75,7 +75,7 @@
     "clsx": "^2.1.1",
     "cva": "npm:class-variance-authority@^0.7.0",
     "diff": "^9.0.0",
-    "dompurify": "^3.4.0",
+    "dompurify": "^3.5.1",
     "electron-debug": "^3.2.0",
     "electron-log": "^4.4.8",
     "electron-store": "^8.1.0",
@@ -214,6 +214,9 @@
   "overrides": {
     "engine.io-client": {
       "ws": "8.23.1"
+    },
+    "monaco-editor": {
+      "dompurify": "3.5.1"
     }
   }
 }
