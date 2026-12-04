@@ -299,6 +299,26 @@ export function createEditorProjectAdapter(
   store: OpenPLCStore,
   account: EdgeAccountPort = editorEdgeAccountPort,
 ): ProjectPort {
+  /**
+   * The answer for a folder whose content is a PLCopen file to import, or null for a normal project.
+   * The name comes from the file, else from the folder: OpenPLC Editor v3 often writes "Unnamed".
+   */
+  const pendingPlcopenImport = (data: NonNullable<RawProjectFiles['data']>): ProjectResponse | null => {
+    const source = data.pendingPlcopenSource
+    if (source === undefined || source.length === 0) return null
+    const parsed = parsePlcopenXml(source, { systemLibraries: store.getState().libraries.system })
+    const folderName = data.projectPath.split(/[\\/]/).filter(Boolean).pop()
+    if (parsed.projectName === 'Unnamed') parsed.projectName = ''
+    return {
+      success: true,
+      data: {
+        ...buildProjectResponseFromPlcopenParse(parsed, data.projectPath, folderName),
+        wasPendingPlcopenImport: true,
+        canEdit: data.canEdit,
+      },
+    }
+  }
+
   return {
     async createProject(params: CreateProjectParams): Promise<ProjectResponse> {
       const response = (await window.bridge.createProject({
@@ -323,6 +343,9 @@ export function createEditorProjectAdapter(
       if (!raw.success || !raw.data) {
         return { success: false, error: raw.error }
       }
+      // An OpenPLC Editor v3 folder has a `plc.xml` and no `project.json`: it opens as an import.
+      const pending = pendingPlcopenImport(raw.data)
+      if (pending) return pending
       const parsed = parseProjectFiles(
         raw.data.projectPath,
         raw.data.projectJson,
@@ -360,21 +383,8 @@ export function createEditorProjectAdapter(
       }
 
       // A pending PLCopen import has no `project.json`; `parseProjectFiles` would open it EMPTY.
-      const pending = raw.data.pendingPlcopenSource
-
-      if (pending !== undefined && pending.length > 0) {
-        return {
-          success: true,
-          data: {
-            ...buildProjectResponseFromPlcopenParse(
-              parsePlcopenXml(pending, { systemLibraries: store.getState().libraries.system }),
-              raw.data.projectPath,
-            ),
-            wasPendingPlcopenImport: true,
-            canEdit: raw.data.canEdit,
-          },
-        }
-      }
+      const pending = pendingPlcopenImport(raw.data)
+      if (pending) return pending
 
       const parsed = parseProjectFiles(
         raw.data.projectPath,

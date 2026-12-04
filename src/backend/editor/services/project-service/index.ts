@@ -12,7 +12,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { promises } from 'fs'
 import { dirname, join, normalize, relative, resolve, sep } from 'path'
 
-import { fileOrDirectoryExists } from '../../utils'
+import { fileOrDirectoryExists, V3_PROJECT_FILE } from '../../utils'
 import { createProjectDefaultStructure, readProjectFiles } from './utils'
 
 /**
@@ -228,6 +228,7 @@ class ProjectService {
       serverFiles: Array<{ relativePath: string; content: string }>
       remoteDeviceFiles: Array<{ relativePath: string; content: string }>
       dataTypeFiles: Array<{ relativePath: string; content: string }>
+      pendingPlcopenSource?: string
     }
     error?: { title: string; description: string }
   }> {
@@ -240,6 +241,26 @@ class ProjectService {
       try {
         await promises.access(join(projectPath, 'project.json'))
       } catch {
+        // An OpenPLC Editor v3 project has its program in plc.xml. The renderer imports it, and the
+        // first save writes the IOloom files next to it. Nothing is written here.
+        const v3Source = await promises.readFile(join(projectPath, V3_PROJECT_FILE), 'utf-8').catch(() => null)
+        if (v3Source !== null) {
+          return {
+            success: true,
+            data: {
+              projectPath,
+              projectJson: '',
+              deviceConfig: '{}',
+              pinMapping: '[]',
+              libraryManifest: '',
+              pouFiles: [],
+              serverFiles: [],
+              remoteDeviceFiles: [],
+              dataTypeFiles: [],
+              pendingPlcopenSource: v3Source,
+            },
+          }
+        }
         return {
           success: false,
           error: {

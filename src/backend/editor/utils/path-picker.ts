@@ -39,6 +39,9 @@ const getProjectPath = async (serviceManager: GetProjectPathProps) => {
   }
 }
 
+/** The file of an OpenPLC Editor v3 project: the whole program as PLCopen XML. */
+export const V3_PROJECT_FILE = 'plc.xml'
+
 const getOpenProjectPath = async (serviceManager: GetProjectPathProps) => {
   const { canceled, filePaths } = await dialog.showOpenDialog(serviceManager, {
     title: 'Select a PLC project to open',
@@ -56,14 +59,20 @@ const getOpenProjectPath = async (serviceManager: GetProjectPathProps) => {
 
   const [filePath] = filePaths
 
-  try {
-    await promises.access(join(filePath, 'project.json'))
-  } catch {
+  // An IOloom project has a project.json. An OpenPLC Editor v3 project has a plc.xml, and opens as an import.
+  const found = await Promise.any(
+    ['project.json', V3_PROJECT_FILE].map((name) => promises.access(join(filePath, name))),
+  ).then(
+    () => true,
+    () => false,
+  )
+  if (!found) {
     return {
       success: false,
       error: {
         title: 'Invalid project',
-        description: 'The selected directory is not a valid OpenPLC project. No project.json file found.',
+        description:
+          'The selected directory is not a valid project. It has no project.json, and no plc.xml of an OpenPLC Editor v3 project.',
       },
     }
   }

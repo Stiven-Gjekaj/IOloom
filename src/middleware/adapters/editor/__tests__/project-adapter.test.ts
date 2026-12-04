@@ -374,6 +374,33 @@ describe('createEditorProjectAdapter', () => {
       expect(result.data?.meta.name).toBe('my-project')
     })
 
+    it('imports the plc.xml of an OpenPLC Editor v3 folder, named after the folder when the file says Unnamed', async () => {
+      ;(window.bridge.openPathPicker as jest.Mock).mockResolvedValue({ success: true, path: '/projects/tank_v3' })
+      ;(window.bridge.readProjectFiles as jest.Mock).mockResolvedValue({
+        success: true,
+        data: {
+          ...mockRawProjectFiles.data,
+          projectPath: '/projects/tank_v3',
+          projectJson: '',
+          pouFiles: [],
+          pendingPlcopenSource: `<project xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <contentHeader name="Unnamed"/>
+  <types><dataTypes/><pous>
+    <pou name="main" pouType="program"><interface/><body><ST><xhtml:p><![CDATA[Run := Start;]]></xhtml:p></ST></body></pou>
+  </pous></types>
+  <instances><configurations><configuration name="Config0"><resource name="Res0"/></configuration></configurations></instances>
+</project>`,
+        },
+      })
+
+      const result = await adapter.openProject()
+
+      expect(result.success).toBe(true)
+      expect(result.data?.meta).toMatchObject({ name: 'tank_v3', path: '/projects/tank_v3' })
+      expect(result.data?.wasPendingPlcopenImport).toBe(true)
+      expect(result.data?.projectData.pous.map((p) => p.name)).toEqual(['main'])
+    })
+
     it('returns error when pathPicker fails', async () => {
       ;(window.bridge.openPathPicker as jest.Mock).mockResolvedValue({ success: false })
 

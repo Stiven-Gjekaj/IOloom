@@ -21,7 +21,12 @@ jest.mock('electron', () => ({
   },
 }))
 
-import { getPdfExportSavePath, getPlcopenExportSavePath, getPlcopenImportFilePath } from '../path-picker'
+import {
+  getOpenProjectPath,
+  getPdfExportSavePath,
+  getPlcopenExportSavePath,
+  getPlcopenImportFilePath,
+} from '../path-picker'
 
 describe('getPlcopenImportFilePath', () => {
   let dir: string
@@ -177,5 +182,34 @@ describe('getPdfExportSavePath', () => {
       success: false,
       error: { title: 'Error writing file', description: 'Failed to write the PDF file.' },
     })
+  })
+})
+
+describe('getOpenProjectPath', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'open-project-'))
+    jest.clearAllMocks()
+    showOpenDialogMock.mockResolvedValue({ canceled: false, filePaths: [dir] })
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('accepts a folder with a project.json', async () => {
+    writeFileSync(join(dir, 'project.json'), '{}')
+    await expect(getOpenProjectPath({} as never)).resolves.toEqual({ success: true, path: dir })
+  })
+
+  it('accepts the folder of an OpenPLC Editor v3 project, which has a plc.xml', async () => {
+    writeFileSync(join(dir, 'plc.xml'), '<project/>')
+    await expect(getOpenProjectPath({} as never)).resolves.toEqual({ success: true, path: dir })
+  })
+
+  it('refuses a folder with neither file', async () => {
+    const result = await getOpenProjectPath({} as never)
+    expect(result.success).toBe(false)
   })
 })
