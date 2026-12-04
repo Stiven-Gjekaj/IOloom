@@ -112,16 +112,25 @@ describe('parsePousXml', () => {
     })
   })
 
-  it('warns and skips an SFC body', () => {
+  it('keeps an SFC POU as ST, with its interface and with its SFC body in a comment', () => {
     const { pous, warnings } = parsePousXml({
       '@name': 'sfc1',
-      '@pouType': 'program',
-      interface: {},
+      '@pouType': 'functionBlock',
+      interface: { inputVars: { variable: [{ '@name': 'Go', type: { BOOL: '' } }] } },
       documentation: '',
-      body: { SFC: {} },
+      body: { SFC: { step: [{ '@name': 'Init', '@initialStep': 'true' }], comment: { $: 'a *) b' } } },
     })
-    expect(pous).toEqual([])
-    expect(warnings).toEqual(['POU "sfc1": Sequential Function Chart is not supported by the importer, skipped'])
+    expect(pous).toHaveLength(1)
+    expect(pous[0]).toMatchObject({ name: 'sfc1', pouType: 'function-block', body: { language: 'st' } })
+    expect(pous[0].interface?.variables.map((v) => v.name)).toEqual(['Go'])
+    const text = pous[0].body.value as string
+    expect(text.startsWith('(* This body was SFC in the imported file.')).toBe(true)
+    expect(text).toContain('<step name="Init" initialStep="true"')
+    // The comment ends only at its own end mark.
+    expect(text.indexOf('*)')).toBe(text.length - 2)
+    expect(warnings).toEqual([
+      'POU "sfc1": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment',
+    ])
   })
 
   it('warns and skips a POU with an unrecognized pouType', () => {
@@ -130,7 +139,7 @@ describe('parsePousXml', () => {
     expect(warnings).toEqual(['POU "bad1": unrecognized pouType "weird", skipped'])
   })
 
-  it('warns and skips a POU with no recognized body language', () => {
+  it('keeps a POU with no recognized body language as ST, with a warning', () => {
     const { pous, warnings } = parsePousXml({
       '@name': 'nobody',
       '@pouType': 'program',
@@ -138,8 +147,10 @@ describe('parsePousXml', () => {
       documentation: '',
       body: {},
     })
-    expect(pous).toEqual([])
-    expect(warnings).toEqual(['POU "nobody": no recognized body language found, skipped'])
+    expect(pous.map((p) => `${p.name}:${p.body.language}`)).toEqual(['nobody:st'])
+    expect(warnings).toEqual([
+      'POU "nobody": no recognized body language found, so the POU came in as ST with its body in a comment',
+    ])
   })
 })
 

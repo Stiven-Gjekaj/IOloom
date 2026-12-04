@@ -1,9 +1,26 @@
+import { XMLBuilder } from 'fast-xml-parser'
+
 import type { PLCPou, PLCVariable, PouType, VariableClass } from '../../../../middleware/shared/ports/types'
 import { lookupBaseTypeByXmlElement } from '../../iec-types-registry'
 import { parseFbdXml } from './language/fbd-xml'
 import { LadderParseContext, parseLadderXml } from './language/ladder-xml'
 import { extractXhtmlText, parseDocumentationXml, parseVariableXml } from './variable-xml'
 import { asArray, asRecord, asString } from './xml-node'
+
+const bodyBuilder = new XMLBuilder({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@',
+  textNodeName: '$',
+  format: true,
+  cdataPropName: '__cdata',
+  suppressBooleanAttributes: false,
+})
+
+/** An ST comment that holds a body which IOloom cannot read. A comment cannot hold its own end mark. */
+function keptBodyComment(language: string | undefined, body: Record<string, unknown>): string {
+  const xml = String(bodyBuilder.build(body)).trim().replace(/\*\)/g, '* )')
+  return `(* This body was ${language ?? 'empty'} in the imported file. IOloom cannot read it. The original XML:\n${xml}\n*)`
+}
 
 const VAR_GROUP_TO_CLASS: Record<string, VariableClass> = {
   inputVars: 'input',
@@ -63,9 +80,7 @@ export function parsePouHeadersXml(pouXml: unknown): PouHeader[] {
 }
 
 // Reverse of `oldEditorParsePousToXML`. ST/IL/LD/FBD bodies all parse in
-// full; SFC and codesys-dialect bodies are surfaced as a non-fatal warning
-// and the POU is skipped — this importer's scope is the old-editor dialect
-// only (see xml-parser/index.ts).
+// full. Another body (SFC) comes in as an ST comment, with a non-fatal warning.
 export function parsePousXml(
   pouXml: unknown,
   ladderContext?: LadderParseContext,
@@ -132,11 +147,22 @@ export function parsePousXml(
       })
       continue
     }
-    if (body.SFC !== undefined) {
-      warnings.push(`POU "${name}": Sequential Function Chart is not supported by the importer, skipped`)
-      continue
-    }
-    warnings.push(`POU "${name}": no recognized body language found, skipped`)
+    // IOloom has no editor for SFC (and no reader for another body). The POU still comes in, with
+    // its interface, as an ST POU whose body is a comment that holds the original XML. Then no POU
+    // is lost, and the user can rewrite the body from the comment.
+    const language = Object.keys(body).find((key) => !key.startsWith('@'))
+    pous.push({
+      name,
+      pouType: type,
+      interface: pouInterface,
+      body: { language: 'st', value: keptBodyComment(language, body) },
+      documentation,
+    })
+    warnings.push(
+      language === 'SFC'
+        ? `POU "${name}": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment`
+        : `POU "${name}": no recognized body language found, so the POU came in as ST with its body in a comment`,
+    )
   }
 
   return { pous, warnings }

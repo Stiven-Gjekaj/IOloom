@@ -496,17 +496,19 @@ describe('parsePlcopenXml — dialect scope', () => {
 
   it('produces a warning (does not throw) for an SFC body', () => {
     const result = parsePlcopenXml(baseXml('<SFC/>'))
-    expect(result.projectData.pous).toEqual([])
+    expect(result.projectData.pous.map((p) => p.name)).toEqual(['unsupported'])
     expect(result.warnings).toEqual([
-      'POU "unsupported": Sequential Function Chart is not supported by the importer, skipped',
+      'POU "unsupported": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment',
     ])
   })
 
   it('produces a warning (does not throw) for a body shape outside the old-editor dialect', () => {
     // Simulates a codesys-dialect (or otherwise foreign) body: none of ST/IL/LD/FBD/SFC.
     const result = parsePlcopenXml(baseXml('<UnknownDialectBody/>'))
-    expect(result.projectData.pous).toEqual([])
-    expect(result.warnings).toEqual(['POU "unsupported": no recognized body language found, skipped'])
+    expect(result.projectData.pous.map((p) => p.name)).toEqual(['unsupported'])
+    expect(result.warnings).toEqual([
+      'POU "unsupported": no recognized body language found, so the POU came in as ST with its body in a comment',
+    ])
   })
 
   it('recovers the real project name when the XML carries one', () => {
