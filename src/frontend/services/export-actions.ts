@@ -104,7 +104,7 @@ export async function executeExportPlcopen(
 
   try {
     const schemaData = portToSchemaProjectData(state.project.data)
-    const xmlResult = PlcopenXmlGenerator(schemaData)
+    const xmlResult = PlcopenXmlGenerator(schemaData, { projectName: state.project.meta.name })
 
     if (!xmlResult.ok || !xmlResult.data) {
       toast({

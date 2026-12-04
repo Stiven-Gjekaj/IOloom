@@ -9,8 +9,17 @@ import {
 } from '../../../../frontend/utils/PLC/xml-generator/old-editor'
 import { collectLibraryBlocks } from './collect-library-blocks'
 
-const PlcopenXmlGenerator = (projectToGenerateXML: PLCProjectData) => {
+/** The names that the headers of the file carry. */
+export interface PlcopenXmlOptions {
+  /** The name of the project. A tool that imports the file, for example CODESYS, shows it. */
+  projectName?: string
+}
+
+const PlcopenXmlGenerator = (projectToGenerateXML: PLCProjectData, options: PlcopenXmlOptions = {}) => {
   let xmlResult = getBaseOldEditorXmlStructure()
+  xmlResult.project.fileHeader['@companyName'] = 'IOloom'
+  xmlResult.project.fileHeader['@productName'] = 'IOloom'
+  if (options.projectName) xmlResult.project.contentHeader['@name'] = options.projectName
 
   /**
    * Parse POUs

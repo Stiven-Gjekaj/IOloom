@@ -16,7 +16,7 @@ const mockOldBaseXml = { type: 'old' }
 const mockOldParsePous = jest.fn((xml: any) => xml)
 const mockOldParseDataTypes = jest.fn((xml: any) => xml)
 const mockOldInstanceToXml = jest.fn((xml: any) => xml)
-const mockOldGetBase = jest.fn(() => ({ ...mockOldBaseXml }))
+const mockOldGetBase = jest.fn(() => ({ ...mockOldBaseXml, project: { fileHeader: {}, contentHeader: {} } }))
 
 jest.mock('../../../../../frontend/utils/PLC/xml-generator/old-editor', () => ({
   getBaseOldEditorXmlStructure: mockOldGetBase,
