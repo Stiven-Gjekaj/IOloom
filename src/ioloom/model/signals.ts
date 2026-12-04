@@ -309,3 +309,26 @@ export function renameSignalNamed(s: Schematic, from: string, to: string): Schem
   const signal = s.signals.find((g) => g.name.toLowerCase() === from.toLowerCase())
   return signal ? updateSignal(s, signal.id, { name: to }) : s
 }
+
+/**
+ * Where a signal is in the schematic: its field device and its channel, for example
+ * "-S1 at -A1 DI3". Empty when the signal has neither.
+ */
+export function signalPlace(s: Schematic, g: Signal): string {
+  const designation = (deviceId: string) => s.devices.find((d) => d.id === deviceId)?.designation ?? '?'
+  const field = g.fieldDevice ? designation(g.fieldDevice.deviceId) : ''
+  const channel = g.channel ? `${designation(g.channel.deviceId)} ${g.channel.terminal}` : ''
+  return field && channel ? `${field} at ${channel}` : field || channel
+}
+
+/**
+ * The comment of a global variable in an export: the comment of its signal and the place of the
+ * signal in the schematic, for example "Start push button (-S1 at -A1 DI3)". The comment that the
+ * program already has wins over the signal comment, because the user wrote it there.
+ */
+export function exportedSignalComment(s: Schematic, g: Signal, programComment: string): string {
+  const comment = programComment.trim() || g.comment.trim()
+  const place = signalPlace(s, g)
+  if (!place || comment.includes(place)) return comment
+  return comment ? `${comment} (${place})` : place
+}

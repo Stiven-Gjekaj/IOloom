@@ -15,6 +15,7 @@
  */
 
 import { PlcopenXmlGenerator } from '../../backend/shared/utils/PLC/plcopen-xml-generator'
+import { listsWithSignalComments, withSignalComments } from '../../ioloom/seams/signal-export'
 import type { PLCProjectData as SchemaPLCProjectData } from '../../middleware/shared/ports/open-plc-types'
 import type { ProjectPort } from '../../middleware/shared/ports/project-port'
 import type { PLCProjectData, PouLanguage } from '../../middleware/shared/ports/types'
@@ -102,9 +103,13 @@ export async function executeExportPlcopen(
 
   try {
     const schemaData = portToSchemaProjectData(state.project.data)
+    // The globals of the signals go out with the comments and the places from the schematic.
+    schemaData.configuration.resource.globalVariables = withSignalComments(
+      schemaData.configuration.resource.globalVariables,
+    )
     const xmlResult = PlcopenXmlGenerator(schemaData, {
       projectName: state.project.meta.name,
-      globalVariableLists: state.project.data.globalVariableLists ?? [],
+      globalVariableLists: listsWithSignalComments(state.project.data.globalVariableLists ?? []),
     })
 
     if (!xmlResult.ok || !xmlResult.data) {
