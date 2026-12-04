@@ -566,3 +566,45 @@ describe('parsePlcopenXml — malformed connection reference', () => {
     ])
   })
 })
+
+describe('parsePlcopenXml with the dialect that CODESYS writes', () => {
+  // CODESYS writes TC6 2.00, puts the text in an <xhtml> element, and escapes it with entities.
+  const codesysXml = `<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP19" creationDateTime="2026-12-04T10:00:00"/>
+  <contentHeader name="Mixer" modificationDateTime="2026-12-04T10:00:00"><coordinateInfo><fbd><scaling x="1" y="1"/></fbd><ld><scaling x="1" y="1"/></ld><sfc><scaling x="1" y="1"/></sfc></coordinateInfo></contentHeader>
+  <types>
+    <dataTypes/>
+    <pous>
+      <pou name="PLC_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="count">
+              <type><INT/></type>
+              <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">The number of cycles</xhtml></documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST><xhtml xmlns="http://www.w3.org/1999/xhtml">IF count &lt; 10 THEN
+  count := count + 1;
+END_IF</xhtml></ST>
+        </body>
+        <documentation><xhtml xmlns="http://www.w3.org/1999/xhtml">Counts to ten</xhtml></documentation>
+      </pou>
+    </pous>
+  </types>
+  <instances><configurations/></instances>
+</project>`
+
+  it('reads the body, the documentation, and the variable comments', () => {
+    const { projectData, projectName, warnings } = parsePlcopenXml(codesysXml)
+    expect(warnings).toEqual([])
+    expect(projectName).toBe('Mixer')
+    const [pou] = projectData.pous
+    expect(pou.name).toBe('PLC_PRG')
+    expect(pou.body).toEqual({ language: 'st', value: 'IF count < 10 THEN\n  count := count + 1;\nEND_IF' })
+    expect(pou.documentation).toBe('Counts to ten')
+    expect(pou.interface?.variables[0]).toMatchObject({ name: 'count', documentation: 'The number of cycles' })
+  })
+})

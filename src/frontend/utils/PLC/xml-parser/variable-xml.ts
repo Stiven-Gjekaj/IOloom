@@ -4,9 +4,11 @@ import { asRecord } from './xml-node'
 
 // A bare `<xhtml:p>text</xhtml:p>` (no attributes) parses to a plain string;
 // fast-xml-parser only wraps it in `{ $: text }` when attributes are present.
+// CODESYS writes the text in `<xhtml xmlns="http://www.w3.org/1999/xhtml">text</xhtml>`
+// instead, so that form is read too.
 function extractXhtmlText(xml: unknown): string {
   const rec = asRecord(xml)
-  const p = rec['xhtml:p']
+  const p = rec['xhtml:p'] ?? rec.xhtml
   if (typeof p === 'string') return p
   const text = asRecord(p).$
   return typeof text === 'string' ? text : ''
