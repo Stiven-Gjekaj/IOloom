@@ -5,6 +5,25 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- PLC exchange with PLCopen XML. An export names the project, carries the
+  global variable lists in the form that CODESYS reads, and gives each global
+  variable of a signal the comment and the place of the signal in the
+  schematic. The file holds to the TC6 schema.
+- The importer reads the PLCopen XML that CODESYS writes, and the
+  configuration that OpenPLC Editor v3 writes. An import loses no POU: an SFC body
+  comes in as an ST comment with the original XML, and a warning names it.
+- Open an OpenPLC Editor v3 project: File, Open accepts its folder and
+  imports its `plc.xml`.
+- Export one POU or data type from the project tree, as PLCopen XML with the
+  elements that it uses, or as Structured Text. File, Import POUs and Data
+  Types adds the elements of such a file to the open project.
+
+### Fixed
+
+- A PLCopen export and import lost an FBD in/out variable box.
+
 ## 0.6.0 "Fuse" (2026-12-03)
 
 ### New
