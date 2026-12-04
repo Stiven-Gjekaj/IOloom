@@ -10,10 +10,10 @@ import type {
 import { createBlockSignatureResolver } from './block-signatures'
 import { parseDataTypesXml } from './data-type-xml'
 import { parseGlobalVariableListsXml } from './global-variable-lists-xml'
-import { parseConfigurationXml } from './instances-xml'
+import { ConfigurationExtras, parseConfigurationXml } from './instances-xml'
 import { parseXmlDocument } from './parse-xml-document'
 import { parsePouHeadersXml, parsePousXml } from './pou-xml'
-import { asRecord, asString } from './xml-node'
+import { asArray, asRecord, asString } from './xml-node'
 
 // Structurally matches `ParsedProjectData['projectData']`
 // (backend/shared/utils/parse-project-files.ts) minus the fields PLCopen XML
@@ -66,14 +66,18 @@ export function parsePlcopenXml(xml: string, options: PlcopenParseOptions = {}):
     project.addData,
   )
   const { pous, warnings } = parsePousXml(pouXml, { resolveBlock })
-  const configurations = parseConfigurationXml(project.instances)
+  const extras: ConfigurationExtras = { globalVariableLists: [], warnings }
+  const configurations = parseConfigurationXml(project.instances, extras)
   const projectName = asString(asRecord(project.contentHeader)['@name'])
-  const configuration = asRecord(asRecord(asRecord(project.instances).configurations).configuration)
-  const globalVariableLists = parseGlobalVariableListsXml(
-    project.addData,
-    configuration.addData,
-    asRecord(configuration.resource).addData,
-  )
+  const configuration = asRecord(asArray(asRecord(asRecord(project.instances).configurations).configuration)[0])
+  const globalVariableLists = [
+    ...parseGlobalVariableListsXml(
+      project.addData,
+      configuration.addData,
+      ...asArray(configuration.resource).map((r) => asRecord(r).addData),
+    ),
+    ...extras.globalVariableLists,
+  ]
 
   return {
     projectData: { dataTypes, globalVariableLists, pous, configurations, libraries: [] },

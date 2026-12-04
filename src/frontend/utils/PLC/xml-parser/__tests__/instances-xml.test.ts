@@ -55,3 +55,69 @@ describe('parseConfigurationXml', () => {
     expect(result).toEqual({ resource: { tasks: [], instances: [], globalVariables: [] } })
   })
 })
+
+describe('parseConfigurationXml with the configuration that OpenPLC Editor v3 writes', () => {
+  const v3Instances = {
+    configurations: {
+      configuration: [
+        {
+          '@name': 'config',
+          resource: [
+            {
+              '@name': 'resourceA',
+              task: [
+                {
+                  '@name': 'fast',
+                  '@priority': '1',
+                  '@interval': 'T#10ms',
+                  pouInstance: [{ '@name': 'i0', '@typeName': 'main' }],
+                },
+              ],
+              globalVars: [{ variable: [{ '@name': 'Level', type: { INT: '' } }] }],
+            },
+            {
+              '@name': 'resourceB',
+              task: [
+                {
+                  '@name': 'slow',
+                  '@priority': '2',
+                  '@interval': 'T#100ms',
+                  pouInstance: [{ '@name': 'i1', '@typeName': 'log' }],
+                },
+              ],
+              globalVars: [{ variable: [{ '@name': 'Level', type: { INT: '' } }] }],
+            },
+          ],
+          globalVars: [
+            { variable: [{ '@name': 'Start', type: { BOOL: '' } }] },
+            {
+              '@constant': 'true',
+              variable: [{ '@name': 'Limit', type: { INT: '' }, initialValue: { simpleValue: { '@value': '17' } } }],
+            },
+          ],
+        },
+      ],
+    },
+  }
+
+  it('takes the tasks of each resource and the globals of the configuration and of each resource', () => {
+    const extras = { globalVariableLists: [], warnings: [] as string[] }
+    const { resource } = parseConfigurationXml(v3Instances, extras)
+    expect(resource.tasks.map((t) => t.name)).toEqual(['fast', 'slow'])
+    expect(resource.instances.map((i) => `${i.task}:${i.program}`)).toEqual(['fast:main', 'slow:log'])
+    expect(resource.globalVariables.map((v) => v.name)).toEqual(['Start', 'Level'])
+    expect(extras.warnings).toEqual(['Global variable "Level" is declared more than once; only the first was imported'])
+  })
+
+  it('puts a constant block into a global variable list, so that its qualifier is kept', () => {
+    const extras = { globalVariableLists: [] as never[], warnings: [] as string[] }
+    parseConfigurationXml(v3Instances, extras)
+    expect(extras.globalVariableLists).toEqual([
+      {
+        name: 'GVL_CONSTANT',
+        qualifier: 'CONSTANT',
+        variables: [expect.objectContaining({ name: 'Limit', initialValue: '17' })],
+      },
+    ])
+  })
+})
