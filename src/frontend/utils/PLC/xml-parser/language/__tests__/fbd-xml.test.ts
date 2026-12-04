@@ -2,6 +2,12 @@ import { BlockNode } from '@root/frontend/components/_atoms/graphical-editor/fbd
 import type { VariableNode } from '@root/frontend/components/_atoms/graphical-editor/fbd/utils/types'
 import type { BlockVariant } from '@root/frontend/components/_atoms/graphical-editor/types/block'
 
+import { PlcopenXmlGenerator } from '@root/backend/shared/utils/PLC/plcopen-xml-generator'
+import { buildVariableNode } from '@root/frontend/components/_atoms/graphical-editor/fbd/buildNodes'
+import type { FBDFlowType } from '@root/frontend/store/slices'
+import type { PLCProjectData } from '@root/middleware/shared/ports/open-plc-types'
+
+import { parsePlcopenXml } from '../..'
 import { parseFbdXml } from '../fbd-xml'
 
 describe('parseFbdXml', () => {
@@ -273,9 +279,52 @@ describe('parseFbdXml', () => {
     expect(body.rung.nodes[0].data.content).toBe('Real comment')
   })
 
-  it('warns (non-fatally) about inOutVariable nodes', () => {
-    const { warnings } = parseFbdXml('p', { inOutVariable: [{}] })
-    expect(warnings).toEqual(['POU "p": 1 FBD inOutVariable node(s) are not supported, skipped'])
+  it('keeps an in/out variable box and both of its connections through an export and an import', () => {
+    const nodes = [
+      buildVariableNode({ id: 'IN', position: { x: 0, y: 0 }, variant: 'input-variable' }),
+      buildVariableNode({ id: 'INOUT', position: { x: 200, y: 0 }, variant: 'inout-variable' }),
+      buildVariableNode({ id: 'OUT', position: { x: 400, y: 0 }, variant: 'output-variable' }),
+    ]
+    nodes[0].data.variable = { id: 'a', name: 'Start' }
+    nodes[1].data.variable = { id: 'b', name: 'Run' }
+    nodes[2].data.variable = { id: 'c', name: 'Lamp' }
+    const edge = (source: string, target: string) => ({
+      id: `${source}-${target}`,
+      source,
+      target,
+      sourceHandle: 'output-variable',
+      targetHandle: 'input-variable',
+    })
+    const project = {
+      pous: [
+        {
+          type: 'program',
+          data: {
+            name: 'main',
+            language: 'fbd',
+            variables: [],
+            documentation: '',
+            body: {
+              language: 'fbd',
+              value: {
+                name: 'main',
+                rung: { comment: '', nodes, edges: [edge('IN', 'INOUT'), edge('INOUT', 'OUT')], selectedNodes: [] },
+              },
+            },
+          },
+        },
+      ],
+      dataTypes: [],
+      configuration: { resource: { tasks: [], instances: [], globalVariables: [] } },
+    } as unknown as PLCProjectData
+
+    const { projectData, warnings } = parsePlcopenXml(PlcopenXmlGenerator(project).data)
+    expect(warnings).toEqual([])
+    const rung = (projectData.pous[0].body.value as FBDFlowType).rung
+    const inout = rung.nodes.find((n) => n.type === 'inout-variable') as VariableNode
+    expect(inout.data.variable.name).toBe('Run')
+    const nameOf = (id: string) => (rung.nodes.find((n) => n.id === id) as VariableNode).data.variable.name
+    expect(rung.edges.map((e) => `${nameOf(e.source)}>${nameOf(e.target)}`).sort()).toEqual(['Run>Lamp', 'Start>Run'])
   })
 
   it('warns (non-fatally) about a dangling connection reference', () => {

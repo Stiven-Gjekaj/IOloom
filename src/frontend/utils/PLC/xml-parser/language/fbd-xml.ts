@@ -230,6 +230,31 @@ function parseOutVariableXml(entry: Record<string, unknown>): { node: VariableNo
   return { node, pendingEdges }
 }
 
+// Reverse of inOutVariableToXml: the input handle of an output variable and the output handle of
+// an input variable, on one box.
+function parseInOutVariableXml(entry: Record<string, unknown>): { node: VariableNode; pendingEdges: PendingEdge[] } {
+  const { node: outNode, pendingEdges } = parseOutVariableXml(entry)
+  const inNode = parseInVariableXml(entry)
+  const inputHandle = outNode.data.inputConnector!
+  const outputHandle = inNode.data.outputConnector!
+  const node: VariableNode = {
+    ...inNode,
+    id: `INOUT-VARIABLE-${inNode.data.numericId}`,
+    type: 'inout-variable',
+    data: {
+      ...inNode.data,
+      handles: [inputHandle, outputHandle],
+      inputHandles: [inputHandle],
+      outputHandles: [outputHandle],
+      inputConnector: inputHandle,
+      outputConnector: outputHandle,
+      variant: 'inout-variable',
+      negated: asString(entry['@negatedOut']) === 'true',
+    },
+  }
+  return { node, pendingEdges }
+}
+
 // connector is a sink (only connectionPointIn, like output-variable) despite
 // the name; continuation is the source it (cosmetically) pairs with. Neither
 // carries an executionOrderId/negated in the XML — the generator never
@@ -372,13 +397,11 @@ export function parseFbdXml(pouName: string, fbdXml: unknown): { body: FBDFlowTy
     nodes.push(parseCommentXml(asRecord(entry)))
   }
 
-  // inOutVariable is a confirmed dead branch in the generator (fbdToXml's
-  // switch has no case for it, so it's never emitted) — if XML from a
-  // different tool populates it, surface as a warning rather than guessing
-  // at semantics with zero forward-generation precedent.
-  const inOutCount = asArray(fbd.inOutVariable).length
-  if (inOutCount > 0) {
-    warnings.push(`POU "${pouName}": ${inOutCount} FBD inOutVariable node(s) are not supported, skipped`)
+  for (const entry of asArray(fbd.inOutVariable)) {
+    const { node, pendingEdges: edges } = parseInOutVariableXml(asRecord(entry))
+    nodes.push(node)
+    nodeIdByNumericId.set(node.data.numericId, node.id)
+    pendingEdges.push(...edges)
   }
 
   const edges: Edge[] = []

@@ -206,6 +206,30 @@ const outputVariableToXml = (node: VariableNode, rung: FBDRungState): OutVariabl
   return outputVariableXML
 }
 
+/**
+ * A variable box with an input and an output: the program writes the variable and reads it again.
+ * It has the input connection of an output variable and the output point of an input variable.
+ */
+const inOutVariableToXml = (node: VariableNode, rung: FBDRungState) => {
+  const { connectionPointIn } = outputVariableToXml(node, rung)
+  const { connectionPointOut } = inputVariableToXml(node)
+  return {
+    '@localId': node.data.numericId,
+    '@executionOrderId': node.data.executionOrder,
+    '@height': node.height as number,
+    '@width': node.width as number,
+    '@negatedIn': false,
+    '@negatedOut': node.data.negated,
+    position: {
+      '@x': node.position.x,
+      '@y': node.position.y,
+    },
+    connectionPointIn,
+    connectionPointOut,
+    expression: node.data.variable.name,
+  }
+}
+
 const connectorToXml = (node: ConnectionNode, rung: FBDRungState): ConnectorFbdXML => {
   const inputEdges = rung.edges.filter((edge) => edge.target === node.id)
 
@@ -322,6 +346,9 @@ const fbdToXml = (rung: FBDRungState) => {
         break
       case 'output-variable':
         fbdXML.body.FBD.outVariable.push(outputVariableToXml(node as VariableNode, rung))
+        break
+      case 'inout-variable':
+        ;(fbdXML.body.FBD.inOutVariable as unknown[]).push(inOutVariableToXml(node as VariableNode, rung))
         break
       case 'connector':
         fbdXML.body.FBD.connector.push(connectorToXml(node as ConnectionNode, rung))
