@@ -1,7 +1,15 @@
 import type { SystemLibrary } from '../../../../middleware/shared/ports/library-types'
-import type { PLCDataType, PLCInstance, PLCPou, PLCTask, PLCVariable } from '../../../../middleware/shared/ports/types'
+import type {
+  PLCDataType,
+  PLCGlobalVariableList,
+  PLCInstance,
+  PLCPou,
+  PLCTask,
+  PLCVariable,
+} from '../../../../middleware/shared/ports/types'
 import { createBlockSignatureResolver } from './block-signatures'
 import { parseDataTypesXml } from './data-type-xml'
+import { parseGlobalVariableListsXml } from './global-variable-lists-xml'
 import { parseConfigurationXml } from './instances-xml'
 import { parseXmlDocument } from './parse-xml-document'
 import { parsePouHeadersXml, parsePousXml } from './pou-xml'
@@ -15,6 +23,7 @@ import { asRecord, asString } from './xml-node'
 // regardless of an explicit enablement list.
 export interface ParsedPlcopenProjectData {
   dataTypes: PLCDataType[]
+  globalVariableLists: PLCGlobalVariableList[]
   pous: PLCPou[]
   configurations: {
     resource: {
@@ -59,6 +68,16 @@ export function parsePlcopenXml(xml: string, options: PlcopenParseOptions = {}):
   const { pous, warnings } = parsePousXml(pouXml, { resolveBlock })
   const configurations = parseConfigurationXml(project.instances)
   const projectName = asString(asRecord(project.contentHeader)['@name'])
+  const configuration = asRecord(asRecord(asRecord(project.instances).configurations).configuration)
+  const globalVariableLists = parseGlobalVariableListsXml(
+    project.addData,
+    configuration.addData,
+    asRecord(configuration.resource).addData,
+  )
 
-  return { projectData: { dataTypes, pous, configurations, libraries: [] }, warnings, projectName }
+  return {
+    projectData: { dataTypes, globalVariableLists, pous, configurations, libraries: [] },
+    warnings,
+    projectName,
+  }
 }

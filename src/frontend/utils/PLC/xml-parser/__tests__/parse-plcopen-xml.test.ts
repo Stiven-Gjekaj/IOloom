@@ -608,3 +608,76 @@ END_IF</xhtml></ST>
     expect(pou.interface?.variables[0]).toMatchObject({ name: 'count', documentation: 'The number of cycles' })
   })
 })
+
+describe('global variable lists in a PLCopen file', () => {
+  const emptyProject = (): PLCProjectData =>
+    ({
+      pous: [],
+      dataTypes: [],
+      configuration: { resource: { tasks: [], instances: [], globalVariables: [] } },
+    }) as unknown as PLCProjectData
+
+  it('go out in the addData form of CODESYS and come back with no change', () => {
+    const lists = [
+      {
+        name: 'GVL_Plant',
+        variables: [
+          {
+            name: 'Start',
+            class: 'global' as const,
+            type: { definition: 'base-type' as const, value: 'BOOL' as const },
+            location: '%IX0.0',
+            initialValue: null,
+            documentation: 'Start push button',
+          },
+        ],
+        documentation: 'The signals of the plant',
+      },
+      {
+        name: 'GVL_Limits',
+        qualifier: 'CONSTANT',
+        variables: [
+          {
+            name: 'MaxLevel',
+            class: 'global' as const,
+            type: { definition: 'base-type' as const, value: 'INT' as const },
+            location: '',
+            initialValue: '800',
+            documentation: '',
+          },
+        ],
+      },
+    ]
+    const xml = PlcopenXmlGenerator(emptyProject(), { globalVariableLists: lists }).data
+    expect(xml).toContain(
+      '<data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">',
+    )
+    expect(parsePlcopenXml(xml).projectData.globalVariableLists).toEqual(lists)
+  })
+
+  it('are read from the addData of the resource, where CODESYS puts them for a device', () => {
+    const xml = `<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="CODESYS" productVersion="3.5" creationDateTime="2026-12-04T10:00:00"/>
+  <contentHeader name="Mixer"><coordinateInfo><fbd><scaling x="1" y="1"/></fbd><ld><scaling x="1" y="1"/></ld><sfc><scaling x="1" y="1"/></sfc></coordinateInfo></contentHeader>
+  <types><dataTypes/><pous/></types>
+  <instances>
+    <configurations>
+      <configuration name="Device">
+        <resource name="Application">
+          <addData>
+            <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+              <globalVars name="GVL" retain="true">
+                <variable name="Speed"><type><REAL/></type></variable>
+              </globalVars>
+            </data>
+          </addData>
+        </resource>
+      </configuration>
+    </configurations>
+  </instances>
+</project>`
+    const [list] = parsePlcopenXml(xml).projectData.globalVariableLists
+    expect(list).toMatchObject({ name: 'GVL', qualifier: 'RETAIN', variables: [{ name: 'Speed', class: 'global' }] })
+  })
+})

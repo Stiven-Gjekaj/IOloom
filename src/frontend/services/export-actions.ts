@@ -76,10 +76,8 @@ function portToSchemaProjectData(input: PLCProjectData): SchemaPLCProjectData {
   return {
     pous,
     dataTypes: input.dataTypes,
-    // `globalVariableLists` is deliberately absent, not forgotten: PLCopen XML has
-    // no element for a GVL, and this projection feeds `PlcopenXmlGenerator` only. A list
-    // survives a project through `project.json`; it is the CODESYS converter, not
-    // this exporter, that writes one back out.
+    // `globalVariableLists` is absent here: PLCopen XML has no element for a list, so the
+    // generator takes the lists as an option and writes them in the form of CODESYS.
     configuration: {
       resource: {
         tasks: input.configurations.resource.tasks,
@@ -104,7 +102,10 @@ export async function executeExportPlcopen(
 
   try {
     const schemaData = portToSchemaProjectData(state.project.data)
-    const xmlResult = PlcopenXmlGenerator(schemaData, { projectName: state.project.meta.name })
+    const xmlResult = PlcopenXmlGenerator(schemaData, {
+      projectName: state.project.meta.name,
+      globalVariableLists: state.project.data.globalVariableLists ?? [],
+    })
 
     if (!xmlResult.ok || !xmlResult.data) {
       toast({

@@ -1,8 +1,10 @@
 import type { PLCProjectData } from '@root/middleware/shared/ports/open-plc-types'
+import type { PLCGlobalVariableList } from '@root/middleware/shared/ports/types'
 import { create } from 'xmlbuilder2'
 
 import {
   getBaseOldEditorXmlStructure,
+  globalVariableToXml,
   oldEditorInstanceToXml,
   oldEditorParseDataTypesToXML,
   oldEditorParsePousToXML,
@@ -13,7 +15,38 @@ import { collectLibraryBlocks } from './collect-library-blocks'
 export interface PlcopenXmlOptions {
   /** The name of the project. A tool that imports the file, for example CODESYS, shows it. */
   projectName?: string
+  /**
+   * The global variable lists. PLCopen XML has no element for them, so they go in the form that
+   * CODESYS writes and reads: `globalVars` elements in an `addData` entry.
+   */
+  globalVariableLists?: PLCGlobalVariableList[]
 }
+
+/** The name of the `addData` entry in which CODESYS keeps its global variable lists. */
+export const GLOBAL_VARS_DATA_NAME = 'http://www.3s-software.com/plcopenxml/globalvars'
+
+const QUALIFIER_ATTRIBUTES: Record<string, string> = {
+  CONSTANT: '@constant',
+  RETAIN: '@retain',
+  NON_RETAIN: '@nonretain',
+  PERSISTENT: '@persistent',
+}
+
+const globalVariableListsToXml = (lists: PLCGlobalVariableList[]) => ({
+  '@name': GLOBAL_VARS_DATA_NAME,
+  '@handleUnknown': 'implementation',
+  globalVars: lists.map((list) => ({
+    '@name': list.name,
+    ...Object.fromEntries(
+      (list.qualifier ?? '')
+        .split(/\s+/)
+        .filter((word) => QUALIFIER_ATTRIBUTES[word])
+        .map((word) => [QUALIFIER_ATTRIBUTES[word], 'true']),
+    ),
+    variable: list.variables.map(globalVariableToXml),
+    ...(list.documentation ? { documentation: { 'xhtml:p': { $: list.documentation } } } : {}),
+  })),
+})
 
 const PlcopenXmlGenerator = (projectToGenerateXML: PLCProjectData, options: PlcopenXmlOptions = {}) => {
   let xmlResult = getBaseOldEditorXmlStructure()
@@ -53,8 +86,13 @@ const PlcopenXmlGenerator = (projectToGenerateXML: PLCProjectData, options: Plco
    * <instances>, as the PLCopen schema requires for <addData>.
    */
   const libraryBlocks = collectLibraryBlocks(projectToGenerateXML)
-  if (libraryBlocks) {
-    ;(xmlResult as unknown as { project: Record<string, unknown> }).project.addData = libraryBlocks
+  const lists = options.globalVariableLists ?? []
+  const addData = [
+    ...(libraryBlocks ? [libraryBlocks.data] : []),
+    ...(lists.length > 0 ? [globalVariableListsToXml(lists)] : []),
+  ]
+  if (addData.length > 0) {
+    ;(xmlResult as unknown as { project: Record<string, unknown> }).project.addData = { data: addData }
   }
 
   const doc = create(xmlResult)
