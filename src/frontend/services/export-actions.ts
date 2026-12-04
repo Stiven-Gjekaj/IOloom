@@ -17,9 +17,15 @@
 import { PlcopenXmlGenerator } from '../../backend/shared/utils/PLC/plcopen-xml-generator'
 import { listsWithSignalComments, withSignalComments } from '../../ioloom/seams/signal-export'
 import type { ProjectPort } from '../../middleware/shared/ports/project-port'
+import type { PLCProjectData } from '../../middleware/shared/ports/types'
 import type { OpenPLCStore } from '../store'
+import { elementsProject } from '../utils/PLC/element-exchange'
 import { portToSchemaProjectData } from '../utils/PLC/port-to-schema-project'
 import { toast } from '../utils/toast'
+
+/** The elements with these names, with the POUs and data types that they use, as a PLCopen XML file. */
+export const elementsToPlcopenXml = (project: PLCProjectData, names: string[], projectName: string): string =>
+  PlcopenXmlGenerator(portToSchemaProjectData(elementsProject(project, names)), { projectName }).data
 
 /**
  * Export the currently open project as a PLCopen XML file.

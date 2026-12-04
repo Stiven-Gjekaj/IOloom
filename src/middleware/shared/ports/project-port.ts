@@ -366,7 +366,13 @@ export interface ProjectPort {
 
   pickPlcopenImportFile(): Promise<{ success: boolean; content?: string; error?: string }>
 
-  /** `canceled` distinguishes a dismissed save dialog from a write failure. */
+  /** A PLCopen XML file or a Structured Text file with POUs and data types to add to the project. */
+  pickElementImportFile(): Promise<{ success: boolean; content?: string; fileName?: string; error?: string }>
+
+  /**
+   * `canceled` distinguishes a dismissed save dialog from a write failure. The extension of the
+   * default file name selects the file type of the dialog: `.xml` or `.st`.
+   */
   exportPlcopenFile(
     defaultFileName: string,
     xml: string,

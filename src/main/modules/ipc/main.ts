@@ -162,6 +162,7 @@ import { BootloaderApiClient } from '../../../backend/editor/runtime/bootloader-
 import { RuntimeApiClient } from '../../../backend/editor/runtime/runtime-api-client'
 import { logger } from '../../../backend/editor/services'
 import {
+  getElementImportFile,
   getOpenProjectPath,
   getPdfExportSavePath,
   getPlcopenExportSavePath,
@@ -946,6 +947,7 @@ class MainProcessBridge implements MainIpcModule {
     this.registerHandle('project:open-by-path', this.handleProjectOpenByPath)
     this.registerHandle('project:read-files', this.handleReadProjectFiles)
     this.registerHandle('project:pick-plcopen-import-file', this.handlePickPlcopenImportFile)
+    this.registerHandle('project:pick-element-import-file', this.handlePickElementImportFile)
     this.registerHandle('project:export-plcopen-file', this.handleExportPlcopenFile)
     this.registerHandle('project:export-pdf-file', this.handleExportPdfFile)
 
@@ -1265,6 +1267,18 @@ class MainProcessBridge implements MainIpcModule {
       return { success: false, error: { title: 'Internal error', description: 'Window object not defined' } }
     } catch (error) {
       logger.error('Error picking PLCopen import file: ' + getErrorMessage(error))
+      return { success: false, error: { title: 'Internal error', description: getErrorMessage(error) } }
+    }
+  }
+
+  handlePickElementImportFile = async (_event: IpcMainInvokeEvent) => {
+    if (!this.mainWindow) {
+      return { success: false, error: { title: 'Internal error', description: 'Window object not defined' } }
+    }
+    try {
+      return await getElementImportFile(this.mainWindow)
+    } catch (error) {
+      logger.error('Error picking an element file: ' + getErrorMessage(error))
       return { success: false, error: { title: 'Internal error', description: getErrorMessage(error) } }
     }
   }

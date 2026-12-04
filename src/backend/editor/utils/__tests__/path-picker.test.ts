@@ -22,6 +22,7 @@ jest.mock('electron', () => ({
 }))
 
 import {
+  getElementImportFile,
   getOpenProjectPath,
   getPdfExportSavePath,
   getPlcopenExportSavePath,
@@ -211,5 +212,40 @@ describe('getOpenProjectPath', () => {
   it('refuses a folder with neither file', async () => {
     const result = await getOpenProjectPath({} as never)
     expect(result.success).toBe(false)
+  })
+})
+
+describe('getElementImportFile', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'element-import-'))
+    jest.clearAllMocks()
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('returns the content and the file name, which tells the format', async () => {
+    const filePath = join(dir, 'Pump.st')
+    writeFileSync(filePath, 'FUNCTION_BLOCK Pump END_FUNCTION_BLOCK')
+    showOpenDialogMock.mockResolvedValue({ canceled: false, filePaths: [filePath] })
+
+    await expect(getElementImportFile({} as never)).resolves.toEqual({
+      success: true,
+      content: 'FUNCTION_BLOCK Pump END_FUNCTION_BLOCK',
+      fileName: 'Pump.st',
+    })
+  })
+})
+
+describe('getPlcopenExportSavePath with a Structured Text file', () => {
+  it('offers the Structured Text file type', async () => {
+    showSaveDialogMock.mockResolvedValue({ canceled: true })
+    await getPlcopenExportSavePath({} as never, 'Pump.st', '')
+    expect(showSaveDialogMock.mock.calls[0][1]).toMatchObject({
+      filters: [{ name: 'Structured Text', extensions: ['st'] }],
+    })
   })
 })

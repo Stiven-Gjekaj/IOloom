@@ -147,6 +147,12 @@ const rendererProcessBridge = {
     content?: string
     error?: { title: string; description: string }
   }> => ipcRenderer.invoke('project:pick-plcopen-import-file'),
+  pickElementImportFile: (): Promise<{
+    success: boolean
+    content?: string
+    fileName?: string
+    error?: { title: string; description: string }
+  }> => ipcRenderer.invoke('project:pick-element-import-file'),
   exportPlcopenFile: (
     defaultFileName: string,
     xml: string,

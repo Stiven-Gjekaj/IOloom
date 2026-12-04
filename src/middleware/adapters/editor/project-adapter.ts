@@ -628,6 +628,19 @@ export function createEditorProjectAdapter(
       return { success: true, content: response.content }
     },
 
+    async pickElementImportFile(): Promise<{
+      success: boolean
+      content?: string
+      fileName?: string
+      error?: string
+    }> {
+      const response = await window.bridge.pickElementImportFile()
+      if (!response.success) {
+        return { success: false, error: response.error?.description }
+      }
+      return { success: true, content: response.content, fileName: response.fileName }
+    },
+
     async exportPlcopenFile(
       defaultFileName: string,
       xml: string,

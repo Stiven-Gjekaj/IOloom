@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog } from 'electron'
 import { promises } from 'fs'
-import { join } from 'path'
+import { basename, join } from 'path'
 
 import { isEmptyDir } from './is-empty-dir'
 
@@ -115,11 +115,36 @@ const getPlcopenImportFilePath = async (serviceManager: GetProjectPathProps) => 
   }
 }
 
+/** A file with POUs and data types to import: PLCopen XML, or Structured Text. */
+const getElementImportFile = async (serviceManager: GetProjectPathProps) => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(serviceManager, {
+    title: 'Select a file with POUs and data types',
+    properties: ['openFile'],
+    filters: [
+      { name: 'PLCopen XML or Structured Text', extensions: ['xml', 'st'] },
+      { name: 'PLCopen XML', extensions: ['xml'] },
+      { name: 'Structured Text', extensions: ['st'] },
+    ],
+  })
+  if (canceled || filePaths.length === 0) {
+    return { success: false, error: { title: 'Operation canceled', description: 'Operation canceled by the user.' } }
+  }
+  const [filePath] = filePaths
+  try {
+    return { success: true, content: await promises.readFile(filePath, 'utf-8'), fileName: basename(filePath) }
+  } catch {
+    return { success: false, error: { title: 'Error reading file', description: 'Failed to read the selected file.' } }
+  }
+}
+
 const getPlcopenExportSavePath = async (serviceManager: GetProjectPathProps, defaultFileName: string, xml: string) => {
+  const structuredText = defaultFileName.toLowerCase().endsWith('.st')
   const { canceled, filePath } = await dialog.showSaveDialog(serviceManager, {
-    title: 'Export PLCopen XML',
+    title: structuredText ? 'Export Structured Text' : 'Export PLCopen XML',
     defaultPath: defaultFileName,
-    filters: [{ name: 'PLCopen XML', extensions: ['xml'] }],
+    filters: [
+      structuredText ? { name: 'Structured Text', extensions: ['st'] } : { name: 'PLCopen XML', extensions: ['xml'] },
+    ],
   })
   if (canceled || !filePath) {
     return { success: false, canceled: true }
@@ -167,4 +192,11 @@ const getPdfExportSavePath = async (
   }
 }
 
-export { getOpenProjectPath, getPdfExportSavePath, getPlcopenExportSavePath, getPlcopenImportFilePath, getProjectPath }
+export {
+  getElementImportFile,
+  getOpenProjectPath,
+  getPdfExportSavePath,
+  getPlcopenExportSavePath,
+  getPlcopenImportFilePath,
+  getProjectPath,
+}
