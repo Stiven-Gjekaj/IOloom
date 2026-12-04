@@ -173,6 +173,8 @@ const rendererProcessBridge = {
   retrieveProjectAccelerator: (callback: IpcRendererCallbacks) => subscribe('project:retrieve-accelerator', callback),
   importPlcopenAccelerator: (callback: IpcRendererCallbacks) =>
     subscribe('project:import-plcopen-accelerator', callback),
+  importElementsAccelerator: (callback: IpcRendererCallbacks) =>
+    subscribe('project:import-elements-accelerator', callback),
   printAccelerator: (callback: IpcRendererCallbacks) => subscribe('project:print-accelerator', callback),
   pageSetupAccelerator: (callback: IpcRendererCallbacks) => subscribe('project:page-setup-accelerator', callback),
   switchPerspective: (callback: IpcRendererCallbacks) =>

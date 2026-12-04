@@ -51,6 +51,8 @@ export interface AcceleratorPort {
   onRetrieveProject(callback: () => void): Unsubscribe
   /** Import PLCopen XML from the native macOS/Linux File menu; web renders its own File menu. */
   onImportPlcopen(callback: () => void): Unsubscribe
+  /** Import POUs and Data Types from the native File menu: adds the elements of a file to the project. */
+  onImportElements(callback: () => void): Unsubscribe
   onCloseProject(callback: () => void): Unsubscribe
   onExportProject(callback: () => void): Unsubscribe
   /** File > Print / Ctrl+P (Cmd+P). Preview is an alias into the same

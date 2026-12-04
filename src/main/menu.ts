@@ -192,6 +192,11 @@ export default class MenuBuilder {
     this.mainWindow.webContents.send('project:import-plcopen-accelerator')
   }
 
+  // The renderer picks the file and adds its POUs and data types to the open project.
+  handleImportElementsRequest() {
+    this.mainWindow.webContents.send('project:import-elements-accelerator')
+  }
+
   async handleGetRecent() {
     const response = await this.projectService.readProjectHistory(this.projectService.getHistoryProjectsFilePath())
     return response
@@ -401,6 +406,11 @@ export default class MenuBuilder {
         {
           label: i18n.t('menu:file.submenu.importFromPLCOpenXml'),
           click: () => this.handleImportPlcopenRequest(),
+          enabled: this.editingAllowed,
+        },
+        {
+          label: i18n.t('menu:file.submenu.importElements'),
+          click: () => this.handleImportElementsRequest(),
           enabled: this.editingAllowed,
         },
         { type: 'separator' },
@@ -719,6 +729,11 @@ export default class MenuBuilder {
           {
             label: i18n.t('menu:file.submenu.importFromPLCOpenXml'),
             click: () => this.handleImportPlcopenRequest(),
+            enabled: this.editingAllowed,
+          },
+          {
+            label: i18n.t('menu:file.submenu.importElements'),
+            click: () => this.handleImportElementsRequest(),
             enabled: this.editingAllowed,
           },
           {

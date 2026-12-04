@@ -6,6 +6,7 @@ import { useAutosaveSetting } from '../../../../hooks/use-autosave'
 import { useIsEditingLocked } from '../../../../hooks/use-editing-lock'
 import { useHandleRemoveTab } from '../../../../hooks/use-remove-tab'
 import { i18n } from '../../../../locales/i18n'
+import { executeImportElements } from '../../../../services/element-exchange-actions'
 import { executeExportPlcopen } from '../../../../services/export-actions'
 import { executeSaveActiveFile, executeSaveProject } from '../../../../services/save-actions'
 import { executeSaveProjectAs } from '../../../../services/save-project-as'
@@ -153,6 +154,18 @@ export const FileMenu = () => {
                   }}
                 >
                   <span>{i18n.t('menu:file.submenu.importFromPLCOpenXml')}</span>
+                </MenuPrimitive.Item>
+              )}
+              {capabilities.hasProjectImport && (
+                <MenuPrimitive.Item
+                  className={ITEM}
+                  disabled={isEditingLocked}
+                  onClick={() => {
+                    if (isEditingLocked) return
+                    void executeImportElements(store, projectPort)
+                  }}
+                >
+                  <span>{i18n.t('menu:file.submenu.importElements')}</span>
                 </MenuPrimitive.Item>
               )}
             </>

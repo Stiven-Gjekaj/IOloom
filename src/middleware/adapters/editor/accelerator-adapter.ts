@@ -73,6 +73,10 @@ export function createEditorAcceleratorAdapter(): AcceleratorPort {
       return window.bridge.importPlcopenAccelerator(() => callback())
     },
 
+    onImportElements(callback: () => void): Unsubscribe {
+      return window.bridge.importElementsAccelerator(() => callback())
+    },
+
     onCloseProject(callback: () => void): Unsubscribe {
       return window.bridge.closeProjectAccelerator(() => callback())
     },

@@ -24,6 +24,7 @@
       "closeProject": "Close Project",
       "exportToPLCOpenXml": "Export to PLCOpen XML",
       "importFromPLCOpenXml": "Import PLCopen XML",
+      "importElements": "Import POUs and Data Types…",
       "pageSetup": "Page Setup",
       "preview": "Preview",
       "print": "Print",

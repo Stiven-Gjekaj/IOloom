@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react'
 
 import { isSchematicActive } from '../../../ioloom/seams/schematic-project'
 import { useAccelerator, useCapabilities, useProject, useTheme, useWindow } from '../../../middleware/shared/providers'
+import { executeImportElements } from '../../services/element-exchange-actions'
 import { executeExportPlcopen } from '../../services/export-actions'
 import { openDiagnosticsTab } from '../../services/io-diagnostics/open-tab'
 import { requestAppRefresh } from '../../services/refresh-app'
@@ -251,6 +252,14 @@ const AcceleratorHandler = () => {
     })
     return unsub
   }, [store, accelerator, openModal])
+
+  useEffect(() => {
+    const unsub = accelerator.onImportElements(() => {
+      if (isEditingLocked(store)) return
+      void executeImportElements(store, projectPort)
+    })
+    return unsub
+  }, [store, accelerator, projectPort])
 
   /**
    * Delete file
