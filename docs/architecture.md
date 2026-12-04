@@ -163,3 +163,43 @@ JSON with one file for each sheet gives small git diffs. Each file has a
 - Limits: the plant writes its values with the force of the debugger, so a
   forced input of the plant shows as forced. The plant has tanks only. A
   conveyor comes later.
+
+### 4.6 PLC exchange
+
+- A project goes out as PLCopen XML (TC6 2.01) and comes back in. The file
+  holds to the TC6 schema, which CODESYS, Machine Expert, TwinCAT, and
+  Beremiz read. The schematic e2e job of CI validates an export against the
+  schema from Beremiz at a fixed commit.
+- What goes out besides the POUs, the data types, and the configuration:
+  - The headers name the project and IOloom.
+  - The global variable lists go into an `addData` entry with the name
+    `http://www.3s-software.com/plcopenxml/globalvars`. CODESYS writes and
+    reads its lists in this form. PLCopen XML has no element for a list.
+  - A global variable of a signal has the comment of the signal and the
+    place of the signal in the schematic, for example
+    `Start push button (-S1 at -A1 DI3)` (work item I4,
+    `src/ioloom/seams/signal-export.ts`).
+- What the importer reads besides its own dialect:
+  - The dialect of CODESYS: TC6 2.00, text in an `<xhtml>` element, and the
+    global variable lists in `addData`, in the project or in the resource.
+  - The configuration of OpenPLC Editor v3 and Beremiz: more than one
+    resource, and global variables in the configuration and in each
+    resource. A block with a qualifier, for example `constant="true"`,
+    becomes a global variable list, because a plain global has none.
+  - An FBD in/out variable box.
+- An import loses no POU. A body that IOloom cannot edit, for example SFC,
+  comes in as an ST body that is a comment with the original XML, and a
+  warning names the POU.
+- A folder with a `plc.xml` and no `project.json` is an OpenPLC Editor v3
+  project. File, Open imports its `plc.xml`. The first save writes the
+  IOloom files next to it and does not change the v3 files.
+- Single elements (upstream issue 648): the project tree exports a POU or a
+  data type as PLCopen XML, with each user POU and data type that it uses,
+  or as Structured Text. File, Import POUs and Data Types adds the elements
+  of a PLCopen file or of an ST file to the open project. The import skips
+  an element with a name that the project has. The module is
+  `src/frontend/utils/PLC/element-exchange.ts`.
+- Limits: no test sends a file through a real CODESYS tool, because CODESYS
+  runs only on Windows with a licence. The importer does not read an LD
+  in/out variable, or the methods and actions of a CODESYS function block.
+  An SFC body does not come back as SFC.
