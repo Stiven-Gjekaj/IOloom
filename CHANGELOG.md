@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.7.0 "Galvanometer" (2026-12-04)
+
 ### New
 
 - PLC exchange with PLCopen XML. An export names the project, carries the
