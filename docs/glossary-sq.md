@@ -96,3 +96,34 @@ uses them as they are:
 | Delete | Fshi | |
 | Undo | Zhbëj | |
 | Redo | Ribëj | |
+
+## Where the text is
+
+- `src/frontend/locales/<language>/ui.json` holds the text of the upstream
+  screens that IOloom translates (start screen, new project, project tree,
+  variable table, ladder editor, activity bar, bottom panel).
+- `src/frontend/locales/<language>/ioloom.json` holds the text of the IOloom
+  parts (language menu, truth table, analog inputs, schematic tools).
+- The other files hold the text that upstream OpenPLC Editor had already
+  moved to i18n (menus, dialogs).
+
+A component reads its text with `useTranslation('ui')` or
+`useTranslation('ioloom')`, so it shows a new language at once. To add a
+text, add the key to the `en` file and to the `sq` file. The locale test
+fails when the two files do not have the same keys.
+
+## What is still in English
+
+The translation covers the screens that a student uses in seminars 5 to 8
+and the traffic light. These parts still show English text:
+
+- The properties panel, the exchange menu, the signal table, and the Plant
+  page of the schematic editor. Other sessions change these files in the same
+  phase. Translate them after their merge.
+- The device and board configuration, Modbus, EtherCAT, OPC UA, S7, and the
+  servers.
+- The HMI designer, the AI chat, the cloud account, and version control.
+- The messages of the compiler and the runtime in the console, and most
+  notifications (toasts).
+- The names of the blocks and their descriptions in the libraries.
+- The names of the course examples on the start screen.
