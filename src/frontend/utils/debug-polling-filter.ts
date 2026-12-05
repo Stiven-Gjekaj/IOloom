@@ -17,6 +17,7 @@
  * unless the user switches tabs or FB instance selection.
  */
 
+import { directAddresses } from '../../ioloom/program/st-lexer'
 import type { FbInstanceInfo, PLCGlobalVariableList, PLCPou } from '../../middleware/shared/ports/types'
 import { globalVariableListExternals } from './debug-global-variable-lists'
 import { buildGlobalCompositeKey, resolveDebugKey } from './debug-variable-finder'
@@ -505,5 +506,11 @@ function collectStIlVisibleKeys(
         }
       }
     }
+  }
+
+  // A direct address in the code (roadmap P12) has no declaration in the POU. The lexer finds it.
+  for (const { address } of directAddresses(sourceText)) {
+    const key = makeKey(address)
+    if (key) keys.add(key)
   }
 }
