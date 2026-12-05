@@ -8,28 +8,14 @@ import { dirname, join, normalize, sep } from 'node:path'
 
 import JSZip from 'jszip'
 
+import type { FmuGet, FmuSet, FmuTickResult } from '../schematic/host'
+
 /** The time that the helper has to load and initialize the FMU, in milliseconds. */
 export const START_TIMEOUT_MS = 10_000
 /** The time that the helper has for the commands of one tick, in milliseconds. */
 export const TICK_TIMEOUT_MS = 2_000
 
-/** A value to set: the FMI type, the value reference, and the value as text. */
-export interface FmuSet {
-  type: string
-  vr: number
-  value: string
-}
-/** A value to get. */
-export interface FmuGet {
-  type: string
-  vr: number
-}
-/** The result of a tick: the time after the step, true at the end of the model, and the values. */
-export interface FmuTickResult {
-  time: number
-  end: boolean
-  values: string[]
-}
+export type { FmuGet, FmuSet, FmuTickResult }
 
 /**
  * The folders of the binaries of the FMU that this computer can load, in the order of preference.
