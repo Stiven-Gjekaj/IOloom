@@ -71,9 +71,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/reference-fmus"
           curl -sSfL -o "$RUNNER_TEMP/Reference-FMUs.zip" \
             https://github.com/modelica/Reference-FMUs/releases/download/v0.0.42/Reference-FMUs.zip
-          # Git Bash on Windows has sha256sum but not shasum. macOS has shasum.
-          if command -v sha256sum >/dev/null; then SUM=sha256sum; else SUM="shasum -a 256"; fi
-          echo "b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97  $RUNNER_TEMP/Reference-FMUs.zip" | $SUM --check
+          # Node checks the hash: the sha256sum of Git Bash, of macOS, and of Linux take other options.
+          node -e "const h=require('crypto').createHash('sha256').update(require('fs').readFileSync(process.argv[1])).digest('hex');if(h!==process.argv[2]){console.error('The sha256 is '+h);process.exit(1)}" \
+            "$RUNNER_TEMP/Reference-FMUs.zip" b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97
           unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
 
       - name: Test the helper
