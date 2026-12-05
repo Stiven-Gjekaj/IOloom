@@ -2,6 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { promises } from 'fs'
 import { basename, join } from 'path'
 
+import { PLCProjectMetaSchema } from '../../shared/types/PLC/open-plc'
 import { isEmptyDir } from './is-empty-dir'
 
 type GetProjectPathProps = InstanceType<typeof BrowserWindow>
@@ -37,6 +38,105 @@ const getProjectPath = async (serviceManager: GetProjectPathProps) => {
     success: true,
     path: filePath,
   }
+}
+
+/**
+ * The folders whose files the project loader reads into the project.
+ * A replaced project keeps no file here that the new project does not write,
+ * because the loader merges each one into the new project on the next open.
+ */
+const LOADED_PROJECT_FOLDERS = ['pous', 'datatypes', 'devices/servers', 'devices/remote']
+
+/** The extensions of the files that the loader reads in those folders. */
+const LOADED_PROJECT_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.py', '.cpp', '.json', '.dt']
+
+/**
+ * What a Save As destination holds.
+ * - `empty`: no entry.
+ * - `project`: a `project.json` with a valid `meta.type`, from IOloom or OpenPLC.
+ * - `other`: any other content. Save As refuses it, so no user file is lost.
+ */
+export type SaveAsTarget = 'empty' | 'project' | 'other'
+
+export const classifySaveAsTarget = async (directory: string): Promise<SaveAsTarget> => {
+  if (await isEmptyDir(directory)) return 'empty'
+  try {
+    const projectJson: unknown = JSON.parse(await promises.readFile(join(directory, 'project.json'), 'utf-8'))
+    const meta = (projectJson as { meta?: unknown } | null)?.meta
+    return PLCProjectMetaSchema.pick({ type: true }).safeParse(meta).success ? 'project' : 'other'
+  } catch {
+    return 'other'
+  }
+}
+
+/** The files in a project directory that the loader reads, as relative paths with `/` separators. */
+export const listLoadedProjectFiles = async (directory: string): Promise<string[]> => {
+  const found: string[] = []
+  const walk = async (relative: string) => {
+    let entries
+    try {
+      entries = await promises.readdir(join(directory, ...relative.split('/')), { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const child = `${relative}/${entry.name}`
+      if (entry.isDirectory()) await walk(child)
+      else if (entry.isFile() && LOADED_PROJECT_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) found.push(child)
+    }
+  }
+  for (const folder of LOADED_PROJECT_FOLDERS) await walk(folder)
+  return found
+}
+
+/**
+ * The folder picker of Save As.
+ * An empty folder is accepted as is.
+ * A folder with a project is accepted after the user confirms the replacement.
+ * The result then lists the loaded files of the old project in `replacedFiles`.
+ * Any other folder is refused.
+ * New Project uses `getProjectPath`, which accepts an empty folder only.
+ */
+const getSaveAsProjectPath = async (serviceManager: GetProjectPathProps) => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(serviceManager, {
+    title: 'Choose a folder to save the project in',
+    properties: ['openDirectory', 'createDirectory'],
+  })
+  if (canceled || filePaths.length === 0) {
+    return { success: false }
+  }
+
+  const [filePath] = filePaths
+  const target = await classifySaveAsTarget(filePath)
+
+  if (target === 'other') {
+    return {
+      success: false,
+      error: {
+        title: 'Folder is not empty',
+        description:
+          'The selected folder holds files that are not a project. Choose an empty folder, or the folder of a project to replace.',
+      },
+    }
+  }
+
+  if (target === 'project') {
+    const { response } = await dialog.showMessageBox(serviceManager, {
+      type: 'warning',
+      buttons: ['Replace', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Replace the project?',
+      message: 'The selected folder already holds a project.',
+      detail: `Save As replaces the project in ${filePath}. Files that are not part of the project stay.`,
+    })
+    if (response !== 0) {
+      return { success: false }
+    }
+    return { success: true, path: filePath, replacedFiles: await listLoadedProjectFiles(filePath) }
+  }
+
+  return { success: true, path: filePath, replacedFiles: [] }
 }
 
 /** The file of an OpenPLC Editor v3 project: the whole program as PLCopen XML. */
@@ -199,4 +299,5 @@ export {
   getPlcopenExportSavePath,
   getPlcopenImportFilePath,
   getProjectPath,
+  getSaveAsProjectPath,
 }

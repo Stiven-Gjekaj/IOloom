@@ -6,18 +6,20 @@
  * are exercised against actual I/O rather than stubbed error shapes.
  */
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
 const showOpenDialogMock = jest.fn()
 const showSaveDialogMock = jest.fn()
+const showMessageBoxMock = jest.fn()
 
 jest.mock('electron', () => ({
   BrowserWindow: class {},
   dialog: {
     showOpenDialog: (...args: unknown[]) => showOpenDialogMock(...args),
     showSaveDialog: (...args: unknown[]) => showSaveDialogMock(...args),
+    showMessageBox: (...args: unknown[]) => showMessageBoxMock(...args),
   },
 }))
 
@@ -27,6 +29,8 @@ import {
   getPdfExportSavePath,
   getPlcopenExportSavePath,
   getPlcopenImportFilePath,
+  getProjectPath,
+  getSaveAsProjectPath,
 } from '../path-picker'
 
 describe('getPlcopenImportFilePath', () => {
@@ -247,5 +251,138 @@ describe('getPlcopenExportSavePath with a Structured Text file', () => {
     expect(showSaveDialogMock.mock.calls[0][1]).toMatchObject({
       filters: [{ name: 'Structured Text', extensions: ['st'] }],
     })
+  })
+})
+
+describe('getSaveAsProjectPath (upstream issue 1342)', () => {
+  let dir: string
+
+  const writeProject = (type: string) => {
+    writeFileSync(join(dir, 'project.json'), JSON.stringify({ meta: { name: 'old', type }, data: {} }))
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'save-as-'))
+    jest.clearAllMocks()
+    showOpenDialogMock.mockResolvedValue({ canceled: false, filePaths: [dir] })
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('accepts an empty folder without a question', async () => {
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result).toEqual({ success: true, path: dir, replacedFiles: [] })
+    expect(showMessageBoxMock).not.toHaveBeenCalled()
+  })
+
+  it('accepts the folder of a project after the user confirms the replacement', async () => {
+    writeProject('plc-project')
+    showMessageBoxMock.mockResolvedValue({ response: 0 })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(showMessageBoxMock).toHaveBeenCalledTimes(1)
+    expect(result).toEqual({ success: true, path: dir, replacedFiles: [] })
+  })
+
+  it('accepts the folder of an OpenPLC project with the old meta type', async () => {
+    writeProject('PLC')
+    showMessageBoxMock.mockResolvedValue({ response: 0 })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result.success).toBe(true)
+  })
+
+  it('lists the loaded files of the replaced project, and not the other files', async () => {
+    writeProject('plc-project')
+    mkdirSync(join(dir, 'pous', 'programs'), { recursive: true })
+    mkdirSync(join(dir, 'datatypes'), { recursive: true })
+    mkdirSync(join(dir, 'devices', 'servers'), { recursive: true })
+    writeFileSync(join(dir, 'pous', 'programs', 'main.st'), '')
+    writeFileSync(join(dir, 'pous', 'programs', 'notes.txt'), '')
+    writeFileSync(join(dir, 'datatypes', 'Point.dt'), '')
+    writeFileSync(join(dir, 'devices', 'servers', 'modbus.json'), '{}')
+    writeFileSync(join(dir, 'README.md'), '')
+    showMessageBoxMock.mockResolvedValue({ response: 0 })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result.success).toBe(true)
+    expect([...(result.replacedFiles ?? [])].sort()).toEqual([
+      'datatypes/Point.dt',
+      'devices/servers/modbus.json',
+      'pous/programs/main.st',
+    ])
+  })
+
+  it('reports a cancel and keeps the project when the user does not confirm', async () => {
+    writeProject('plc-project')
+    showMessageBoxMock.mockResolvedValue({ response: 1 })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result).toEqual({ success: false })
+  })
+
+  it('refuses a folder with unrelated files, so no user file is lost', async () => {
+    writeFileSync(join(dir, 'thesis.docx'), 'mine')
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result.success).toBe(false)
+    expect(result.error?.title).toBe('Folder is not empty')
+    expect(showMessageBoxMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a folder whose project.json has no valid meta type', async () => {
+    writeFileSync(join(dir, 'project.json'), JSON.stringify({ meta: { name: 'x', type: 'something-else' } }))
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result.success).toBe(false)
+    expect(result.error?.title).toBe('Folder is not empty')
+  })
+
+  it('refuses a folder whose project.json is not JSON', async () => {
+    writeFileSync(join(dir, 'project.json'), 'not json')
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result.success).toBe(false)
+  })
+
+  it('reports a cancel when the user closes the folder dialog', async () => {
+    showOpenDialogMock.mockResolvedValue({ canceled: true, filePaths: [] })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect(result).toEqual({ success: false })
+  })
+})
+
+describe('getProjectPath (New Project)', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'new-project-'))
+    jest.clearAllMocks()
+    showOpenDialogMock.mockResolvedValue({ canceled: false, filePaths: [dir] })
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('still refuses the folder of a project', async () => {
+    writeFileSync(join(dir, 'project.json'), JSON.stringify({ meta: { name: 'old', type: 'plc-project' } }))
+
+    const result = await getProjectPath({} as never)
+
+    expect(result.success).toBe(false)
+    expect(result.error?.title).toBe('Directory is not empty')
   })
 })
