@@ -5,6 +5,28 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.0.0-rc.1 "Jumper" (2026-12-05)
+
+The first release candidate of IOloom 1.0.0. It holds for two weeks of real
+course work before 1.0.0. Report each fault as an issue.
+
+### New
+
+- Install IOloom with Homebrew on macOS (`brew install --cask
+  stiven-gjekaj/tap/ioloom`) or with Scoop on Windows (`scoop install
+  stiven-gjekaj/ioloom`). The packages follow the stable releases.
+- Tests for the stability of 1.0.0: the files of a real project load and save
+  byte for byte, and a schematic of 50 sheets saves, draws, exports, and
+  builds its reports in a short time.
+
+### Fixed
+
+- The packaged app had `ws` and `socket.io-parser` versions with open
+  advisories of high severity. CI now audits the packages of the installers
+  too.
+- The build tools had `cross-spawn` and `tar` versions with open advisories of
+  critical and high severity.
+
 ## 0.9.0 "Interlock" (2026-12-05)
 
 ### New
