@@ -175,14 +175,39 @@ export const isFunctionBlockType = (
 }
 
 /**
- * Find a structure definition by name in the project's data types.
+ * Find a structure definition by name.
+ * Searches the project's data types first, then the STRUCT types of the
+ * loaded libraries. A project type with the same name wins.
  * Returns the variables array from the structure, or null if not found.
+ *
+ * A library field that is not a base type becomes a `user-data-type`
+ * field. The debug traversal then resolves it as a nested FB or struct,
+ * as it does for a field of a project struct.
  */
-export const findStructureVariables = (typeName: string, dataTypes: PLCDataType[]): PouVariable[] | null => {
-  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeName.toLowerCase())
-  if (dataType?.derivation === 'structure') {
-    return dataType.variable
+export const findStructureVariables = (
+  typeName: string,
+  dataTypes: PLCDataType[],
+  systemLibraries: SystemLibrary[] = [],
+): PouVariable[] | null => {
+  const typeNameLower = typeName.toLowerCase()
+  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeNameLower)
+  if (dataType) {
+    return dataType.derivation === 'structure' ? dataType.variable : null
   }
+
+  for (const lib of systemLibraries) {
+    const libStruct = lib.structs?.find((st) => st.name.toLowerCase() === typeNameLower)
+    if (libStruct) {
+      return libStruct.fields.map((field) => ({
+        name: field.name,
+        type:
+          field.type.definition === 'base-type'
+            ? { definition: 'base-type', value: field.type.value }
+            : { definition: 'user-data-type', value: field.type.value },
+      }))
+    }
+  }
+
   return null
 }
 
