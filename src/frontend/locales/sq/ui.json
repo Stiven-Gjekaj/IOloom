@@ -40,5 +40,37 @@
     "cancel": "Anulo",
     "next": "Tjetër",
     "previous": "Prapa"
+  },
+  "build": {
+    "options": "Mundësitë e ndërtimit",
+    "only": "Vetëm ndërto",
+    "onlyHelp": "Kompilo programin pa e ngarkuar.",
+    "upload": "Ndërto dhe ngarko",
+    "uploadHelp": "Kompilo dhe ngarko në pajisjen e synuar.",
+    "clean": "Ndërtim i pastër dhe ngarkim",
+    "cleanHelp": "Fshi kujtesën e përkohshme, kompilo gjithçka nga e para, pastaj ngarko."
+  },
+  "activity": {
+    "search": "Kërko",
+    "toolbox": "Hap ose mbyll kutinë e mjeteve",
+    "startSimulator": "Nis simulatorin",
+    "startPlc": "Nis PLC-në",
+    "debugger": "Korrigjuesi",
+    "aiChat": "Biseda me AI",
+    "explorer": "Eksploruesi",
+    "sourceControl": "Kontrolli i versioneve",
+    "stopSimulator": "Ndalo simulatorin",
+    "stopPlc": "Ndalo PLC-në"
+  },
+  "toolbox": {
+    "block": "Bllok",
+    "inputVariable": "Variabël hyrjeje",
+    "outputVariable": "Variabël daljeje",
+    "connector": "Lidhës",
+    "continuation": "Vazhdim",
+    "comment": "Koment",
+    "coil": "Bobinë",
+    "contact": "Kontakt",
+    "deleteSelected": "Fshi elementet e zgjedhura"
   }
 }

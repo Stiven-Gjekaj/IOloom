@@ -1,5 +1,6 @@
 import * as Popover from '@radix-ui/react-popover'
 import { ReactNode, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { DownloadIcon } from '../../../../assets/icons/interface/Download'
 import { useIsNinetiesTheme } from '../../../../hooks/use-nineties-theme'
@@ -79,6 +80,7 @@ export const BuildOptionsPopover = ({
   uploadDisabledReason,
   onSelect,
 }: BuildOptionsPopoverProps): ReactNode => {
+  const { t } = useTranslation('ui')
   const [open, setOpen] = useState(false)
 
   const choose = (option: BuildOption) => {
@@ -96,7 +98,7 @@ export const BuildOptionsPopover = ({
             <div className='flex w-full justify-center'>
               <Popover.Trigger asChild>
                 <ActivityBarButton
-                  aria-label='Build options'
+                  aria-label={t('build.options')}
                   disabled={disabled}
                   className={cn(disabled && 'cursor-not-allowed opacity-50 [&>*:first-child]:hover:bg-transparent')}
                 >
@@ -119,22 +121,22 @@ export const BuildOptionsPopover = ({
           className='box z-50 flex h-fit w-[230px] flex-col gap-1 rounded-lg bg-white p-2 dark:bg-neutral-950'
         >
           <OptionRow
-            label='Build only'
-            description='Compile the program without uploading.'
+            label={t('build.only')}
+            description={t('build.onlyHelp')}
             disabled={false}
             disabledReason=''
             onClick={() => choose('build-only')}
           />
           <OptionRow
-            label='Build and upload'
-            description='Compile and upload to the target device.'
+            label={t('build.upload')}
+            description={t('build.uploadHelp')}
             disabled={!uploadAvailable}
             disabledReason={uploadDisabledReason}
             onClick={() => choose('build-upload')}
           />
           <OptionRow
-            label='Clean build and upload'
-            description='Invalidate the cache, fully recompile, then upload.'
+            label={t('build.clean')}
+            description={t('build.cleanHelp')}
             disabled={!uploadAvailable}
             disabledReason={uploadDisabledReason}
             onClick={() => choose('clean-upload')}

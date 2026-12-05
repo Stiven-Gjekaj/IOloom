@@ -40,5 +40,37 @@
     "cancel": "Cancel",
     "next": "Next",
     "previous": "Prev"
+  },
+  "build": {
+    "options": "Build options",
+    "only": "Build only",
+    "onlyHelp": "Compile the program without uploading.",
+    "upload": "Build and upload",
+    "uploadHelp": "Compile and upload to the target device.",
+    "clean": "Clean build and upload",
+    "cleanHelp": "Invalidate the cache, fully recompile, then upload."
+  },
+  "activity": {
+    "search": "Search",
+    "toolbox": "Open/Close Toolbox",
+    "startSimulator": "Start Simulator",
+    "startPlc": "Start PLC",
+    "debugger": "Debugger",
+    "aiChat": "AI Chat",
+    "explorer": "Explorer",
+    "sourceControl": "Source Control",
+    "stopSimulator": "Stop Simulator",
+    "stopPlc": "Stop PLC"
+  },
+  "toolbox": {
+    "block": "Block",
+    "inputVariable": "Input Variable",
+    "outputVariable": "Output Variable",
+    "connector": "Connector",
+    "continuation": "Continuation",
+    "comment": "Comment",
+    "coil": "Coil",
+    "contact": "Contact",
+    "deleteSelected": "Delete selected elements"
   }
 }

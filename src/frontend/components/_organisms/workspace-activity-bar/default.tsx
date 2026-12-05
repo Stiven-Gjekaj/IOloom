@@ -15,6 +15,7 @@ import { commercialLicenseConsoleLines, demoModeConsoleLines } from '@root/middl
 import { engineeringActionRefusal } from '@root/middleware/shared/utils/runtime-users/roles'
 import { resolveTargetCapabilities } from '@root/middleware/shared/utils/target-capabilities'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { resolveDeviceLinkCandidates } from '../../../../backend/shared/hardware/debug-spec'
 import { projectCapabilities } from '../../../../middleware/shared/ports/types'
@@ -84,6 +85,7 @@ type DefaultWorkspaceActivityBarProps = {
 }
 
 export const DefaultWorkspaceActivityBar = ({ zoom }: DefaultWorkspaceActivityBarProps) => {
+  const { t } = useTranslation('ui')
   const store = useOpenPLCStoreApi()
   const {
     project: { data: projectData, meta: projectMeta },
@@ -1090,10 +1092,10 @@ export const DefaultWorkspaceActivityBar = ({ zoom }: DefaultWorkspaceActivityBa
 
   return (
     <>
-      <TooltipSidebarWrapperButton tooltipContent='Search'>
+      <TooltipSidebarWrapperButton tooltipContent={t('activity.search')}>
         <SearchButton />
       </TooltipSidebarWrapperButton>
-      <TooltipSidebarWrapperButton tooltipContent='Open/Close Toolbox'>
+      <TooltipSidebarWrapperButton tooltipContent={t('activity.toolbox')}>
         <ZoomButton {...zoom} />
       </TooltipSidebarWrapperButton>
       {projectCaps.hasProgramBuild && (
@@ -1127,13 +1129,13 @@ export const DefaultWorkspaceActivityBar = ({ zoom }: DefaultWorkspaceActivityBa
             tooltipContent={
               isSimulatorBoard
                 ? simulatorRunning
-                  ? 'Stop Simulator'
-                  : 'Start Simulator'
+                  ? t('activity.stopSimulator')
+                  : t('activity.startSimulator')
                 : plcControlBlocked
                   ? plcControlBlockedReason
                   : plcStatus === 'RUNNING'
-                    ? 'Stop PLC'
-                    : 'Start PLC'
+                    ? t('activity.stopPlc')
+                    : t('activity.startPlc')
             }
           >
             <PlayButton
@@ -1152,7 +1154,7 @@ export const DefaultWorkspaceActivityBar = ({ zoom }: DefaultWorkspaceActivityBa
               {(isSimulatorBoard ? simulatorRunning : plcStatus === 'RUNNING') ? <StopIcon /> : null}
             </PlayButton>
           </TooltipSidebarWrapperButton>
-          <TooltipSidebarWrapperButton tooltipContent={debuggerRefusal ?? 'Debugger'}>
+          <TooltipSidebarWrapperButton tooltipContent={debuggerRefusal ?? t('activity.debugger')}>
             <DebuggerButton
               onClick={() => void handleDebuggerClick()}
               disabled={isDebuggerProcessing || simulatorBusy || debuggerRefusal !== null}
@@ -1185,7 +1187,7 @@ export const DefaultWorkspaceActivityBar = ({ zoom }: DefaultWorkspaceActivityBa
           />
         </TooltipSidebarWrapperButton>
       )}
-      <TooltipSidebarWrapperButton tooltipContent='AI Chat'>
+      <TooltipSidebarWrapperButton tooltipContent={t('activity.aiChat')}>
         <ChatButton />
       </TooltipSidebarWrapperButton>
     </>
