@@ -1,11 +1,11 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
-import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useIsEditingLocked } from '../../../../hooks/use-editing-lock'
 import { useHandleRemoveTab } from '../../../../hooks/use-remove-tab'
-import '../../../../locales/i18n'
-
 import { useOpenPLCStore } from '../../../../store'
 import { MenuClasses } from '../constants'
 

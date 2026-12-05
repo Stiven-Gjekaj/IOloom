@@ -1,13 +1,13 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
-import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useAppUpdate, useCapabilities, useProject } from '../../../../../middleware/shared/providers'
 import { useAutosaveSetting } from '../../../../hooks/use-autosave'
 import { useIsEditingLocked } from '../../../../hooks/use-editing-lock'
 import { useHandleRemoveTab } from '../../../../hooks/use-remove-tab'
-import '../../../../locales/i18n'
-
 import { executeImportElements } from '../../../../services/element-exchange-actions'
 import { executeExportPlcopen } from '../../../../services/export-actions'
 import { executeSaveActiveFile, executeSaveProject } from '../../../../services/save-actions'

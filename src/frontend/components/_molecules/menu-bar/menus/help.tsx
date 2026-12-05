@@ -1,9 +1,9 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
 import { useTranslation } from 'react-i18next'
 
 import { useCapabilities } from '../../../../../middleware/shared/providers'
-import '../../../../locales/i18n'
-
 import { useOpenPLCStore } from '../../../../store'
 import { MenuClasses } from '../constants'
 

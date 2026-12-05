@@ -68,7 +68,6 @@ const openMenu = (language: LanguagePort | undefined) => {
   fireEvent.keyDown(screen.getByRole('menuitem', { name: /^(display|pamja)$/i }), { key: 'Enter' })
 }
 
-
 const radio = (name: string) => screen.getByRole('menuitemradio', { name: new RegExp(`^${name}`) })
 
 afterEach(async () => {

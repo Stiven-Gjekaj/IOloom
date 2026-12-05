@@ -1,6 +1,8 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
-import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   useCapabilities,
@@ -10,8 +12,6 @@ import {
   useUiZoom,
   useWindow,
 } from '../../../../../middleware/shared/providers'
-import '../../../../locales/i18n'
-
 import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from '../../../../locales/languages'
 import { DIAGNOSTICS_TAB_NAME, openDiagnosticsTab } from '../../../../services/io-diagnostics/open-tab'
 import { requestAppRefresh } from '../../../../services/refresh-app'

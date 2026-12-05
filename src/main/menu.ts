@@ -1,9 +1,8 @@
 import { i18n } from '@root/frontend/locales/i18n'
 import { BrowserWindow, Menu, MenuItemConstructorOptions, nativeTheme, shell } from 'electron'
 
-import { LANGUAGE_NAMES, LANGUAGES } from '../frontend/locales/languages'
-
 import { ProjectService } from '../backend/editor/services'
+import { LANGUAGE_NAMES, LANGUAGES } from '../frontend/locales/languages'
 import type { AutosaveSetting } from './modules/autosave'
 import type { CourseModeSetting } from './modules/course-mode'
 import type { LanguageSetting } from './modules/language'
