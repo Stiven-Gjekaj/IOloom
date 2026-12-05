@@ -7,8 +7,12 @@
     "initial": 100,
     "fillRate": 100,
     "drainRate": 60,
-    "fillDeviceId": "tank-fill-021",
-    "drainDeviceId": "tank-fill-024",
+    "fillDeviceIds": [
+      "tank-fill-021"
+    ],
+    "drainDeviceIds": [
+      "tank-fill-024"
+    ],
     "switches": [
       {
         "deviceId": "tank-fill-015",
