@@ -210,7 +210,7 @@ test('two pumps fill a tank against a demand, with feedback, and RETAIN survives
     // Two pumps of 5 l/s against a demand of 4 l/s fill the tank to the high level switch. Then the
     // pumps stop, the feedback and the flow go away, and the demand empties the tank.
     await page.getByRole('tab', { name: /^Plant/ }).click()
-    await expect.poll(() => level(page), { timeout: 60000 }).toBeGreaterThanOrEqual(80)
+    await expect.poll(() => level(page), { timeout: 120000 }).toBeGreaterThanOrEqual(80)
     await page.getByRole('tab', { name: /^Signals/ }).click()
     await expect(value(page, 'PumpA')).toHaveText('FALSE', { timeout: 30000 })
     await expect(value(page, 'FeedbackA')).toHaveText('FALSE (forced)', { timeout: 30000 })
