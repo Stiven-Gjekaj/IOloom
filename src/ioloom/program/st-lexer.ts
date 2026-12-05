@@ -16,9 +16,35 @@ export interface IdentifierAt {
 const isStart = (c: string): boolean => /[A-Za-z_]/.test(c)
 const isPart = (c: string): boolean => /[A-Za-z0-9_]/.test(c)
 
+/** One direct address in a text, for example %IX0.0. The line and the column start at 1. */
+export interface AddressAt {
+  /** The address as the text writes it. */
+  address: string
+  /** The offset of the "%" in the text. */
+  offset: number
+  line: number
+  column: number
+}
+
+/**
+ * A complete direct address of IEC 61131-3: the area I, Q or M, an optional size X, B, W, D or L, and the numbers.
+ * This is the token that the compiler STruC++ reads. "%IX*" (an address that is not complete) does not agree.
+ */
+const DIRECT_ADDRESS = /^%[IQM][XBWDL]?[0-9]+(?:\.[0-9]+)*/i
+
 /** Gives each identifier of an ST or IL text, in order. */
 export function identifiers(text: string): IdentifierAt[] {
+  return scan(text).identifiers
+}
+
+/** Gives each complete direct address of an ST or IL text, in order. An address in a comment or a string is not one. */
+export function directAddresses(text: string): AddressAt[] {
+  return scan(text).addresses
+}
+
+function scan(text: string): { identifiers: IdentifierAt[]; addresses: AddressAt[] } {
   const out: IdentifierAt[] = []
+  const addresses: AddressAt[] = []
   let i = 0
   let line = 1
   let lineStart = 0
@@ -76,8 +102,14 @@ export function identifiers(text: string): IdentifierAt[] {
       last = c
     } else if (c === '%') {
       // A direct address, for example %IX0.0.
+      const complete = DIRECT_ADDRESS.exec(text.slice(i, i + 64))
       let k = i + 1
-      while (k < n && /[A-Za-z0-9.*]/.test(text[k])) k++
+      if (complete) {
+        addresses.push({ address: complete[0], offset: i, line, column: i - lineStart + 1 })
+        k = i + complete[0].length
+      } else {
+        while (k < n && /[A-Za-z0-9.*]/.test(text[k])) k++
+      }
       skipTo(k)
       last = 'x'
     } else if (/[0-9]/.test(c)) {
@@ -108,7 +140,7 @@ export function identifiers(text: string): IdentifierAt[] {
       i++
     }
   }
-  return out
+  return { identifiers: out, addresses }
 }
 
 /** The places where a text uses a variable. IEC names ignore the case. A member of a structure is not a use. */
