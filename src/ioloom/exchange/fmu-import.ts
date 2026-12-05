@@ -109,7 +109,8 @@ export function readModelDescription(xml: string): ModelDescription {
       type,
       kind: isArray ? 'other' : kindOf(type),
     }
-    const start = opt(detail['@start'])
+    // A String or a Binary of FMI 3.0 gives its start value in a <Start> element.
+    const start = opt(detail['@start']) ?? opt(list(detail.Start)[0]?.['@value'])
     const unit = opt(detail['@unit']) ?? units.get(declared)
     const description = opt(attrs['@description'])
     if (start !== undefined) v.start = start

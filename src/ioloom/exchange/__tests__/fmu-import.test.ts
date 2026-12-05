@@ -37,7 +37,7 @@ const FMI3 = `<?xml version="1.0" encoding="UTF-8"?>
     <Int32 name="count" valueReference="3" causality="output"/>
     <Float64 name="area" valueReference="4" causality="structuralParameter" start="2"/>
     <Float64 name="v" valueReference="5" causality="output"><Dimension start="3"/></Float64>
-    <String name="label" valueReference="6" causality="parameter" start="a"/>
+    <String name="label" valueReference="6" causality="parameter"><Start value="a"/></String>
   </ModelVariables>
 </fmiModelDescription>`
 
@@ -82,6 +82,7 @@ describe('readModelDescription', () => {
       ['v', 'output', 'other', undefined],
       ['label', 'parameter', 'string', undefined],
     ])
+    expect(d.variables.find((v) => v.name === 'label')?.start).toBe('a')
   })
 
   it('refuses another FMI version and a file with no interface', () => {
