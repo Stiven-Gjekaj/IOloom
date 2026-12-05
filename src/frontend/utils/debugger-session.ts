@@ -12,15 +12,22 @@ import type {
   FbInstanceInfo,
   LogObject,
   PLCDataType,
+  PLCGlobalVariableList,
   PLCInstance,
   PLCPou,
   PLCVariable,
   StructuredCompileError,
 } from '../../middleware/shared/ports/types'
+import { globalVariableListDataTypes, globalVariableListExternals } from './debug-global-variable-lists'
 import type { DebugMap, DebugVariableEntry } from './debug-parser'
 import { packDebugAddr } from './debug-parser'
 import { buildDebugTree } from './debug-tree-builder'
-import { buildDebugPathPrefix, findInstanceName, type PLCInstanceMapping } from './debug-variable-finder'
+import {
+  buildDebugPathPrefix,
+  findInstanceName,
+  GLOBAL_CONFIG_NAME,
+  type PLCInstanceMapping,
+} from './debug-variable-finder'
 import { collapseCarriageReturns } from './terminal-output'
 
 // ---------------------------------------------------------------------------
@@ -190,7 +197,7 @@ export function buildDebugVariableTreeMap(
   pous: PLCPou[],
   instances: PLCInstance[],
   debugVariables: DebugVariableEntry[],
-  projectData: { dataTypes: PLCDataType[]; pous: PLCPou[] },
+  projectData: { dataTypes: PLCDataType[]; pous: PLCPou[]; globalVariableLists?: PLCGlobalVariableList[] },
   systemLibraries: SystemLibrary[],
 ): DebugVariableTreeMapResult {
   const trees: DebugTreeNode[] = []
@@ -261,6 +268,23 @@ export function buildDebugVariableTreeMap(
       addNodeAndChildrenToMap(node)
     }
   })
+
+  // A Global Variable List is a global struct that no POU declares (upstream issue 1340).
+  // Give each list a node under its global key, so that a diagram element on one of its
+  // members finds a value.
+  const lists = projectData.globalVariableLists ?? []
+  const listData = { ...projectData, dataTypes: [...projectData.dataTypes, ...globalVariableListDataTypes(lists)] }
+  for (const list of globalVariableListExternals(lists)) {
+    try {
+      const node = buildDebugTree(list, GLOBAL_CONFIG_NAME, '', debugVariables, listData, systemLibraries)
+      if (treeMap.has(node.compositeKey)) continue
+      trees.push(node)
+      addNodeAndChildrenToMap(node)
+      complexCount++
+    } catch {
+      // Tree building failed for this list. Swallow it, as for a POU variable.
+    }
+  }
 
   return { treeMap, trees, complexCount, warnings }
 }
