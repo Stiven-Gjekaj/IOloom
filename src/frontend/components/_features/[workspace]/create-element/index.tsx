@@ -17,6 +17,8 @@ type CreatePLCElementType =
   | 'global-variable-list'
   | 'server'
   | 'remote-device'
+  | 'hmi-screen'
+  | 'hmi-widget'
 
 const CreatePLCElement = () => {
   const {
@@ -52,6 +54,8 @@ const CreatePLCElement = () => {
       'global-variable-list',
       'server',
       'remote-device',
+      'hmi-screen',
+      'hmi-widget',
     ] as const
   ).filter((target) => {
     switch (target) {
@@ -64,6 +68,10 @@ const CreatePLCElement = () => {
         return projectCaps.hasServers && !courseMode
       case 'remote-device':
         return projectCaps.hasRemoteDevices && (targetCaps.modbusTcpRemote || targetCaps.ethercat)
+      case 'hmi-screen':
+        return projectCaps.hasHmi
+      case 'hmi-widget':
+        return projectCaps.hasHmiWidgets
       default:
         // function / function-block / data-type / global-variable-list — always available.
         return true

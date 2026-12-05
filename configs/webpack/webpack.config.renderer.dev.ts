@@ -54,18 +54,21 @@ const configuration: webpack.Configuration = {
 
   target: ['web', 'electron-renderer'],
 
-  entry: [
-    // The dev server adds no client for this web and electron-renderer target, so the entry names it.
-    // Version 6 exports the client only as client/*, so the path names the file.
-    `webpack-dev-server/client/index.js?http://localhost:${port}/dist`,
-    'webpack/hot/only-dev-server',
-    join(srcPath, 'main.tsx'),
-  ],
+  entry: {
+    'renderer.dev': [
+      // The dev server adds no client for this web and electron-renderer target, so the entry names it.
+      // Version 6 exports the client only as client/*, so the path names the file.
+      `webpack-dev-server/client/index.js?http://localhost:${port}/dist`,
+      'webpack/hot/only-dev-server',
+      join(srcPath, 'main.tsx'),
+    ],
+    'hmi-preview-worker': join(srcPath, 'middleware/adapters/editor/hmi-preview.worker.ts'),
+  },
 
   output: {
     path: webpackPaths.distRendererPath,
     publicPath: '/',
-    filename: 'renderer.dev.js',
+    filename: '[name].js',
     library: {
       type: 'umd',
     },
@@ -195,6 +198,7 @@ const configuration: webpack.Configuration = {
     new HtmlWebpackPlugin({
       filename: 'index.html',
       template: join(srcPath, 'index.ejs'),
+      chunks: ['renderer.dev'],
       minify: {
         collapseWhitespace: true,
         removeAttributeQuotes: true,

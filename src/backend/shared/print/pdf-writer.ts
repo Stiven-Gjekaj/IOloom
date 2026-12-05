@@ -75,6 +75,8 @@ export async function createPdfLibBackend(fonts: EmbeddedFontSet, usedText?: str
     sansBold: await doc.embedFont(fonts.sansBold, { subset: true }),
     mono: await doc.embedFont(fonts.mono, { subset: true }),
     monoBold: await doc.embedFont(fonts.monoBold, { subset: true }),
+    ldMono: await doc.embedFont(fonts.ldMono, { subset: true }),
+    ldMonoSemibold: await doc.embedFont(fonts.ldMonoSemibold, { subset: true }),
   }
   const coverage = new Map<PrintFontKey, Set<number>>(
     (Object.keys(embedded) as PrintFontKey[]).map((key) => [key, new Set(embedded[key].getCharacterSet())]),
