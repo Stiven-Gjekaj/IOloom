@@ -36,6 +36,9 @@ jobs:
   schematic-e2e:
     uses: ./.github/workflows/ci-e2e-schematic.yml
 
+  issue-e2e:
+    uses: ./.github/workflows/ci-e2e-issues.yml
+
   format:
     needs: [architecture, build-check, lint]
     uses: ./.github/workflows/ci-format.yml
