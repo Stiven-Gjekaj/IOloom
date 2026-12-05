@@ -51,7 +51,7 @@ const LOADED_PROJECT_FOLDERS = ['pous', 'datatypes', 'devices/servers', 'devices
 const LOADED_PROJECT_ROOT_FILES = ['library.json', 'devices/configuration.json', 'devices/pin-mapping.json']
 
 /** The extensions of the files that the loader reads in those folders. */
-const LOADED_PROJECT_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.py', '.cpp', '.json', '.dt']
+const LOADED_PROJECT_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.sfc', '.py', '.cpp', '.json', '.dt']
 
 /**
  * What a Save As destination holds.

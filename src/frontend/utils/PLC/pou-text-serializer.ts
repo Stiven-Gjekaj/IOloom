@@ -66,8 +66,8 @@ export const serializeHybridPouToString = (pou: SerializablePou): string => {
 }
 
 export const serializeGraphicalPouToString = (pou: SerializablePou): string => {
-  if (pou.body.language !== 'ld' && pou.body.language !== 'fbd') {
-    throw new Error(`serializeGraphicalPouToString only supports LD and FBD languages, got: ${pou.body.language}`)
+  if (pou.body.language !== 'ld' && pou.body.language !== 'fbd' && pou.body.language !== 'sfc') {
+    throw new Error(`serializeGraphicalPouToString only supports LD, FBD and SFC languages, got: ${pou.body.language}`)
   }
 
   let result = formatDocumentation(pou.documentation)
@@ -86,7 +86,7 @@ export const serializePouToText = (pou: SerializablePou): string => {
     return serializeTextualPouToString(pou)
   } else if (language === 'python' || language === 'cpp') {
     return serializeHybridPouToString(pou)
-  } else if (language === 'ld' || language === 'fbd') {
+  } else if (language === 'ld' || language === 'fbd' || language === 'sfc') {
     return serializeGraphicalPouToString(pou)
   } else {
     throw new Error(`Unsupported language: ${language}`)

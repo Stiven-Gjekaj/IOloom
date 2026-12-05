@@ -5,6 +5,7 @@
  * and are the canonical format for PLC project data in both repos.
  */
 
+import type { SfcChart } from '../sfc/schema'
 import type {
   OpcUaFieldConfig,
   OpcUaNodeConfig,
@@ -30,7 +31,7 @@ export type PLCBody =
   | { language: 'st'; value: string }
   | { language: 'ld'; value: { name: string; rungs: unknown[] } }
   | { language: 'fbd'; value: { name: string; rung: unknown } }
-  | { language: 'sfc'; value: string }
+  | { language: 'sfc'; value: SfcChart | string }
   | { language: 'python'; value: string }
   | { language: 'cpp'; value: string }
 
