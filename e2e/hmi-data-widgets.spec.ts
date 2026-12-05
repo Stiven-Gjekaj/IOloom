@@ -78,12 +78,12 @@ test.describe('HMI data widgets', () => {
   test.setTimeout(180000)
 
   test('leaves the alarm list out of the palette on a board without the capability', async () => {
-    F = hmiFixture('hmi-data-widgets-simulator')
+    F = hmiFixture('hmi-data-widgets-v3')
     writeHmiFixture(F, {
       main: MAIN,
       screens: { Panel: PANEL },
       startScreen: 'Panel',
-      deviceBoard: 'OpenPLC Simulator',
+      deviceBoard: 'OpenPLC Runtime v3',
     })
     const { app, page } = await launchHmiApp(F)
     try {
@@ -92,11 +92,11 @@ test.describe('HMI data widgets', () => {
       await waitFor(page, 'the alarm banner in the palette', () =>
         page.getByTestId('hmi-palette-HmiAlarmBanner').isVisible(),
       )
-      await page.screenshot({ path: join(F.shots, 'palette-simulator.png') })
+      await page.screenshot({ path: join(F.shots, 'palette-v3.png') })
       if ((await page.getByTestId('hmi-palette-HmiAlarmList').count()) > 0)
-        throw new Error('the alarm list is offered on the simulator')
+        throw new Error('the alarm list is offered on Runtime v3')
       if ((await page.getByTestId('hmi-palette-HmiEventLog').count()) > 0)
-        throw new Error('the event log is offered on the simulator')
+        throw new Error('the event log is offered on Runtime v3')
     } finally {
       app.process().kill('SIGKILL')
     }

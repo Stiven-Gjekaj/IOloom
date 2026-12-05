@@ -144,7 +144,8 @@ export const SIMULATOR_CAPABILITIES: TargetCapabilities = {
   // RTU over the emulated virtual serial port the in-process simulator
   // exposes — not Modbus TCP.
   hmi: null,
-  hmiDataWidgets: false,
+  // IOloom: the HMI designer's preview runs live on the simulator, alarm list and event log included.
+  hmiDataWidgets: true,
   debuggerTransports: ['modbus-serial'],
   pythonFunctionBlocks: true,
   arduinoApiCompletions: true,
