@@ -178,7 +178,7 @@ async function writeGroup(g: RemoteGroup, values: string[], transact: ModbusTran
  * One tick of the remote I/O at the time now, in milliseconds. A group runs when its cycle time
  * is over. A read group forces each point that changed. When a read fails, a group with
  * "set-to-zero" forces its points to zero, and a group with "keep-last-value" keeps them.
- * A write group waits until the debugger has a value for each point.
+ * A write group waits, with no error, until the debugger has a value for each point.
  */
 export async function remoteIoTick(
   plan: RemotePlan,
@@ -217,8 +217,13 @@ export async function remoteIoTick(
         if (error) throw new Error(error)
       } else {
         const values = g.points.map((p) => port.read(p.address))
-        const missing = g.points.find((_, i) => values[i] === undefined)
-        if (missing) throw new Error(`The debugger has no value for ${missing.address} yet.`)
+        if (values.some((v) => v === undefined)) {
+          // The debugger has not read each output yet, for example at the start of a session. The
+          // group runs at the next tick, and its last error stays.
+          if (last === undefined) lastRun.delete(g.key)
+          else lastRun.set(g.key, last)
+          continue
+        }
         await writeGroup(g, values as string[], transact)
       }
       errors.delete(g.key)

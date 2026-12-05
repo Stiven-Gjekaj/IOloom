@@ -131,9 +131,15 @@ describe('the remote I/O tick against a simulated Modbus TCP server', () => {
 
   it('waits for the values of the outputs before it writes', async () => {
     const plan = remoteIoPlan([device(server.port, [group('lamp', '5', '3', [['%QX0.0', 'BOOL']])])])
-    const state = await remoteIoTick(plan, idleRemoteIo(), plc(), transact, 0)
-    expect([...state.errors.values()]).toEqual(['M251, lamp: The debugger has no value for %QX0.0 yet.'])
+    const p = plc()
+    const state = await remoteIoTick(plan, idleRemoteIo(), p, transact, 0)
+    expect(state.errors).toEqual(new Map())
     expect(server.requests).toEqual([])
+    // The value comes 10 ms later. The group runs at the next tick, before its cycle time is over.
+    p.values.set('%QX0.0', 'TRUE')
+    await remoteIoTick(plan, state, p, transact, 10)
+    expect(server.requests).toEqual([5])
+    expect(server.tables.coils[3]).toBe(true)
   })
 
   it('reports the exception of the device', async () => {
