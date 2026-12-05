@@ -203,3 +203,43 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   runs only on Windows with a licence. The importer does not read an LD
   in/out variable, or the methods and actions of a CODESYS function block.
   An SFC body does not come back as SFC.
+
+### 4.7 Schematic exchange and reports
+
+- The modules are in `src/ioloom/exchange/` and `src/ioloom/reports/`. They
+  have no dependency on Node, Electron, or React.
+- QElectroTech project (`.qet`):
+  - The export writes the format of QElectroTech 0.90, which later versions
+    read too. Each sheet is a diagram, each placement an element, and each
+    wire a conductor. The collection of the project holds the `.elmt` text
+    of each symbol, so the project opens with no library.
+  - QElectroTech saves a terminal at its dock point, 4 units inside the
+    point of the definition. The export and the import use this rule.
+  - The import reads the formats 0.80 and 0.90 (a conductor names terminal
+    numbers, unique in their diagram) and 0.100 and later (a conductor names
+    element and terminal UUIDs). It gives a UUID to each terminal of an old
+    element. Two elements with one label are one device.
+  - An import adds its sheets at the end of the schematic. A designation in
+    use gets the next free number of its letter.
+- DXF:
+  - The export writes one sheet as AutoCAD R12 ASCII: LINE, CIRCLE, and
+    TEXT, on the layers FRAME, SYMBOLS, WIRES, and TEXT. The y axis goes up.
+    An ellipse and an arc become short lines.
+  - The import reads LINE, CIRCLE, ARC, LWPOLYLINE, POLYLINE, TEXT, and
+    MTEXT into one symbol with no terminal, on a new sheet. The drawing fits
+    the area above the title block. The message names the entities that it
+    skipped, for example INSERT.
+- The PDF of the schematic starts with a table of contents: the number,
+  title, date, revision, and PDF page of each sheet.
+- Reports, as PDF, CSV, or XLSX: the parts list, the terminal plan, the wire
+  list, the cable list, and the I/O cross-reference. The schematic has no
+  cable object: a device with the letter W is a cable, and its terminals are
+  its cores. A device with the letter X is a terminal strip.
+- The exchange job of CI (`ci-exchange.yml`) is the exit test of P9:
+  - It reads two projects that QElectroTech wrote.
+  - It opens the Tank Fill export in QElectroTech, saves it there again, and
+    reads that copy in IOloom with each device and wire.
+  - It opens the DXF export in LibreCAD and prints it to PDF with the
+    `dxf2pdf` command of LibreCAD.
+- Limits: a DXF import is a drawing, not devices and wires. The export to
+  QElectroTech writes no wire bends and no title block template.
