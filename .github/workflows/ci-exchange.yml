@@ -1,0 +1,63 @@
+name: CI - Schematic Exchange
+
+on:
+  workflow_dispatch:
+  # Called from `ci.yml` on every pull request.
+  workflow_call:
+
+# The exit test of P9 (docs/roadmap.md): a .qet project opens in IOloom and in QElectroTech after
+# an export, and a DXF export opens in LibreCAD.
+jobs:
+  exchange:
+    name: QElectroTech and LibreCAD
+    runs-on: ubuntu-24.04
+    env:
+      SAMPLES: ${{ github.workspace }}/exchange-samples
+      # The examples of QElectroTech at a fixed commit, so a change upstream cannot change the test.
+      QET_EXAMPLES: https://raw.githubusercontent.com/qelectrotech/qelectrotech-source-mirror/f9501660b3c8f594e4e5c23b4701303835e52d3b/examples
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install strucpp
+        run: npm run setup:strucpp
+
+      - name: Install QElectroTech, LibreCAD, and the tools of the checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qelectrotech librecad xvfb xdotool imagemagick poppler-utils
+          dpkg -s qelectrotech librecad | grep -E '^(Package|Version):'
+
+      - name: Read projects that QElectroTech wrote
+        run: |
+          mkdir -p "$RUNNER_TEMP/qet"
+          for f in 741 industrial; do
+            curl -sSfL -o "$RUNNER_TEMP/qet/$f.qet" "$QET_EXAMPLES/$f.qet"
+            QET_EXAMPLE="$RUNNER_TEMP/qet/$f.qet" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'reads a project' --maxWorkers=1
+          done
+
+      - name: Write the Tank Fill example as .qet and DXF
+        run: EXCHANGE_SAMPLES_DIR="$SAMPLES" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'writes the Tank Fill' --maxWorkers=1
+
+      - name: Open the .qet export in QElectroTech
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-qelectrotech.sh "$SAMPLES/tank_fill.qet" "$SAMPLES/qelectrotech.png" "Tank Fill"
+
+      - name: Open the DXF export in LibreCAD
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-librecad.sh "$SAMPLES/tank_fill-sheet-1.dxf" "$SAMPLES/librecad.pdf"
+
+      - name: Upload the samples and the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-samples
+          path: exchange-samples/
+          retention-days: 7
