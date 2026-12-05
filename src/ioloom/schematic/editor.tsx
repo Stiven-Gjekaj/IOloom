@@ -3,14 +3,24 @@
 import { type KeyboardEvent, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 
+import { sheetToDxf } from '../exchange/dxf'
+import { addDrawingSheet, readDxf } from '../exchange/dxf-import'
+import { appendSchematic } from '../exchange/merge'
+import { qetToSchematic } from '../exchange/qet-import'
+import { schematicToQet } from '../exchange/qet-project'
 import { schematicPdf } from '../export/pdf'
 import { svgToPng } from '../export/png'
+import { reportPdf } from '../export/report-pdf'
+import { writeXlsx } from '../export/xlsx'
+import { toCsv } from '../model/io-list'
 import { findDevices, type Found } from '../model/ops'
 import { type Fault, faultKey } from '../model/plant'
 import { signalsOfDevice } from '../model/signals'
 import { labelOfUse, usesOfGlobal } from '../program/program'
+import { buildReport, REPORT_TITLES, type ReportKind, reportTable } from '../reports/reports'
 import { SchematicCanvas, type View } from './canvas'
 import { contentBox } from './content-box'
+import { signalAddress } from './create'
 import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
 import type { ExportKind, SchematicHost } from './host'
 import { LiveForce } from './live-force'
@@ -217,6 +227,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<{ list: Found[]; index: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [reportKind, setReportKind] = useState<ReportKind>('parts')
   const root = useRef<HTMLDivElement>(null)
   const findInput = useRef<HTMLInputElement>(null)
 
@@ -323,6 +334,12 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         const font = await host.pdfFont()
         data = await schematicPdf(s0, font ? { regular: font } : undefined, base)
         name = `${base}.pdf`
+      } else if (kind === 'qet') {
+        data = new TextEncoder().encode(schematicToQet(s0, base))
+        name = `${base}.qet`
+      } else if (kind === 'dxf') {
+        data = new TextEncoder().encode(sheetToDxf(s0, st.sheetIndex))
+        name = `${base}-sheet-${st.sheetIndex + 1}.dxf`
       } else {
         const svg = renderSheetSvg(s0, st.sheetIndex)
         name = `${base}-sheet-${st.sheetIndex + 1}.${kind}`
@@ -332,6 +349,68 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       if (path) st.setMessage(`Exported to ${path}.`)
     } catch (e) {
       schematicStore.getState().setMessage(`The export failed. ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Reads a QElectroTech project or a DXF drawing, and adds its sheets at the end of the schematic. */
+  const runImport = async (kind: 'qet' | 'dxf') => {
+    setBusy(true)
+    try {
+      const file = await host.openImport([kind])
+      if (!file) return
+      const text = new TextDecoder().decode(file.data)
+      const st = schematicStore.getState()
+      const before = st.history.present.sheets.length
+      if (kind === 'qet') {
+        const r = qetToSchematic(text)
+        const merged = appendSchematic(st.history.present, r.schematic)
+        st.apply(() => merged.schematic)
+        const renamed = [...merged.renamed].map(([a, b]) => `${a} is ${b}`)
+        st.setMessage(
+          `Imported ${file.name}: ${r.schematic.sheets.length} sheet${r.schematic.sheets.length === 1 ? '' : 's'}.` +
+            (renamed.length ? ` Designations in use changed: ${renamed.join(', ')}.` : '') +
+            (r.warnings.length ? ` ${r.warnings.length} problems: ${r.warnings.join(' ')}` : ''),
+        )
+      } else {
+        const d = readDxf(text)
+        st.apply((s) => addDrawingSheet(s, file.name, d).schematic)
+        const skipped = Object.entries(d.skipped).map(([type, n]) => `${n} ${type}`)
+        st.setMessage(
+          `Imported ${file.name} as a drawing.` + (skipped.length ? ` Not read: ${skipped.join(', ')}.` : ''),
+        )
+      }
+      schematicStore.getState().setSheet(before)
+    } catch (e) {
+      schematicStore.getState().setMessage(`The import failed. ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Writes a report of the schematic as PDF, CSV, or XLSX. */
+  const runReport = async (format: 'pdf' | 'csv' | 'xlsx') => {
+    setBusy(true)
+    try {
+      const st = schematicStore.getState()
+      const s0 = st.history.present
+      const program = programView.getState().program
+      const r = buildReport(reportKind, s0, (g) => signalAddress(s0, program, g))
+      const base = `${projectName || 'schematic'}-${reportKind}`
+      let data: Uint8Array
+      if (format === 'pdf') {
+        const font = await host.pdfFont()
+        data = await reportPdf(r, projectName || 'Schematic', font ? { regular: font } : undefined)
+      } else if (format === 'csv') {
+        data = new TextEncoder().encode(toCsv(reportTable(r)))
+      } else {
+        data = await writeXlsx(reportTable(r), r.title.slice(0, 31))
+      }
+      const path = await host.saveExport(`${base}.${format}`, format, data)
+      if (path) st.setMessage(`Exported the ${r.title.toLowerCase()} to ${path}.`)
+    } catch (e) {
+      schematicStore.getState().setMessage(`The report failed. ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setBusy(false)
     }
@@ -480,9 +559,32 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           </span>
         )}
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
-        {(['pdf', 'svg', 'png'] as const).map((k) => (
+        {(['pdf', 'svg', 'png', 'dxf', 'qet'] as const).map((k) => (
           <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
             Export {k.toUpperCase()}
+          </button>
+        ))}
+        {(['qet', 'dxf'] as const).map((k) => (
+          <button key={k} type='button' className={button} disabled={busy} onClick={() => void runImport(k)}>
+            Import {k.toUpperCase()}
+          </button>
+        ))}
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <select
+          aria-label='Report'
+          className={input}
+          value={reportKind}
+          onChange={(e) => setReportKind(e.target.value as ReportKind)}
+        >
+          {(Object.keys(REPORT_TITLES) as ReportKind[]).map((k) => (
+            <option key={k} value={k}>
+              {REPORT_TITLES[k]}
+            </option>
+          ))}
+        </select>
+        {(['pdf', 'csv', 'xlsx'] as const).map((f) => (
+          <button key={f} type='button' className={button} disabled={busy} onClick={() => void runReport(f)}>
+            Report {f.toUpperCase()}
           </button>
         ))}
       </div>
