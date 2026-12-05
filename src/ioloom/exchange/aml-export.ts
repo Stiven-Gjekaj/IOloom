@@ -11,8 +11,10 @@
 // - A signal has an ExternalInterface of the class SignalInterface of the AutomationML interface
 //   library. An InternalLink joins it to the channel of the PLC card and to the field device.
 // - A wire is an element with two ends. An InternalLink joins each end to a terminal of a placement.
-// - A tank has an interface for its fill device, its drain device, each level switch, and its
-//   transmitter. An InternalLink joins each one to the device.
+// - A tank has an interface for each fill device, each drain device, each level switch, each
+//   feedback, each flow switch, and its transmitter. An InternalLink joins each one to the device.
+//   A feedback has two interfaces: `Feedback<n>` to its input device, and `Feedback<n>Of` to the
+//   device that it reports. The demand profile is a nested attribute of the tank.
 // All InternalLinks are in the project element, because it holds both sides of each link.
 import type { Schematic, Signal } from '../model/schematic'
 import { xmlEscape } from './qet-project'
@@ -54,6 +56,9 @@ export const amlId = {
   fill: (tankId: string, n = 1) => (n === 1 ? `${tankId}:fill` : `${tankId}:fill${n}`),
   drain: (tankId: string, n = 1) => (n === 1 ? `${tankId}:drain` : `${tankId}:drain${n}`),
   transmitter: (tankId: string) => `${tankId}:transmitter`,
+  feedback: (tankId: string, index: number) => `${tankId}:feedback:${index}`,
+  feedbackOf: (tankId: string, index: number) => `${tankId}:feedback:${index}:of`,
+  flowSwitch: (tankId: string, index: number) => `${tankId}:flow-switch:${index}`,
   switch: (tankId: string, index: number) => `${tankId}:switch:${index}`,
 }
 
@@ -197,6 +202,16 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
       plantDevices.add(w.deviceId)
       link(`Switch ${i + 1} ${t.name}`, amlId.switch(t.id, i + 1), amlId.plant(w.deviceId))
     })
+    t.feedbacks?.forEach((f, i) => {
+      plantDevices.add(f.deviceId)
+      plantDevices.add(f.of)
+      link(`Feedback ${i + 1} ${t.name}`, amlId.feedback(t.id, i + 1), amlId.plant(f.deviceId))
+      link(`Feedback ${i + 1} of ${t.name}`, amlId.feedbackOf(t.id, i + 1), amlId.plant(f.of))
+    })
+    t.flowSwitchIds?.forEach((d, i) => {
+      plantDevices.add(d)
+      link(`Flow switch ${i + 1} ${t.name}`, amlId.flowSwitch(t.id, i + 1), amlId.plant(d))
+    })
     if (t.transmitter) {
       plantDevices.add(t.transmitter.deviceId)
       link(`Transmitter ${t.name}`, amlId.transmitter(t.id), amlId.plant(t.transmitter.deviceId))
@@ -296,6 +311,19 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
         number('Initial', t.initial, 'l'),
         number('FillRate', t.fillRate, 'l/s'),
         number('DrainRate', t.drainRate, 'l/s'),
+        ...(t.demand
+          ? [
+              node('Attribute', { Name: 'Demand' }, [
+                number('Repeat', t.demand.repeat, 's'),
+                ...t.demand.steps.map((d, i) =>
+                  node('Attribute', { Name: `Step${i + 1}` }, [
+                    number('From', d.from, 's'),
+                    number('Flow', d.flow, 'l/s'),
+                  ]),
+                ),
+              ]),
+            ]
+          : []),
       ],
       interfaces: [
         ...t.fillDeviceIds.map((_, i) =>
@@ -305,10 +333,26 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
           iface(i === 0 ? 'Drain' : `Drain${i + 1}`, amlId.drain(t.id, i + 1), AML.plantConnection),
         ),
         ...t.switches.map((w, i) =>
-          iface(`Switch${i + 1}`, amlId.switch(t.id, i + 1), AML.plantConnection, [number('At', w.at, '%')]),
+          iface(`Switch${i + 1}`, amlId.switch(t.id, i + 1), AML.plantConnection, [
+            number('At', w.at, '%'),
+            ...(w.below !== undefined ? [attribute('Below', String(w.below), 'xs:boolean')] : []),
+            ...(w.contact !== undefined ? [attribute('Contact', w.contact)] : []),
+          ]),
+        ),
+        ...(t.feedbacks ?? []).flatMap((_, i) => [
+          iface(`Feedback${i + 1}`, amlId.feedback(t.id, i + 1), AML.plantConnection),
+          iface(`Feedback${i + 1}Of`, amlId.feedbackOf(t.id, i + 1), AML.plantConnection),
+        ]),
+        ...(t.flowSwitchIds ?? []).map((_, i) =>
+          iface(`FlowSwitch${i + 1}`, amlId.flowSwitch(t.id, i + 1), AML.plantConnection),
         ),
         ...(t.transmitter
-          ? [iface('Transmitter', amlId.transmitter(t.id), AML.plantConnection, [number('Max', t.transmitter.max)])]
+          ? [
+              iface('Transmitter', amlId.transmitter(t.id), AML.plantConnection, [
+                ...(t.transmitter.min !== undefined ? [number('Min', t.transmitter.min)] : []),
+                number('Max', t.transmitter.max),
+              ]),
+            ]
           : []),
       ],
     }),
