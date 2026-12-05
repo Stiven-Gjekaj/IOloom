@@ -503,7 +503,7 @@ function makeSystemLibrary(name: string, version: string = '1.0.0'): SystemLibra
   } as SystemLibrary
 }
 
-describe('attachProjectSync — direct addresses (roadmap P12)', () => {
+describe('attachProjectSync: direct addresses (roadmap P12)', () => {
   const POU_2_BODY = '%QX0.0 := (%IX0.0 AND %IX0.1);\n(* %IX0.7 *) T1(IN := %ix0.0, PT := T#5S);'
 
   it('names the hidden variable of each address in the body, at the same column', () => {
