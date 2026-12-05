@@ -282,6 +282,11 @@ export interface DeviceDebugChannel extends DeviceChannelTransport {
   }>
   setVariable(index: number, force: boolean, valueBuffer?: Uint8Array | Buffer): Promise<DebugSetResult>
   /**
+   * IOloom: writes a value without a force, as an HMI writes it (DEBUG_SET flag 2). Optional because only the
+   * simulator's firmware, which this repository builds, knows the flag; the Modbus RTU client implements it.
+   */
+  writeVariable?(index: number, valueBuffer: Uint8Array | Buffer): Promise<DebugSetResult>
+  /**
    * Resolves once `disconnect()` has released this channel's native handle.
    *
    * Optional because only transports WITH a native handle have anything to wait

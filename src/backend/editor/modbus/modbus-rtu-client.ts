@@ -74,6 +74,11 @@ const MD5_REQUEST_RETRY_DELAY_MS = 500
 
 const FRAME_COMPLETE_TIMEOUT_MS = 10
 
+/** The flag byte of DEBUG_SET: release a force, force, or (IOloom) write without a force. */
+const DEBUG_SET_RELEASE = 0
+const DEBUG_SET_FORCE = 1
+const DEBUG_SET_WRITE = 2
+
 export class ModbusRtuClient implements DeviceModbusTransport {
   private port: string
   private baudRate: number
@@ -548,6 +553,29 @@ export class ModbusRtuClient implements DeviceModbusTransport {
     success: boolean
     error?: string
   }> {
+    return this.debugSet(variableIndex, force ? DEBUG_SET_FORCE : DEBUG_SET_RELEASE, force ? valueBuffer : undefined)
+  }
+
+  /**
+   * IOloom: writes a value without a force (DEBUG_SET flag 2), as an HMI writes it. The PLC program can change the
+   * value on the next scan. Only a firmware built from this repository knows flag 2; others take it as a force.
+   */
+  async writeVariable(
+    variableIndex: number,
+    valueBuffer: Buffer | Uint8Array,
+  ): Promise<{ success: boolean; error?: string }> {
+    return this.debugSet(variableIndex, DEBUG_SET_WRITE, Buffer.from(valueBuffer))
+  }
+
+  /** Sends DEBUG_SET with `flag` and, for a force or a write, the value. */
+  private async debugSet(
+    variableIndex: number,
+    flag: number,
+    valueBuffer?: Buffer,
+  ): Promise<{
+    success: boolean
+    error?: string
+  }> {
     try {
       const functionCode = ModbusFunctionCode.DEBUG_SET
 
@@ -555,15 +583,15 @@ export class ModbusRtuClient implements DeviceModbusTransport {
       const arr = (variableIndex >>> 16) & 0xff
       const elem = variableIndex & 0xffff
 
-      const dataLength = force && valueBuffer ? valueBuffer.length : 1
+      const dataLength = valueBuffer ? valueBuffer.length : 1
       const data = Buffer.alloc(6 + dataLength)
 
       data.writeUInt8(arr, 0)
       data.writeUInt16BE(elem, 1)
-      data.writeUInt8(force ? 1 : 0, 3)
+      data.writeUInt8(flag, 3)
       data.writeUInt16BE(dataLength, 4)
 
-      if (force && valueBuffer) {
+      if (valueBuffer) {
         for (let i = 0; i < valueBuffer.length; i++) {
           data.writeUInt8(valueBuffer[i], 6 + i)
         }
