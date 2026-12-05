@@ -32,6 +32,8 @@ const configuration: webpack.Configuration = {
     main: join(webpackPaths.srcMainPath, 'entry.ts'),
     preload: join(webpackPaths.srcMainPath, 'modules/preload/preload.ts'),
     'clang-worker': join(webpackPaths.srcPath, 'backend/editor/wasm-toolchain/clang-worker.ts'),
+    // The utility process of the FMU helpers. The main process forks it from its own folder.
+    'fmu-host-utility': join(webpackPaths.srcPath, 'ioloom/seams/fmu-host-utility.ts'),
   },
 
   output: {
