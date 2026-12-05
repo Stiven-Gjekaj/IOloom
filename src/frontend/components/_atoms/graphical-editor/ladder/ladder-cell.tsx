@@ -9,6 +9,7 @@ import {
 import type { Node, NodeProps } from '@xyflow/react'
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { SignalCrossReference } from '../../../../../ioloom/seams/signal-xref'
 import { useDebugger } from '../../../../../middleware/shared/providers'
 import { useDebugCompositeKey } from '../../../../hooks/use-debug-composite-key'
 import { useDebugValue, useIsDebuggerVisible } from '../../../../hooks/use-debug-value'
@@ -304,7 +305,7 @@ export const LadderCellElement = ({ kind, ...block }: LadderCellProps & { kind: 
   const symbolKind = symbolKindOf(kind, data.variant) ?? kind
 
   return (
-    <div className={cn({ 'opacity-40': id.startsWith('copycat') })}>
+    <div className={cn('relative', { 'opacity-40': id.startsWith('copycat') })}>
       <LadderCellVisual
         nodeId={id}
         kind={symbolKind}
@@ -358,6 +359,7 @@ export const LadderCellElement = ({ kind, ...block }: LadderCellProps & { kind: 
           </LadderNameField>
         )}
       />
+      <SignalCrossReference name={data.variable.name} />
 
       {isDebuggerVisible && contextMenuPosition && (
         <Popover.Root open={isContextMenuOpen} onOpenChange={setIsContextMenuOpen}>
