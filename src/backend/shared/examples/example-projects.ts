@@ -12,8 +12,24 @@ export interface ExampleProjectEntry {
   folder: string
   /** The text of project.json, or '' when the platform could not read it. */
   projectJson: string
-  /** The text of pous/programs/main.st, or '' when there is none. */
+  /** The text of the main program (see MAIN_PROGRAM_FILES), or '' when there is none. */
   mainSource: string
+}
+
+/**
+ * The files that can hold the main program of an example, in the order that the platform reads
+ * them. The course examples use IL and ladder diagrams too, and each file starts with the comment
+ * that describes the example.
+ */
+export const MAIN_PROGRAM_FILES = ['main.st', 'main.il', 'main.ld', 'main.fbd'] as const
+
+/** The text of the first main program file that `read` gives, or ''. `read` gives '' for a missing file. */
+export function mainProgramSource(read: (file: string) => string): string {
+  for (const file of MAIN_PROGRAM_FILES) {
+    const text = read(file)
+    if (text !== '') return text
+  }
+  return ''
 }
 
 const projectName = (projectJson: string): string | null => {

@@ -1,5 +1,10 @@
 /** The example projects of the start screen (upstream issue 245, IOloom #26). */
-import { describeExampleProjects, type ExampleProjectEntry, isExampleFolder } from '../example-projects'
+import {
+  describeExampleProjects,
+  type ExampleProjectEntry,
+  isExampleFolder,
+  mainProgramSource,
+} from '../example-projects'
 
 const entry = (folder: string, name: string | null, mainSource = ''): ExampleProjectEntry => ({
   folder,
@@ -34,5 +39,15 @@ describe('isExampleFolder', () => {
 
   it('refuses a path', () => {
     expect(isExampleFolder('../blink', [entry('../blink', 'X')])).toBe(false)
+  })
+})
+
+describe('mainProgramSource', () => {
+  it('reads main.st first, and an IL or ladder main program when there is no main.st', () => {
+    const files: Record<string, string> = { 'main.il': '(* IL *)', 'main.ld': '(* LD *)' }
+    expect(mainProgramSource((file) => files[file] ?? '')).toBe('(* IL *)')
+    expect(mainProgramSource((file) => ({ ...files, 'main.st': '(* ST *)' })[file] ?? '')).toBe('(* ST *)')
+    expect(mainProgramSource((file) => (file === 'main.ld' ? '(* LD *)' : ''))).toBe('(* LD *)')
+    expect(mainProgramSource(() => '')).toBe('')
   })
 })
