@@ -54,7 +54,7 @@ function homebrewCask(version, sums) {
   return `# scripts/packaging/manifests.js in the IOloom repository writes this file from the
 # SHA256SUMS of the release. Change the script, and not this file.
 cask "ioloom" do
-  arch arm: "-ARM", intel: ""
+  arch arm: "-ARM"
 
   version "${version}"
   sha256 arm:   "${hashOf(sums, f.macArm)}",
@@ -70,7 +70,7 @@ cask "ioloom" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :monterey"
+  depends_on macos: :monterey
 
   app "IOloom.app"
 
