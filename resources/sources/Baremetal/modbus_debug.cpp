@@ -101,8 +101,11 @@ void debugSetTrace(uint8_t arr, uint16_t elem, uint8_t flag,
         return;
     }
 
-    uint8_t status = openplc_debug_set(
-        arr, elem, (uint8_t)flag, (const uint8_t *)value, len);
+    // IOloom: flag 2 writes the value without a force, as an HMI writes it. The program can change it on the next
+    // scan. Flag 1 forces the value and flag 0 releases the force.
+    uint8_t status = flag == MB_DEBUG_SET_WRITE
+        ? openplc_debug_write(arr, elem, (const uint8_t *)value, len)
+        : openplc_debug_set(arr, elem, (uint8_t)flag, (const uint8_t *)value, len);
 
     mb_frame_len = 3;
     mb_frame[1] = MB_FC_DEBUG_SET;

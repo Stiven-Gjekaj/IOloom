@@ -65,7 +65,23 @@ extern "C" uint8_t openplc_debug_array_count(void) { return 0; }
 extern "C" uint16_t openplc_debug_elem_count(uint8_t) { return 0; }
 extern "C" uint16_t openplc_debug_size(uint8_t, uint16_t) { return 0; }
 extern "C" uint16_t openplc_debug_read(uint8_t, uint16_t, uint8_t *) { return 0; }
-extern "C" uint8_t openplc_debug_set(uint8_t, uint16_t, uint8_t, const uint8_t *, uint16_t) { return 0; }
+/** What the fake debug table saw: the last call of openplc_debug_set (forcing) and of openplc_debug_write. */
+static int g_sets;
+static uint8_t g_set_forcing = 0xFF;
+static int g_writes;
+static uint16_t g_write_elem;
+static uint8_t g_write_byte;
+extern "C" uint8_t openplc_debug_set(uint8_t, uint16_t, uint8_t forcing, const uint8_t *, uint16_t) {
+    g_sets++;
+    g_set_forcing = forcing;
+    return MB_DEBUG_SUCCESS;
+}
+extern "C" uint8_t openplc_debug_write(uint8_t, uint16_t elem, const uint8_t *bytes, uint16_t) {
+    g_writes++;
+    g_write_elem = elem;
+    g_write_byte = bytes[0];
+    return MB_DEBUG_SUCCESS;
+}
 uint8_t runtime_get_plc_state(void) { return 0; }
 uint8_t runtime_get_switch_position(void) { return 0; }
 uint8_t runtime_request_plc_state(uint8_t) { return 0; }
@@ -144,6 +160,18 @@ int main(void) {
     const uint32_t want[] = {1, 2, 3, 4, 5, 0xFFFFFFFFu, 6, 7};
     for (int i = 0; i < 8; i++)
         CHECK(be32(mb_frame + 4 + i * 4) == want[i], "0x50 word %d is %08X", i, (unsigned)be32(mb_frame + 4 + i * 4));
+
+    // IOloom: DEBUG_SET with flag 2 writes the value without a force, as an HMI writes it; 1 forces, 0 releases.
+    const uint8_t force[8] = {MB_FC_DEBUG_SET, 0, 0, 7, 1, 0, 1, 1};
+    dispatch(force, sizeof force);
+    CHECK(g_sets == 1 && g_set_forcing == 1 && g_writes == 0, "flag 1 did not force (sets %d, writes %d)", g_sets,
+          g_writes);
+    const uint8_t write[8] = {MB_FC_DEBUG_SET, 0, 0, 9, 2, 0, 1, 1};
+    dispatch(write, sizeof write);
+    CHECK(g_writes == 1 && g_write_elem == 9 && g_write_byte == 1, "flag 2 did not write (writes %d)", g_writes);
+    CHECK(g_sets == 1, "flag 2 forced the variable");
+    CHECK(mb_frame[1] == MB_FC_DEBUG_SET && mb_frame[2] == MB_DEBUG_SUCCESS && mb_frame_len == 3,
+          "a write answered %02X %02X", mb_frame[1], mb_frame[2]);
 
     if (g_failures > 0) {
         printf("%d check(s) failed\n", g_failures);
