@@ -3,8 +3,8 @@
 import { type ReactElement, useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 
-import { levelPercent, newTank } from '../model/plant'
-import type { Schematic, Tank } from '../model/schematic'
+import { demandFlow, levelPercent, newTank } from '../model/plant'
+import type { Demand, Schematic, Tank } from '../model/schematic'
 import { clearFaults, faultText, plantView, removeFault, resetLevels } from './plant-run'
 import { schematicStore } from './store'
 
@@ -120,6 +120,83 @@ function DeviceList({
   )
 }
 
+/**
+ * The demand of a tank: steps of a flow out that no PLC output drives. The teacher can change it
+ * while the plant runs, and the next step of the plant uses it.
+ */
+function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank) => void }): ReactElement {
+  const time = useStore(plantView, (v) => v.time)
+  const steps = t.demand?.steps ?? []
+  const setDemand = (f: (d: Demand) => Demand | undefined) =>
+    set((x) => {
+      const next = f(x.demand ?? { steps: [], repeat: 0 })
+      const y = { ...x }
+      if (next && next.steps.length > 0) y.demand = next
+      else delete y.demand
+      return y
+    })
+  return (
+    <div className='flex w-full flex-col gap-1' aria-label={`Demand of ${t.name}`} role='group'>
+      <p className='font-caption text-[10px] font-medium'>
+        Demand (a flow out that no PLC output drives): now{' '}
+        <span data-testid={`demand-${t.name}`}>{demandFlow(t.demand, time)}</span> l/s
+      </p>
+      {steps.map((step, i) => (
+        <div key={i} className='flex items-end gap-2'>
+          <NumberField
+            label={`Demand step ${i + 1} from (s)`}
+            value={step.from}
+            min={0}
+            onCommit={(v) =>
+              setDemand((d) => ({ ...d, steps: d.steps.map((y, k) => (k === i ? { ...y, from: v } : y)) }))
+            }
+          />
+          <NumberField
+            label={`Demand step ${i + 1} flow (l/s)`}
+            value={step.flow}
+            min={0}
+            onCommit={(v) =>
+              setDemand((d) => ({ ...d, steps: d.steps.map((y, k) => (k === i ? { ...y, flow: v } : y)) }))
+            }
+          />
+          <button
+            type='button'
+            className={button}
+            onClick={() => setDemand((d) => ({ ...d, steps: d.steps.filter((_, k) => k !== i) }))}
+          >
+            Remove step {i + 1}
+          </button>
+        </div>
+      ))}
+      <div className='flex items-end gap-2'>
+        <button
+          type='button'
+          className={button}
+          onClick={() =>
+            setDemand((d) => ({
+              ...d,
+              steps: [
+                ...d.steps,
+                { from: d.steps.length === 0 ? 0 : Math.max(...d.steps.map((x) => x.from)) + 60, flow: 0 },
+              ],
+            }))
+          }
+        >
+          Add demand step
+        </button>
+        {steps.length > 0 && (
+          <NumberField
+            label='Repeat every (s, 0 for no repeat)'
+            value={t.demand?.repeat ?? 0}
+            min={0}
+            onCommit={(v) => setDemand((d) => ({ ...d, repeat: v }))}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
 function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }): ReactElement {
   const level = useStore(plantView, (v) => v.levels.get(t.id))
   const litres = level ?? t.initial
@@ -198,6 +275,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           value={t.drainDeviceIds}
           onChange={(ids) => set((x) => ({ ...x, drainDeviceIds: ids }))}
         />
+        <DemandEditor tank={t} set={set} />
         <DeviceSelect
           label='Level transmitter'
           schematic={schematic}

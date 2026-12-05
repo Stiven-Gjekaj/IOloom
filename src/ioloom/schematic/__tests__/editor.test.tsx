@@ -272,6 +272,16 @@ describe('the schematic editor', () => {
     fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: '' } })
     expect(tank().fillDeviceIds).toEqual([k1])
 
+    // A demand of 4 litres a second, which the teacher can change while the plant runs.
+    fireEvent.click(screen.getByRole('button', { name: 'Add demand step' }))
+    const flow = screen.getByLabelText('Demand step 1 flow (l/s)')
+    fireEvent.change(flow, { target: { value: '4' } })
+    fireEvent.keyDown(flow, { key: 'Enter' })
+    expect(tank().demand).toEqual({ steps: [{ from: 0, flow: 4 }], repeat: 0 })
+    expect(screen.getByTestId('demand-Tank 1').textContent).toBe('4')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove step 1' }))
+    expect(tank().demand).toBeUndefined()
+
     act(() => plantView.setState({ levels: new Map([[tank().id, 500]]), running: true }))
     expect(screen.getByRole('meter', { name: 'Level of Tank 1' }).getAttribute('aria-valuenow')).toBe('25')
     expect(screen.getByTestId('level-Tank 1').textContent).toBe('500 l (25 %)')
@@ -280,7 +290,7 @@ describe('the schematic editor', () => {
 
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 6; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 9; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
   })
