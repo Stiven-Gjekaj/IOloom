@@ -20,7 +20,8 @@ const tank: Tank = {
   initial: 40,
   fillRate: 10,
   drainRate: 5,
-  fillDeviceId: 'Y1',
+  fillDeviceIds: ['Y1'],
+  drainDeviceIds: [],
   switches: [{ deviceId: 'S2', at: 50 }],
 }
 const schematic: Schematic = {

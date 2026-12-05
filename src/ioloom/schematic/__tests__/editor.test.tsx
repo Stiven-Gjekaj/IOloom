@@ -265,7 +265,12 @@ describe('the schematic editor', () => {
     const k1 = schematicStore.getState().history.present.devices[0].id
     fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: k1 } })
     fireEvent.click(screen.getByRole('button', { name: 'Add switch' }))
-    expect(tank()).toMatchObject({ fillDeviceId: k1, switches: [{ deviceId: k1, at: 50 }] })
+    expect(tank()).toMatchObject({ fillDeviceIds: [k1], switches: [{ deviceId: k1, at: 50 }] })
+    // A second fill device, for example the second pump of a pump station.
+    fireEvent.change(screen.getByLabelText('Fill device 2'), { target: { value: k1 } })
+    expect(tank().fillDeviceIds).toEqual([k1, k1])
+    fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: '' } })
+    expect(tank().fillDeviceIds).toEqual([k1])
 
     act(() => plantView.setState({ levels: new Map([[tank().id, 500]]), running: true }))
     expect(screen.getByRole('meter', { name: 'Level of Tank 1' }).getAttribute('aria-valuenow')).toBe('25')
@@ -275,7 +280,7 @@ describe('the schematic editor', () => {
 
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 4; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 6; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
   })

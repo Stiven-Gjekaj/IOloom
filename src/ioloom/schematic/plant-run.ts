@@ -4,7 +4,14 @@
 // This file has no dependency on Node, Electron, or React.
 import { createStore } from 'zustand/vanilla'
 
-import { addFault as add, deviceDriven, type Fault, plantInputs, removeFault as remove, stepTank } from '../model/plant'
+import {
+  addFault as add,
+  type Fault,
+  plantInputs,
+  removeFault as remove,
+  runningDevices,
+  stepTank,
+} from '../model/plant'
 import type { Schematic } from '../model/schematic'
 import { isTrue, type LiveHost, liveKey, type LiveViewState } from './live'
 
@@ -59,9 +66,8 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     }
     const levels = new Map<string, number>()
     for (const t of s.tanks) {
-      const fill = t.fillDeviceId !== undefined && deviceDriven(s, t.fillDeviceId, isOn, now.faults)
-      const drain = t.drainDeviceId !== undefined && deviceDriven(s, t.drainDeviceId, isOn, now.faults)
-      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fill, drain, dt))
+      const { fills, drains } = runningDevices(s, t, isOn, now.faults)
+      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, dt))
     }
     const wanted = plantInputs(s, levels, now.faults)
     const forced = new Map(now.forced)

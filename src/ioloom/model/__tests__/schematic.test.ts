@@ -62,7 +62,8 @@ function sample(): Schematic {
         initial: 100,
         fillRate: 50,
         drainRate: 20,
-        fillDeviceId: 'd1',
+        fillDeviceIds: ['d1'],
+        drainDeviceIds: [],
         switches: [{ deviceId: 'd1', at: 80 }],
         transmitter: { deviceId: 'd1', max: 1000 },
       },
@@ -93,6 +94,18 @@ describe('the schematic files', () => {
     expect(fromFiles(files).tanks).toEqual([])
   })
 
+  it('reads a tank file of IOloom 1.0, which has one fill device and one drain device', () => {
+    const files = toFiles(sample())
+    const { fillDeviceIds: _f, drainDeviceIds: _d, ...old } = sample().tanks[0]
+    files[tankPath('t1')] = JSON.stringify({
+      formatVersion: 1,
+      tank: { ...old, fillDeviceId: 'd1', drainDeviceId: 'd2' },
+    })
+    expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: ['d1'], drainDeviceIds: ['d2'] })
+    files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: old })
+    expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: [], drainDeviceIds: [] })
+  })
+
   it('names a tank file that is not valid', () => {
     const files = toFiles(sample())
     files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: { ...sample().tanks[0], capacity: 0 } })
@@ -103,7 +116,8 @@ describe('the schematic files', () => {
     const s = sample()
     s.tanks[0] = {
       ...s.tanks[0],
-      drainDeviceId: 'd-unused',
+      fillDeviceIds: ['d1', 'd-unused'],
+      drainDeviceIds: ['d-unused'],
       switches: [...s.tanks[0].switches, { deviceId: 'd-unused', at: 20 }],
     }
     expect(dropDeadSignalLinks(s).tanks).toEqual(sample().tanks)

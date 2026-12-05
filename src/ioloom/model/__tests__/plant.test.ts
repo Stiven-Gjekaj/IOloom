@@ -9,6 +9,7 @@ import {
   newTank,
   plantInputs,
   removeFault,
+  runningDevices,
   stepTank,
 } from '../plant'
 import { emptySchematic, type Schematic, type SymbolCopy, type Tank } from '../schematic'
@@ -111,7 +112,7 @@ function plant(): { s: Schematic; w1: string; w2: string; y1: string; tank: Tank
     initial: 0,
     fillRate: 100,
     drainRate: 50,
-    fillDeviceId: y1,
+    fillDeviceIds: [y1],
     switches: [
       { deviceId: b.s1, at: 20 },
       { deviceId: b.s2, at: 80 },
@@ -127,11 +128,13 @@ const signalId = (s: Schematic, name: string) => s.signals.find((g) => g.name ==
 describe('the tank', () => {
   it('fills, drains, and stays between empty and full', () => {
     const t = { ...newTank('T'), capacity: 100, fillRate: 10, drainRate: 4 }
-    expect(stepTank(t, 50, true, false, 0.5)).toBe(55)
-    expect(stepTank(t, 50, true, true, 1)).toBe(56)
-    expect(stepTank(t, 50, false, true, 1)).toBe(46)
-    expect(stepTank(t, 98, true, false, 1)).toBe(100)
-    expect(stepTank(t, 2, false, true, 1)).toBe(0)
+    expect(stepTank(t, 50, 1, 0, 0.5)).toBe(55)
+    expect(stepTank(t, 50, 1, 1, 1)).toBe(56)
+    expect(stepTank(t, 50, 0, 1, 1)).toBe(46)
+    expect(stepTank(t, 98, 1, 0, 1)).toBe(100)
+    expect(stepTank(t, 2, 0, 1, 1)).toBe(0)
+    // Two pumps that run give two times the flow of one pump.
+    expect(stepTank(t, 50, 2, 1, 1)).toBe(66)
     expect(levelPercent(t, 25)).toBe(25)
   })
 
@@ -145,6 +148,29 @@ describe('the tank', () => {
     expect(plantInputs(s, new Map([[tank.id, 800]]), []).get('High')).toBe('TRUE')
     // With no level yet, the tank is at its initial level.
     expect(plantInputs(s, new Map(), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the devices of a tank', () => {
+  // The pumps P1 and P2 fill the tank, and the valve V1 empties it.
+  const out = (name: string, deviceId: string) =>
+    ({ id: name, name, dataType: 'BOOL', direction: 'Q', comment: '', fieldDevice: { deviceId } }) as const
+  const s: Schematic = {
+    ...emptySchematic(),
+    signals: [out('RunP1', 'P1'), out('RunP2', 'P2'), out('OpenV1', 'V1')],
+  }
+  const t: Tank = { ...newTank('T'), fillDeviceIds: ['P1', 'P2'], drainDeviceIds: ['V1'] }
+  const on = (names: string[]) => (name: string) => names.includes(name)
+
+  it('counts each fill device and each drain device that the PLC drives', () => {
+    expect(runningDevices(s, t, on([]), [])).toEqual({ fills: 0, drains: 0 })
+    expect(runningDevices(s, t, on(['RunP2']), [])).toEqual({ fills: 1, drains: 0 })
+    expect(runningDevices(s, t, on(['RunP1', 'RunP2', 'OpenV1']), [])).toEqual({ fills: 2, drains: 1 })
+  })
+
+  it('does not count a tripped pump', () => {
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: 'P1' }]
+    expect(runningDevices(s, t, on(['RunP1', 'RunP2']), tripped)).toEqual({ fills: 1, drains: 0 })
   })
 })
 

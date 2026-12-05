@@ -86,6 +86,40 @@ function DeviceSelect({
   )
 }
 
+/**
+ * A list of devices: one select for each device, and an empty select that adds one more. None
+ * removes the device from the list.
+ */
+function DeviceList({
+  label,
+  schematic,
+  value,
+  onChange,
+}: {
+  label: string
+  schematic: Schematic
+  value: string[]
+  onChange: (deviceIds: string[]) => void
+}): ReactElement {
+  return (
+    <>
+      {[...value, undefined].map((deviceId, i) => (
+        <DeviceSelect
+          key={i}
+          label={i === 0 ? label : `${label} ${i + 1}`}
+          schematic={schematic}
+          value={deviceId}
+          onChange={(id) => {
+            if (deviceId === undefined) {
+              if (id) onChange([...value, id])
+            } else onChange(id ? value.map((x, k) => (k === i ? id : x)) : value.filter((_, k) => k !== i))
+          }}
+        />
+      ))}
+    </>
+  )
+}
+
 function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }): ReactElement {
   const level = useStore(plantView, (v) => v.levels.get(t.id))
   const litres = level ?? t.initial
@@ -152,17 +186,17 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           min={0}
           onCommit={(v) => set((x) => ({ ...x, drainRate: v }))}
         />
-        <DeviceSelect
+        <DeviceList
           label='Fill device'
           schematic={schematic}
-          value={t.fillDeviceId}
-          onChange={(id) => set((x) => ({ ...x, fillDeviceId: id }))}
+          value={t.fillDeviceIds}
+          onChange={(ids) => set((x) => ({ ...x, fillDeviceIds: ids }))}
         />
-        <DeviceSelect
+        <DeviceList
           label='Drain device'
           schematic={schematic}
-          value={t.drainDeviceId}
-          onChange={(id) => set((x) => ({ ...x, drainDeviceId: id }))}
+          value={t.drainDeviceIds}
+          onChange={(ids) => set((x) => ({ ...x, drainDeviceIds: ids }))}
         />
         <DeviceSelect
           label='Level transmitter'

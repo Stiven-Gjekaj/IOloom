@@ -77,9 +77,23 @@ export function deviceDriven(
   )
 }
 
-/** The level of a tank after dt seconds, in litres. The level stays between 0 and the capacity. */
-export function stepTank(t: Tank, level: number, fill: boolean, drain: boolean, dt: number): number {
-  const next = level + ((fill ? t.fillRate : 0) - (drain ? t.drainRate : 0)) * dt
+/** The number of fill devices and of drain devices of a tank that the PLC drives now. */
+export function runningDevices(
+  s: Schematic,
+  t: Tank,
+  isOn: (signalName: string) => boolean,
+  faults: Fault[],
+): { fills: number; drains: number } {
+  const count = (deviceIds: string[]) => deviceIds.filter((d) => deviceDriven(s, d, isOn, faults)).length
+  return { fills: count(t.fillDeviceIds), drains: count(t.drainDeviceIds) }
+}
+
+/**
+ * The level of a tank after dt seconds, in litres, with the given number of fill devices and drain
+ * devices on. Each device gives the flow rate of the tank. The level stays between 0 and the capacity.
+ */
+export function stepTank(t: Tank, level: number, fills: number, drains: number, dt: number): number {
+  const next = level + (fills * t.fillRate - drains * t.drainRate) * dt
   return Math.min(t.capacity, Math.max(0, next))
 }
 
@@ -128,5 +142,15 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
 
 /** A new tank with the values of a small course tank. */
 export function newTank(name: string): Tank {
-  return { id: ids.next(), name, capacity: 1000, initial: 0, fillRate: 100, drainRate: 50, switches: [] }
+  return {
+    id: ids.next(),
+    name,
+    capacity: 1000,
+    initial: 0,
+    fillRate: 100,
+    drainRate: 50,
+    fillDeviceIds: [],
+    drainDeviceIds: [],
+    switches: [],
+  }
 }

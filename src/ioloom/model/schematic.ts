@@ -111,14 +111,14 @@ export interface Tank {
   capacity: number
   /** The level when the plant starts, in litres. */
   initial: number
-  /** The flow in, in litres per second, while the fill device is on. */
+  /** The flow in, in litres per second, of each fill device that is on. */
   fillRate: number
-  /** The flow out, in litres per second, while the drain device is on. */
+  /** The flow out, in litres per second, of each drain device that is on. */
   drainRate: number
-  /** The device that fills the tank, for example the valve -Y1 or the pump -M1. */
-  fillDeviceId?: string
-  /** The device that empties the tank, for example the valve -Y2. */
-  drainDeviceId?: string
+  /** The devices that fill the tank, for example the valve -Y1, or the pumps P-101A and P-101B. */
+  fillDeviceIds: string[]
+  /** The devices that empty the tank, for example the valve -Y2. */
+  drainDeviceIds: string[]
   /** The level switches. */
   switches: LevelSwitch[]
   /** The level transmitter: its signal goes from 0 at an empty tank to max at a full tank. */
@@ -185,18 +185,36 @@ const signalSchema = z.object({
 })
 
 const finite = z.number().finite()
-const tankSchema = z.object({
-  id,
-  name: z.string(),
-  capacity: finite.positive(),
-  initial: finite.nonnegative(),
-  fillRate: finite.nonnegative(),
-  drainRate: finite.nonnegative(),
-  fillDeviceId: id.optional(),
-  drainDeviceId: id.optional(),
-  switches: z.array(z.object({ deviceId: id, at: finite })),
-  transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
-})
+/**
+ * A tank file of IOloom 1.0 has one fill device in `fillDeviceId` and one drain device in
+ * `drainDeviceId`. They become the first items of the lists.
+ */
+function oldTankDevices(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null) return data
+  const { fillDeviceId, drainDeviceId, ...rest } = data as Record<string, unknown>
+  const list = (key: string, old: unknown) => (key in rest ? rest[key] : old === undefined ? [] : [old])
+  return {
+    ...rest,
+    fillDeviceIds: list('fillDeviceIds', fillDeviceId),
+    drainDeviceIds: list('drainDeviceIds', drainDeviceId),
+  }
+}
+
+const tankSchema = z.preprocess(
+  oldTankDevices,
+  z.object({
+    id,
+    name: z.string(),
+    capacity: finite.positive(),
+    initial: finite.nonnegative(),
+    fillRate: finite.nonnegative(),
+    drainRate: finite.nonnegative(),
+    fillDeviceIds: z.array(id),
+    drainDeviceIds: z.array(id),
+    switches: z.array(z.object({ deviceId: id, at: finite })),
+    transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
+  }),
+)
 
 const version = z.number().int().positive()
 const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
@@ -250,17 +268,17 @@ export function dropDeadSignalLinks(s: Schematic): Schematic {
   const dead = (deviceId: string | undefined) => deviceId !== undefined && !used.has(deviceId)
   const tanks = s.tanks.map((t) => {
     const switches = t.switches.filter((w) => used.has(w.deviceId))
+    const fillDeviceIds = t.fillDeviceIds.filter((d) => used.has(d))
+    const drainDeviceIds = t.drainDeviceIds.filter((d) => used.has(d))
     if (
-      !dead(t.fillDeviceId) &&
-      !dead(t.drainDeviceId) &&
+      fillDeviceIds.length === t.fillDeviceIds.length &&
+      drainDeviceIds.length === t.drainDeviceIds.length &&
       !dead(t.transmitter?.deviceId) &&
       switches.length === t.switches.length
     )
       return t
     changed = true
-    const next: Tank = { ...t, switches }
-    if (dead(t.fillDeviceId)) delete next.fillDeviceId
-    if (dead(t.drainDeviceId)) delete next.drainDeviceId
+    const next: Tank = { ...t, switches, fillDeviceIds, drainDeviceIds }
     if (dead(t.transmitter?.deviceId)) delete next.transmitter
     return next
   })
@@ -288,7 +306,7 @@ export function toFiles(s: Schematic): Record<string, string> {
   return files
 }
 
-function parse<T>(schema: z.ZodType<T>, files: Record<string, string>, path: string): T {
+function parse<T>(schema: z.ZodType<T, unknown>, files: Record<string, string>, path: string): T {
   const text = files[path]
   if (text === undefined) throw new SchematicFileError(path, 'the file is missing.')
   let data: unknown
