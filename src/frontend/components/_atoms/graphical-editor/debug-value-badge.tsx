@@ -5,7 +5,14 @@ import { useIsGraphicalEditorActive } from '../../_features/[workspace]/editor/g
 type DebugValueBadgeProps = {
   compositeKey: string
   variableType: string | undefined
-  position?: 'right' | 'left' | 'below'
+  /**
+   * Where the badge goes relative to its host node.
+   * - right, left, below: beside or under the node (FBD).
+   * - above-right, above-left: on a line above a one-line name in the vertical
+   *   center of the node, with the right or the left edges aligned (LD pin
+   *   variables). The badge grows away from the aligned edge.
+   */
+  position?: 'right' | 'left' | 'below' | 'above-right' | 'above-left'
 }
 
 /**
@@ -33,10 +40,15 @@ const DebugValueBadge = ({ compositeKey, variableType, position = 'right' }: Deb
     return null
   }
 
-  const positionClasses: Record<string, string> = {
+  // The above positions put the bottom edge of the badge 6 px above the
+  // vertical center of the node. 6 px is half of the 12 px line of the name
+  // (text-xs leading-3), so the badge stops where the name starts.
+  const positionClasses: Record<NonNullable<DebugValueBadgeProps['position']>, string> = {
     right: 'left-full ml-1 top-1/2 -translate-y-1/2',
     left: 'right-full mr-1 top-1/2 -translate-y-1/2',
     below: 'top-full mt-0.5 left-1/2 -translate-x-1/2',
+    'above-right': 'bottom-[calc(50%+6px)] right-0',
+    'above-left': 'bottom-[calc(50%+6px)] left-0',
   }
 
   return (
