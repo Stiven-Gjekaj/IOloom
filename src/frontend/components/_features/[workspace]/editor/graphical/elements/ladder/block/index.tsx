@@ -15,6 +15,7 @@ import {
 import { PLCPou } from '@root/middleware/shared/ports'
 import { pouLabelSource, relayoutRung } from '@root/middleware/shared/utils/ladder-layout'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { v4 as uuidv4 } from 'uuid'
 
 import {
@@ -63,6 +64,7 @@ const searchLibraryByPouName = (libraries: LibraryState['libraries'], pous: PLCP
 }
 
 const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: BlockElementProps<T>) => {
+  const { t } = useTranslation('ui')
   const store = useOpenPLCStoreApi()
   const pouName = useBoundPou()
   const editor = useBoundEditorModel()
@@ -609,7 +611,9 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
         }}
         className='h-[739px] w-[625px] select-none flex-col gap-8 px-14 py-4'
       >
-        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>Block Properties</ModalTitle>
+        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>
+          {t('blockModal.title')}
+        </ModalTitle>
         <div className='flex h-[587px] w-full justify-between'>
           <div id='container-modifier-variable' className='h-full w-[236px]'>
             <div className='flex h-full w-full flex-col gap-2'>
@@ -624,7 +628,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
           </div>
           <div id='preview' className='flex h-full w-[236px] flex-col gap-2'>
             <label htmlFor='name' className={labelStyle}>
-              Name:
+              {t('blockModal.name')}
             </label>
             <InputWithRef
               id='name'
@@ -640,7 +644,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
             {LadderBlockVariant.type === 'function' && LadderBlockVariant.extensible && (
               <>
                 <label htmlFor='inputs' className={labelStyle}>
-                  Inputs:
+                  {t('blockModal.inputs')}
                 </label>
                 <div className='flex items-center gap-1'>
                   <InputWithRef
@@ -663,7 +667,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
             )}
             <div className='flex items-center gap-2'>
               <label htmlFor='executionControlSwitch' className={labelStyle}>
-                Execution Control:
+                {t('blockModal.executionControl')}
               </label>
               <Switch.Root
                 className={cn(
@@ -681,7 +685,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
             </div>
 
             <label htmlFor='block-preview' className={labelStyle}>
-              Preview
+              {t('blockModal.preview')}
             </label>
             <div
               id='block-preview'
@@ -703,7 +707,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
             className='h-full w-[236px] items-center rounded-lg bg-neutral-100 text-center font-medium text-neutral-1000 dark:bg-neutral-850 dark:text-neutral-100'
             onClick={handleCloseModal}
           >
-            Cancel
+            {t('blockModal.cancel')}
           </button>
           <button
             className={
@@ -712,7 +716,7 @@ const BlockElement = <T extends object>({ isOpen, onClose, selectedNode }: Block
             disabled={!isFormValid || !isBlockDifferent}
             onClick={handleBlockSubmit}
           >
-            Ok
+            {t('blockModal.ok')}
           </button>
         </div>
       </ModalContent>

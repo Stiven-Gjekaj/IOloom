@@ -159,5 +159,21 @@
     "addComment": "Shto koment",
     "end": "Fund",
     "create": "Krijo shkallare të re"
+  },
+  "panel": {
+    "console": "Konsola",
+    "debug": "Korrigjuesi",
+    "search": "Kërko",
+    "plcLogs": "Regjistrat e PLC-së"
+  },
+  "blockModal": {
+    "title": "Vetitë e bllokut",
+    "name": "Emri:",
+    "inputs": "Hyrjet:",
+    "executionControl": "Kontrolli i ekzekutimit:",
+    "preview": "Parapamje",
+    "cancel": "Anulo",
+    "ok": "OK",
+    "search": "Kërko"
   }
 }

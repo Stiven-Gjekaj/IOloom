@@ -159,5 +159,21 @@
     "addComment": "Add comment",
     "end": "End",
     "create": "Create new rung"
+  },
+  "panel": {
+    "console": "Console",
+    "debug": "Debugger",
+    "search": "Search",
+    "plcLogs": "PLC Logs"
+  },
+  "blockModal": {
+    "title": "Block Properties",
+    "name": "Name:",
+    "inputs": "Inputs:",
+    "executionControl": "Execution Control:",
+    "preview": "Preview",
+    "cancel": "Cancel",
+    "ok": "Ok",
+    "search": "Search"
   }
 }
