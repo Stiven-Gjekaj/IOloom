@@ -5,6 +5,12 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- Display > Zoom makes the whole window larger or smaller, from 50 % to
+  200 % (upstream issue 1335). The keys are Ctrl or Cmd with `=`, `-`, and
+  `0`. IOloom keeps the zoom after a restart.
+
 ## 1.0.0-rc.1 "Jumper" (2026-12-05)
 
 The first release candidate of IOloom 1.0.0. It holds for two weeks of real
