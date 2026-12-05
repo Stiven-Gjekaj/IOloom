@@ -44,10 +44,10 @@ function twoSheets(): Schematic {
 }
 
 describe('the PDF export', () => {
-  it('writes one A3 landscape page for each sheet', async () => {
+  it('writes a page of contents, then one A3 landscape page for each sheet', async () => {
     const bytes = await schematicPdf(twoSheets(), undefined, 'Motor start')
     const doc = await PDFDocument.load(bytes)
-    expect(doc.getPageCount()).toBe(2)
+    expect(doc.getPageCount()).toBe(3)
     expect(doc.getPage(0).getSize()).toEqual({ width: 1190, height: 842 })
     expect(doc.getTitle()).toBe('Motor start')
   })

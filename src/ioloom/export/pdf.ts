@@ -1,4 +1,4 @@
-// Writes the sheets of a schematic as one PDF, one page for each sheet, from the same drawing
+// Writes the sheets of a schematic as one PDF: the table of contents, then one page for each sheet, from the same drawing
 // operations as the SVG. This file has no dependency on Node, Electron, or React.
 // `@pdf-lib/fontkit` has only a default export in its ESM build, so a namespace import does not work.
 import fontkit from '@pdf-lib/fontkit'
@@ -8,7 +8,7 @@ import type { Placement, Point, Schematic } from '../model/schematic'
 import { dynamicTextBox, PX_PER_PT } from '../qet/measure-text'
 import type { ElementSymbol, Primitive, StrokeStyle } from '../qet/model'
 import { rotate, SHEET } from '../schematic/geometry'
-import { type SheetOp, sheetOps } from '../schematic/sheet-ops'
+import { contentsPages, type SheetOp, sheetOps } from '../schematic/sheet-ops'
 
 /** The font of the PDF: a TrueType, OpenType, or WOFF font with the Latin letters. */
 export interface PdfFonts {
@@ -239,7 +239,7 @@ function drawOp(page: PDFPage, font: PDFFont, op: SheetOp): void {
 }
 
 /**
- * Writes each sheet of a schematic as one page of a PDF. With no fonts, the PDF uses Helvetica,
+ * Writes a schematic as a PDF: the table of contents, then each sheet on one page. With no fonts, the PDF uses Helvetica,
  * which has only the Western European letters.
  */
 export async function schematicPdf(s: Schematic, fonts?: PdfFonts, title = 'Schematic'): Promise<Uint8Array> {
@@ -255,6 +255,11 @@ export async function schematicPdf(s: Schematic, fonts?: PdfFonts, title = 'Sche
   doc.setTitle(title)
   doc.setCreator('IOloom')
   doc.setProducer('IOloom')
+  // The table of contents comes first; it gives the page of each sheet.
+  for (const ops of contentsPages(s)) {
+    const page = doc.addPage([SHEET.width, SHEET.height])
+    for (const op of ops) drawOp(page, font, op)
+  }
   s.sheets.forEach((_, i) => {
     const page = doc.addPage([SHEET.width, SHEET.height])
     for (const op of sheetOps(s, i)) drawOp(page, font, op)

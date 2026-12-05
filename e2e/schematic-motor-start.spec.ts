@@ -150,8 +150,9 @@ test('a motor start circuit is drawn, saved, opened again, and exported to PDF',
     await page.getByRole('button', { name: 'Export PDF', exact: true }).click()
     await expect(page.getByRole('status')).toContainText('Exported to', { timeout: 30000 })
     const pdf = await PDFDocument.load(readFileSync(pdfPath))
-    expect(pdf.getPageCount()).toBe(1)
-    expect(pdf.getPage(0).getSize()).toEqual({ width: 1190, height: 842 })
+    // The table of contents, then the one sheet.
+    expect(pdf.getPageCount()).toBe(2)
+    expect(pdf.getPage(1).getSize()).toEqual({ width: 1190, height: 842 })
   } finally {
     await closeApp(app)
   }
