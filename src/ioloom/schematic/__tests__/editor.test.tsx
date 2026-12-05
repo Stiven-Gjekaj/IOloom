@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { addWire, ids } from '../../model/ops'
+import { newTank } from '../../model/plant'
 import type { Signal, SymbolCopy } from '../../model/schematic'
 import { SchematicEditor } from '../editor'
 import type { SchematicHost } from '../host'
@@ -214,7 +215,9 @@ describe('the schematic editor', () => {
         ...x,
         signals: [
           { id: 'g', name: 'High', dataType: 'BOOL', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
+          { id: 'a', name: 'Level', dataType: 'INT', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
         ],
+        tanks: [{ ...newTank('T'), transmitter: { deviceId: k1, min: 5530, max: 27648 } }],
       })),
     )
 
@@ -241,6 +244,18 @@ describe('the schematic editor', () => {
     expect(faults.textContent).toContain('-K1 is tripped')
     expect(faults.textContent).toContain('High is stuck at TRUE')
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(plantView.getState().faults).toEqual([])
+
+    // The analog signal of the transmitter sticks at a value, or goes out of its range.
+    act(() => schematicStore.getState().setPage('sheets'))
+    act(() => schematicStore.getState().select({ placements: [p1], wires: [] }))
+    fireEvent.change(screen.getByLabelText('Stuck value of Level'), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Stuck at value' }))
+    expect(plantView.getState().faults).toEqual([{ kind: 'stuck', signalId: 'a', value: 1000 }])
+    expect(screen.getByLabelText('Analog fault of Level').textContent).toContain('stuck at 1000')
+    fireEvent.click(screen.getByRole('button', { name: 'Below range' }))
+    expect(plantView.getState().faults).toEqual([{ kind: 'range', signalId: 'a', high: false }])
+    fireEvent.click(screen.getByRole('button', { name: 'No fault' }))
     expect(plantView.getState().faults).toEqual([])
   })
 
