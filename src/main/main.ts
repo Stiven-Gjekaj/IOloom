@@ -437,7 +437,7 @@ const createMainWindow = async () => {
   // mainWindow.webContents.send('editor:getBaseTypes', _editorService.getBaseTypes())
 
   // Handles the creation of the menu
-  const menuBuilder = new MenuBuilder(mainWindow, updateService, autosaveSetting, courseModeSetting)
+  const menuBuilder = new MenuBuilder(mainWindow, updateService, autosaveSetting, courseModeSetting, uiZoomSetting)
   void menuBuilder.buildMenu()
   activeMenuBuilder = menuBuilder
 

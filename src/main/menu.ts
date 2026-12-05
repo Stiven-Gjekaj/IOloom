@@ -5,6 +5,7 @@ import { ProjectService } from '../backend/editor/services'
 import type { AutosaveSetting } from './modules/autosave'
 import type { CourseModeSetting } from './modules/course-mode'
 import { store } from './modules/store'
+import type { UiZoomSetting } from './modules/ui-zoom'
 import type { UpdateService } from './modules/updater'
 
 /**
@@ -24,6 +25,7 @@ export default class MenuBuilder {
   private updates: UpdateService | undefined
   private autosave: AutosaveSetting | undefined
   private courseMode: CourseModeSetting | undefined
+  private uiZoom: UiZoomSetting | undefined
   private projectOpen = false
   /** Whether a debug session is open, which makes the editing menu items read-only. */
   private debuggerActive = false
@@ -55,12 +57,40 @@ export default class MenuBuilder {
     updates?: UpdateService,
     autosave?: AutosaveSetting,
     courseMode?: CourseModeSetting,
+    uiZoom?: UiZoomSetting,
   ) {
     this.mainWindow = mainWindow
     this.projectService = new ProjectService(mainWindow)
     this.updates = updates
     this.autosave = autosave
     this.courseMode = courseMode
+    this.uiZoom = uiZoom
+  }
+
+  /**
+   * The zoom of the whole window (upstream issue 1335). English only, like the
+   * autosave toggle. The hidden items give the same commands to the plus key and
+   * to the keys of the number pad.
+   */
+  private zoomItem(): MenuItemConstructorOptions {
+    const uiZoom = this.uiZoom
+    const zoomIn = () => uiZoom?.zoomIn()
+    const zoomOut = () => uiZoom?.zoomOut()
+    const reset = () => uiZoom?.reset()
+    const hidden = { visible: false, acceleratorWorksWhenHidden: true }
+    return {
+      label: 'Zoom',
+      enabled: uiZoom !== undefined,
+      submenu: [
+        { label: i18n.t('menu:display.submenu.zoomIn'), accelerator: 'CmdOrCtrl+=', click: zoomIn },
+        { label: i18n.t('menu:display.submenu.zoomOut'), accelerator: 'CmdOrCtrl+-', click: zoomOut },
+        { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', click: reset },
+        { label: 'Zoom In (Plus)', accelerator: 'CmdOrCtrl+Plus', click: zoomIn, ...hidden },
+        { label: 'Zoom In (Number Pad)', accelerator: 'CmdOrCtrl+numadd', click: zoomIn, ...hidden },
+        { label: 'Zoom Out (Number Pad)', accelerator: 'CmdOrCtrl+numsub', click: zoomOut, ...hidden },
+        { label: 'Reset Zoom (Number Pad)', accelerator: 'CmdOrCtrl+num0', click: reset, ...hidden },
+      ],
+    }
   }
 
   /** The course mode toggle. English only, like the autosave toggle. */
@@ -555,20 +585,7 @@ export default class MenuBuilder {
           enabled: false,
         },
         { type: 'separator' },
-        {
-          label: 'Zoom', // Todo: i18n.t('menu:display.submenu.zoom') have to be added
-          enabled: false,
-          submenu: [
-            {
-              label: i18n.t('menu:display.submenu.zoomIn'),
-              accelerator: 'Cmd+Plus',
-            },
-            {
-              label: i18n.t('menu:display.submenu.zoomOut'),
-              accelerator: 'Cmd+-',
-            },
-          ],
-        },
+        this.zoomItem(),
         { type: 'separator' },
         {
           label: i18n.t('menu:display.submenu.switchPerspective'),
@@ -887,20 +904,7 @@ export default class MenuBuilder {
             accelerator: '',
           },
           { type: 'separator' },
-          {
-            label: 'Zoom',
-            enabled: false,
-            submenu: [
-              {
-                label: i18n.t('menu:display.submenu.zoomIn'),
-                accelerator: 'Ctrl+Plus',
-              },
-              {
-                label: i18n.t('menu:display.submenu.zoomOut'),
-                accelerator: 'Ctrl+-',
-              },
-            ],
-          },
+          this.zoomItem(),
           { type: 'separator' },
           {
             label: i18n.t('menu:display.submenu.switchPerspective'),
