@@ -122,6 +122,27 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 ### P8: language fixes and quality of life
 
 - F3 and Q3 (see [the work items](#the-work-items)).
+- The test of each issue. The unit tests run in the unit test job of CI.
+  The e2e tests run in the issue e2e job (`ci-e2e-issues.yml`), except
+  `npm audit`, which the dependency audit job checks.
+
+| Issue | Upstream | Test |
+|---|---|---|
+| #12 EXTENDS lost on compile | #1264 | `pou-header-clauses.test.ts`, `empty-pou-emission.test.ts` |
+| #13 METHOD with its own VAR | #1265 | `pou-text-parser.test.ts` |
+| #14 ABSTRACT and INTERFACE | #1266 | `pou-interface.test.ts`, `interface-emission.test.ts`, `e2e/interface-pou.spec.ts` |
+| #15 Characters outside the Latin set | #1171 | `font-fallback.test.ts`, `system-fallback.test.ts`, `e2e/export-pdf-non-latin.spec.ts` |
+| #16 C block with an installed library | #1107 | `arduino-cli-config.test.ts` |
+| #17 Python block instances | #1131 | `generateSTCode.test.ts` |
+| #18 A POU service for each window | #326 | `src/main/__tests__/pou-service-once.test.ts`, `window-reopen.handler.test.ts` |
+| #19 `npm audit` fails | #946 | the dependency audit job of CI |
+| #20 Parameters of a block call | #576 | `fb-call-parameters.test.ts`, `e2e/fb-call-parameters.spec.ts` |
+| #21 Auto-connect in FBD | #539 | `auto-connect.test.ts`, `e2e/fbd-auto-connect.spec.ts` |
+| #22 Delete unused elements | #552 | `find-unused.test.ts`, `e2e/find-unused.spec.ts` |
+| #23 Initial value dialog | #1184 | `structured-initial-value.test.ts`, `initial-value-dialog.test.tsx`, `e2e/initial-value-dialog.spec.ts` |
+| #24 Filter of the basic types | #620 | `variables-filter.test.tsx` |
+| #25 Comments column for a UDT | #450 | `documentation-column.test.tsx` |
+| #26 Examples on the start screen | #245 | `example-projects.test.ts`, `e2e/example-projects.spec.ts` |
 
 ### P9: schematic exchange and reports
 
