@@ -8,7 +8,7 @@ import {
   planLiveTags,
   readLiveTags,
   runLiveCycle,
-} from '../live-tags'
+} from '../hmi-live-tags'
 
 const T = HMI_TAG_TYPE
 const instances = [{ name: 'instance0', program: 'main' }]

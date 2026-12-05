@@ -4,7 +4,7 @@
  */
 import type { HmiProgramInstance } from '../../backend/shared/hmi/artefact/tag-resolver'
 import type { HmiPreviewTag, HmiTagValue } from '../../middleware/shared/ports/hmi-preview-types'
-import { type HmiLiveDebugger, type HmiLiveTag, planLiveTags, runLiveCycle, type TargetEndian } from './live-tags'
+import { type HmiLiveDebugger, type HmiLiveTag, planLiveTags, runLiveCycle, type TargetEndian } from './hmi-live-tags'
 
 /** How often the live preview reads and writes the PLC. */
 export const HMI_LIVE_PERIOD_MS = 200

@@ -1,10 +1,10 @@
 // Seam: the live HMI preview. While a debug session runs on the simulator, the screens of the HMI designer's preview
-// read and write the PLC's variables through the debug session (src/ioloom/hmi/live-loop.ts).
+// read and write the PLC's variables through the debug session (src/ioloom/seams/hmi-live-loop.ts).
 import { useEffect, useRef, useState } from 'react'
 
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../../frontend/store'
 import { useDebugger } from '../../middleware/shared/providers'
-import { type HmiLiveContext, HmiLiveLoop, type HmiLiveSource, type HmiLiveStatus } from '../hmi/live-loop'
+import { type HmiLiveContext, HmiLiveLoop, type HmiLiveSource, type HmiLiveStatus } from './hmi-live-loop'
 
 /** The refusal of a debug session that has no plain write. */
 const NO_PLAIN_WRITE = 'This debug session cannot write a variable without a force.'

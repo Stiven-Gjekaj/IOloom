@@ -1,6 +1,6 @@
 import type { HmiPreviewTag, HmiTagValue } from '../../../middleware/shared/ports/hmi-preview-types'
-import { HMI_LIVE_PERIOD_MS, type HmiLiveContext, HmiLiveLoop, type HmiLiveStatus } from '../live-loop'
-import { HMI_TAG_TYPE } from '../live-tags'
+import { HMI_LIVE_PERIOD_MS, type HmiLiveContext, HmiLiveLoop, type HmiLiveStatus } from '../hmi-live-loop'
+import { HMI_TAG_TYPE } from '../hmi-live-tags'
 
 const debugMapJson = JSON.stringify({ leaves: [{ path: 'INSTANCE0.GREEN_S', arrayIdx: 0, elemIdx: 4 }] })
 const greenS: HmiPreviewTag = { tag: 0, path: 'CONFIG0.RES0.INSTANCE0.MAIN.GREEN_S', type: HMI_TAG_TYPE.INT, size: 2 }

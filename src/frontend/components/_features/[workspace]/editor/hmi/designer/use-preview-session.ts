@@ -3,7 +3,7 @@
  * frames (also while a build runs), paints changed rows, keeps element bounds, applies live property edits and follows
  * structural edits without a build.
  */
-import type { HmiLiveSource } from '@root/ioloom/hmi/live-loop'
+import type { HmiLiveSource } from '@root/ioloom/seams/hmi-live-loop'
 import type { HmiPreviewSession } from '@root/middleware/shared/ports/hmi-preview-port'
 import type {
   HmiBuildStep,

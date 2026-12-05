@@ -253,7 +253,7 @@ the CLI) generate no factory and never link either file.
 IOloom: the preview also runs live on the OpenPLC Simulator. In a debug session on the simulator the designer shows
 the preview in run mode and editing stays locked. `hmi_pv_tags_live` installs a tag access (`hmi_set_tag_access`)
 whose values the page puts with `hmi_pv_tag_put`; the host lists the tags that screens wrote, and the page takes them
-with `hmi_pv_tag_write_list` and `hmi_pv_tag_get`. The editor's tag bridge (`src/ioloom/hmi/live-tags.ts`) finds the
+with `hmi_pv_tag_write_list` and `hmi_pv_tag_get`. The editor's tag bridge (`src/ioloom/seams/hmi-live-tags.ts`) finds the
 debug index of each tag in the debug map of the build, reads the tags every 200 ms, and writes what screens wrote with
 DEBUG_SET flag 2, which writes the value without a force. A value of a tag that a screen wrote in the same exchange is
 not put, because the PLC was read before the write reached it. Without `hmi_pv_tags_live` the unit keeps its own
