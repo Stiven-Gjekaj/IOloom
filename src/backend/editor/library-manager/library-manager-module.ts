@@ -90,18 +90,21 @@ export class LibraryManagerModule {
   private registryPath: string
   private bundledDir: string
   private hmiWidgetsDir: string
+  private plcLibrariesDir: string
   private catalogTransport: CatalogTransportPort
 
   constructor(opts?: {
     librariesDir?: string
     bundledDir?: string
     hmiWidgetsDir?: string
+    plcLibrariesDir?: string
     catalogTransport?: CatalogTransportPort
   }) {
     this.librariesDir = opts?.librariesDir ?? join(app.getPath('userData'), 'libraries')
     this.registryPath = join(this.librariesDir, 'registry.json')
     this.bundledDir = opts?.bundledDir ?? this.resolveDefaultBundledDir()
     this.hmiWidgetsDir = opts?.hmiWidgetsDir ?? this.resolveDefaultHmiWidgetsDir()
+    this.plcLibrariesDir = opts?.plcLibrariesDir ?? this.resolveDefaultPlcLibrariesDir()
     // The catalog transport is injected so tests can stub HTTP — the
     // default desktop impl reads `OPENPLC_EDGE_API_URL` lazily on
     // every request, so it picks up env changes without restarting.
@@ -143,9 +146,20 @@ export class LibraryManagerModule {
     return existsSync(fromApp) ? fromApp : join(process.cwd(), 'vendor', 'hmi-widgets')
   }
 
-  /** The `.stlib` files of the bundled directories, strucpp's first, each sorted by file name. */
+  /**
+   * The PLC libraries of IOloom (`resources/plc-libraries/`, for example the BCD functions): the folder in a checkout,
+   * `process.resourcesPath/plc-libraries/` when packaged. `npm run build:plc-libraries` makes each `.stlib` from its
+   * ST sources in `resources/plc-libraries/sources/`.
+   */
+  private resolveDefaultPlcLibrariesDir(): string {
+    if (app.isPackaged) return join(process.resourcesPath, 'plc-libraries')
+    const fromApp = join(app.getAppPath(), 'resources', 'plc-libraries')
+    return existsSync(fromApp) ? fromApp : join(process.cwd(), 'resources', 'plc-libraries')
+  }
+
+  /** The `.stlib` files of the bundled directories: strucpp's, IOloom's, then the HMI widgets, each sorted by name. */
   private bundledFiles(): string[] {
-    return [this.bundledDir, this.hmiWidgetsDir].flatMap((dir) =>
+    return [this.bundledDir, this.plcLibrariesDir, this.hmiWidgetsDir].flatMap((dir) =>
       existsSync(dir)
         ? readdirSync(dir)
             .filter((f) => f.endsWith('.stlib'))
