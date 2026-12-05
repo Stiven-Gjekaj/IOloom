@@ -3,6 +3,7 @@
  * frames (also while a build runs), paints changed rows, keeps element bounds, applies live property edits and follows
  * structural edits without a build.
  */
+import type { HmiLiveSource } from '@root/ioloom/hmi/live-loop'
 import type { HmiPreviewSession } from '@root/middleware/shared/ports/hmi-preview-port'
 import type {
   HmiBuildStep,
@@ -67,6 +68,8 @@ export interface PreviewControls extends PreviewState {
   setLive: (screen: string, element: string, property: string, value: string) => boolean
   /** Whether the running module shows the screen's source as it reads now, so its build only catches up. */
   showsSource: () => boolean
+  /** IOloom: the tags of the running module and their exchange, for the live preview on the simulator. */
+  liveSource: HmiLiveSource
 }
 
 export interface PreviewSessionOptions {
@@ -470,5 +473,13 @@ export function usePreviewSession({
 
   const showsSource = useCallback(() => shownRef.current !== null && shownRef.current === modelRef.current, [])
 
-  return { ...state, built: withLive, rebuild, pointer, key, setLive, showsSource }
+  const liveSource = useMemo(
+    (): HmiLiveSource => ({
+      tags: () => session.current?.tags() ?? Promise.reject(new Error('The preview was closed')),
+      exchange: (values) => session.current?.exchange(values) ?? Promise.reject(new Error('The preview was closed')),
+    }),
+    [],
+  )
+
+  return { ...state, built: withLive, rebuild, pointer, key, setLive, showsSource, liveSource }
 }
