@@ -91,6 +91,26 @@ describe('the schematic seams', () => {
     await expect(bridge.openImport(['exe' as never])).rejects.toThrow('not valid')
   })
 
+  it('opens a QElectroTech project or a DXF drawing, and writes them with their file types', async () => {
+    const source = join(work, 'plant.qet')
+    writeFileSync(source, '<project/>')
+    const { bridge, dialog } = setup(join(work, 'out.dxf'), source)
+    expect((await bridge.openImport(['qet', 'dxf']))?.name).toBe('plant.qet')
+    expect(dialog.showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: [
+          { name: 'Supported files', extensions: ['qet', 'dxf'] },
+          { name: 'QElectroTech project', extensions: ['qet'] },
+          { name: 'DXF drawing', extensions: ['dxf'] },
+        ],
+      }),
+    )
+    await bridge.saveExport('sheet.dxf', 'dxf', new TextEncoder().encode('0\nEOF\n'))
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: [{ name: 'DXF drawing', extensions: ['dxf'] }] }),
+    )
+  })
+
   it('gives the font of the PDF from the main process', async () => {
     const ipc = fakeIpc()
     registerSchematicIpc({

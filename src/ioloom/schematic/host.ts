@@ -3,10 +3,10 @@
 import type { ProgramVariable, Use } from '../program/program'
 import type { LiveHost } from './live'
 
-export type ExportKind = 'pdf' | 'svg' | 'png' | 'csv' | 'xlsx'
+export type ExportKind = 'pdf' | 'svg' | 'png' | 'csv' | 'xlsx' | 'dxf' | 'qet'
 
-/** The kinds of file that the import of the I/O list reads. */
-export type ImportKind = 'csv' | 'xlsx'
+/** The kinds of file that an import reads: an I/O list (CSV, XLSX), a QElectroTech project, or a DXF drawing. */
+export type ImportKind = 'csv' | 'xlsx' | 'qet' | 'dxf'
 
 /** A file that the user opened: its name and its bytes. */
 export interface OpenedFile {

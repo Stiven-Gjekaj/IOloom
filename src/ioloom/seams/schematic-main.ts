@@ -16,9 +16,13 @@ const FILTERS: Record<ExportKind, Electron.FileFilter> = {
   png: { name: 'PNG image', extensions: ['png'] },
   csv: { name: 'CSV table', extensions: ['csv'] },
   xlsx: { name: 'Excel workbook', extensions: ['xlsx'] },
+  dxf: { name: 'DXF drawing', extensions: ['dxf'] },
+  qet: { name: 'QElectroTech project', extensions: ['qet'] },
 }
 
-/** The largest file that an import reads. An I/O list is much smaller. */
+const IMPORT_KINDS: ImportKind[] = ['csv', 'xlsx', 'qet', 'dxf']
+
+/** The largest file that an import reads. An I/O list, a project, and a drawing of a course are much smaller. */
 const IMPORT_LIMIT = 20 * 1024 * 1024
 
 export interface SchematicMainDeps {
@@ -55,12 +59,16 @@ export function registerSchematicIpc(deps: SchematicMainDeps): void {
       return r.filePath
     },
     [SCHEMATIC_CHANNELS.openImport]: async (_e, kinds): Promise<OpenedFile | null> => {
-      const valid = Array.isArray(kinds) && kinds.length > 0 && kinds.every((k) => k === 'csv' || k === 'xlsx')
+      const valid =
+        Array.isArray(kinds) && kinds.length > 0 && kinds.every((k) => IMPORT_KINDS.includes(k as ImportKind))
       if (!valid) throw new Error('The import request is not valid.')
       const extensions = (kinds as ImportKind[]).flatMap((k) => FILTERS[k].extensions)
       const options: Electron.OpenDialogOptions = {
         properties: ['openFile'],
-        filters: [{ name: 'I/O list', extensions }, ...(kinds as ImportKind[]).map((k) => FILTERS[k])],
+        filters: [
+          { name: kinds.every((k) => k === 'csv' || k === 'xlsx') ? 'I/O list' : 'Supported files', extensions },
+          ...(kinds as ImportKind[]).map((k) => FILTERS[k]),
+        ],
       }
       const window = deps.getWindow()
       const r = window ? await deps.dialog.showOpenDialog(window, options) : await deps.dialog.showOpenDialog(options)
