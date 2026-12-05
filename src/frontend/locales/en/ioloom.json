@@ -48,5 +48,52 @@
     "low": "Scaled value of {{name}} at the lowest raw value",
     "high": "Scaled value of {{name}} at the highest raw value",
     "unit": "Unit of {{name}}"
+  },
+  "schematic": {
+    "editor": "Schematic editor",
+    "tools": "Schematic tools",
+    "selectKey": "Select (V)",
+    "wireKey": "Wire (W)",
+    "rotateKey": "Rotate (R)",
+    "align": "Align",
+    "alignMenu": "Align…",
+    "alignLeft": "Left",
+    "alignCenterX": "Centre (vertical line)",
+    "alignRight": "Right",
+    "alignTop": "Top",
+    "alignCenterY": "Middle (horizontal line)",
+    "alignBottom": "Bottom",
+    "find": "Find a device",
+    "sheets": "Sheets",
+    "select": "Select",
+    "wire": "Wire",
+    "undo": "Undo",
+    "redo": "Redo",
+    "rotate": "Rotate",
+    "delete": "Delete",
+    "copy": "Copy",
+    "paste": "Paste",
+    "zoomToFit": "Zoom to fit",
+    "page": "Page",
+    "addSheet": "+ Sheet",
+    "deleteSheet": "Delete sheet"
+  },
+  "live": {
+    "valueOf": "Value of {{name}}",
+    "forced": "forced",
+    "forceValueOf": "Force value of {{name}}",
+    "forceTrue": "Force TRUE",
+    "forceFalse": "Force FALSE",
+    "force": "Force",
+    "release": "Release"
+  },
+  "symbols": {
+    "search": "Search symbols",
+    "importFile": "Import file…",
+    "importFolder": "Import folder…",
+    "openSchematic": "Open schematic"
+  },
+  "xref": {
+    "show": "Show the device in the schematic"
   }
 }

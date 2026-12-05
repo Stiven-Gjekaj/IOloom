@@ -1,6 +1,7 @@
 // The schematic editor: the tool bar, the sheet tabs, the drawing area, and the properties of the
 // selection. It uses only React and the store. The seam gives it the host.
 import { type KeyboardEvent, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 
 import { sheetToDxf } from '../exchange/dxf'
@@ -218,6 +219,7 @@ export interface SchematicEditorProps {
 }
 
 export function SchematicEditor({ host, projectName }: SchematicEditorProps): ReactElement {
+  const { t } = useTranslation('ioloom')
   const s = useStore(schematicStore)
   const faults = useStore(plantView, (v) => v.faults)
   const schematic = s.history.present
@@ -458,45 +460,45 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       ref={root}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      aria-label='Schematic editor'
+      aria-label={t('schematic.editor')}
       className='flex h-full w-full flex-col overflow-hidden bg-white outline-none dark:bg-neutral-950'
     >
       <div
         role='toolbar'
-        aria-label='Schematic tools'
+        aria-label={t('schematic.tools')}
         className='flex flex-wrap items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
       >
         <button
           type='button'
           className={`${button} ${s.tool === 'select' ? active : ''}`}
           onClick={() => s.setTool('select')}
-          title='Select (V)'
+          title={t('schematic.selectKey')}
         >
-          Select
+          {t('schematic.select')}
         </button>
         <button
           type='button'
           className={`${button} ${s.tool === 'wire' ? active : ''}`}
           onClick={() => s.setTool('wire')}
-          title='Wire (W)'
+          title={t('schematic.wireKey')}
         >
-          Wire
+          {t('schematic.wire')}
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button type='button' className={button} onClick={() => s.undo()} disabled={s.history.past.length === 0}>
-          Undo
+          {t('schematic.undo')}
         </button>
         <button type='button' className={button} onClick={() => s.redo()} disabled={s.history.future.length === 0}>
-          Redo
+          {t('schematic.redo')}
         </button>
         <button
           type='button'
           className={button}
           onClick={() => s.rotateSelection()}
           disabled={n === 0}
-          title='Rotate (R)'
+          title={t('schematic.rotateKey')}
         >
-          Rotate
+          {t('schematic.rotate')}
         </button>
         <button
           type='button'
@@ -504,16 +506,16 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           onClick={() => s.deleteSelection()}
           disabled={n + s.selection.wires.length === 0}
         >
-          Delete
+          {t('schematic.delete')}
         </button>
         <button type='button' className={button} onClick={() => s.copySelection()} disabled={n === 0}>
-          Copy
+          {t('schematic.copy')}
         </button>
         <button type='button' className={button} onClick={() => s.paste()} disabled={!s.clipboard}>
-          Paste
+          {t('schematic.paste')}
         </button>
         <select
-          aria-label='Align'
+          aria-label={t('schematic.align')}
           className={input}
           value=''
           disabled={n < 2}
@@ -521,27 +523,27 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
             if (e.target.value) s.align(e.target.value as Parameters<typeof s.align>[0])
           }}
         >
-          <option value=''>Align…</option>
-          <option value='left'>Left</option>
-          <option value='center-x'>Centre (vertical line)</option>
-          <option value='right'>Right</option>
-          <option value='top'>Top</option>
-          <option value='center-y'>Middle (horizontal line)</option>
-          <option value='bottom'>Bottom</option>
+          <option value=''>{t('schematic.alignMenu')}</option>
+          <option value='left'>{t('schematic.alignLeft')}</option>
+          <option value='center-x'>{t('schematic.alignCenterX')}</option>
+          <option value='right'>{t('schematic.alignRight')}</option>
+          <option value='top'>{t('schematic.alignTop')}</option>
+          <option value='center-y'>{t('schematic.alignCenterY')}</option>
+          <option value='bottom'>{t('schematic.alignBottom')}</option>
         </select>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button type='button' className={button} onClick={fit} title='Zoom to fit (F)'>
-          Zoom to fit
+          {t('schematic.zoomToFit')}
         </button>
         <button type='button' className={button} onClick={fitPage}>
-          Page
+          {t('schematic.page')}
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <input
           ref={findInput}
           type='search'
-          aria-label='Find a device'
-          placeholder='Find a device'
+          aria-label={t('schematic.find')}
+          placeholder={t('schematic.find')}
           className={`${input} w-32`}
           value={query}
           onChange={(e) => {
@@ -600,7 +602,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
 
       <div
         role='tablist'
-        aria-label='Sheets'
+        aria-label={t('schematic.sheets')}
         className='flex items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
       >
         {schematic.sheets.map((sh, i) => (
@@ -620,10 +622,10 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           </button>
         ))}
         <button type='button' className={button} onClick={() => s.addSheet()} aria-label='Add a sheet'>
-          + Sheet
+          {t('schematic.addSheet')}
         </button>
         <button type='button' className={button} onClick={() => s.deleteSheet()} disabled={schematic.sheets.length < 2}>
-          Delete sheet
+          {t('schematic.deleteSheet')}
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button

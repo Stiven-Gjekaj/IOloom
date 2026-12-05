@@ -48,5 +48,52 @@
     "low": "Vlera e shkallëzuar e {{name}} në vlerën më të ulët",
     "high": "Vlera e shkallëzuar e {{name}} në vlerën më të lartë",
     "unit": "Njësia e {{name}}"
+  },
+  "schematic": {
+    "editor": "Redaktori i skemës",
+    "tools": "Mjetet e skemës",
+    "selectKey": "Zgjidh (V)",
+    "wireKey": "Tel (W)",
+    "rotateKey": "Rrotullo (R)",
+    "align": "Rreshto",
+    "alignMenu": "Rreshto…",
+    "alignLeft": "Majtas",
+    "alignCenterX": "Qendër (vijë vertikale)",
+    "alignRight": "Djathtas",
+    "alignTop": "Lart",
+    "alignCenterY": "Mes (vijë horizontale)",
+    "alignBottom": "Poshtë",
+    "find": "Gjej një pajisje",
+    "sheets": "Fletët",
+    "select": "Zgjidh",
+    "wire": "Tel",
+    "undo": "Zhbëj",
+    "redo": "Ribëj",
+    "rotate": "Rrotullo",
+    "delete": "Fshi",
+    "copy": "Kopjo",
+    "paste": "Ngjit",
+    "zoomToFit": "Përshtat pamjen",
+    "page": "Faqja",
+    "addSheet": "+ Fletë",
+    "deleteSheet": "Fshi fletën"
+  },
+  "live": {
+    "valueOf": "Vlera e {{name}}",
+    "forced": "e detyruar",
+    "forceValueOf": "Vlera e detyruar e {{name}}",
+    "forceTrue": "Detyro TRUE",
+    "forceFalse": "Detyro FALSE",
+    "force": "Detyro",
+    "release": "Liro"
+  },
+  "symbols": {
+    "search": "Kërko simbole",
+    "importFile": "Importo skedar…",
+    "importFolder": "Importo dosje…",
+    "openSchematic": "Hap skemën elektrike"
+  },
+  "xref": {
+    "show": "Shfaq pajisjen në skemën elektrike"
   }
 }

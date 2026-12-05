@@ -1,6 +1,7 @@
 // The library browser: it shows the symbols of the user library, with a search and the import.
 // It uses only React. The seam gives it the API to the user library and the language.
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { ImportResult, ListResult, SymbolLibraryApi } from './api'
 import { displayName, searchSymbols, type SymbolEntry } from './library-index'
@@ -36,6 +37,7 @@ function Thumbnail({ api, id }: { api: SymbolLibraryApi; id: string }): ReactEle
 }
 
 export function SymbolLibrary({ api, lang, onPick }: SymbolLibraryProps): ReactElement {
+  const { t } = useTranslation('ioloom')
   const [list, setList] = useState<ListResult | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -93,8 +95,8 @@ export function SymbolLibrary({ api, lang, onPick }: SymbolLibraryProps): ReactE
         <span className='font-caption text-xs font-medium'>Symbols</span>
         <input
           type='search'
-          aria-label='Search symbols'
-          placeholder='Search symbols'
+          aria-label={t('symbols.search')}
+          placeholder={t('symbols.search')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className='h-8 min-w-0 flex-1 rounded-lg bg-neutral-100 px-2 font-caption text-xs focus:outline-none dark:bg-brand-dark'
@@ -102,7 +104,7 @@ export function SymbolLibrary({ api, lang, onPick }: SymbolLibraryProps): ReactE
       </div>
       <div className='flex gap-1 px-1 py-1'>
         <button type='button' className={button} disabled={busy} onClick={() => void runImport(() => api.importFile())}>
-          + Import file…
+          + {t('symbols.importFile')}
         </button>
         <button
           type='button'
@@ -110,7 +112,7 @@ export function SymbolLibrary({ api, lang, onPick }: SymbolLibraryProps): ReactE
           disabled={busy}
           onClick={() => void runImport(() => api.importFolder())}
         >
-          + Import folder…
+          + {t('symbols.importFolder')}
         </button>
       </div>
 
