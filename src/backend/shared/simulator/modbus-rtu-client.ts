@@ -617,7 +617,7 @@ export class ModbusRtuClient {
   }
 
   /**
-   * FC 0x4e -- pause the PLC between scans, run one scan, or resume.
+   * FC 0x51 -- pause the PLC between scans, run one scan, or resume.
    *
    * Command only, like `setPlcState()`: the target applies the action inside
    * its next scan, and `getStatus()` reports the settled state.

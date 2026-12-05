@@ -26,8 +26,8 @@
  *   plcSetState request:  [FC=0x4b] [state: U8]   (0 = STOP, 1 = RUN)
  *   plcSetState response: [FC=0x4b] [status] [plcState: U8] [switchPosition: U8]
  *
- *   plcStep request:  [FC=0x4e] [action: U8]   (0 = PAUSE, 1 = STEP, 2 = RESUME)
- *   plcStep response: [FC=0x4e] [status] [plcState: U8] [tick: U32BE]
+ *   plcStep request:  [FC=0x51] [action: U8]   (0 = PAUSE, 1 = STEP, 2 = RESUME)
+ *   plcStep response: [FC=0x51] [status] [plcState: U8] [tick: U32BE]
  *
  *   writeLicense request:  [FC=0x49] [len: U16BE] [blob...]
  *   writeLicense response: [FC=0x49] [status]
@@ -710,7 +710,7 @@ export function parsePlcSetStateResponse(data: Uint8Array): PlcControlResult {
 }
 
 // ---------------------------------------------------------------------------
-// FC 0x4e — single stepping
+// FC 0x51 — single stepping
 //
 // Command only, like FC 0x4b. The state is read from the status poll (FC 0x46),
 // which reports PAUSED (3) while the PLC is held between scans.

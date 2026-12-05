@@ -640,7 +640,7 @@ const rendererProcessBridge = {
     error?: string
   }> => ipcRenderer.invoke('debugger:plc-control', action),
 
-  /** FC 0x4e single stepping: 0 = pause, 1 = step one scan, 2 = resume. Reads
+  /** FC 0x51 single stepping: 0 = pause, 1 = step one scan, 2 = resume. Reads
    *  come from `onDevicePlcState`, which reports PAUSED (3). */
   debuggerPlcStep: (
     action: 0 | 1 | 2,

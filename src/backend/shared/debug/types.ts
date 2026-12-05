@@ -236,7 +236,7 @@ export interface DeviceChannelTransport {
   /** Run/stop command (FC 0x4b). Reads go through `getStatus()`. Optional for
    *  the same reason as `getStatus`. */
   setPlcState?(state: PlcRuntimeState.RUNNING | PlcRuntimeState.STOPPED): Promise<PlcControlResult>
-  /** Single stepping (FC 0x4e): pause between scans, run one scan, or resume.
+  /** Single stepping (FC 0x51): pause between scans, run one scan, or resume.
    *  Optional for the same reason as `setPlcState`: it is a baremetal control
    *  operation, and the runtime-v4 WebSocket does not carry it. */
   plcStep?(action: PlcStepAction): Promise<PlcStepResult>
@@ -379,7 +379,7 @@ export interface PlcControlResult {
 }
 
 /**
- * Result of a single-stepping command (FC 0x4e `PLC_STEP`).
+ * Result of a single-stepping command (FC 0x51 `PLC_STEP`).
  *
  * Like `PlcControlResult`, `state` and `tick` are as of the target's last scan:
  * the runtime applies the action inside its next scan, so the settled values

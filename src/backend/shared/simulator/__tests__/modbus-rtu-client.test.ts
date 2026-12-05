@@ -1171,13 +1171,13 @@ describe('ModbusRtuClient', () => {
   })
 
   // -----------------------------------------------------------------------
-  // plcStep (FC 0x4e)
+  // plcStep (FC 0x51)
   //
   // The end-to-end coverage lives in plc-step-e2e.test.ts, which only runs
   // when it is pointed at built firmware.
   // -----------------------------------------------------------------------
   describe('plcStep', () => {
-    /** `[status][plcState][tick:u32 BE]`, the FC 0x4e acknowledgement payload. */
+    /** `[status][plcState][tick:u32 BE]`, the FC 0x51 acknowledgement payload. */
     function ackPayload(status: number, state: number, tick: number): Uint8Array {
       return new Uint8Array([
         status,

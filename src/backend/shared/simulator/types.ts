@@ -62,12 +62,12 @@ export enum PlcRuntimeState {
   STOPPED = 0,
   RUNNING = 1,
   ERROR = 2,
-  /** Held between two scans for single stepping (FC 0x4e). The program keeps
+  /** Held between two scans for single stepping (FC 0x51). The program keeps
    *  its values and the outputs keep their last values. Baremetal only. */
   PAUSED = 3,
 }
 
-/** The action byte of PLC_STEP (FC 0x4e). */
+/** The action byte of PLC_STEP (FC 0x51). */
 export enum PlcStepAction {
   PAUSE = 0,
   STEP = 1,

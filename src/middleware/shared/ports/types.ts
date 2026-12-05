@@ -1029,7 +1029,7 @@ export interface DeviceConfiguration {
 }
 
 /** `PAUSED` comes only from a baremetal target: the PLC is held between two
- *  scans for single stepping (Modbus FC 0x4e). */
+ *  scans for single stepping (Modbus FC 0x51). */
 export type PlcStatus = 'INIT' | 'RUNNING' | 'STOPPED' | 'PAUSED' | 'ERROR' | 'EMPTY' | 'TRANSITIONING' | 'UNKNOWN'
 
 /** `name` falls back to `plc-task-<idx>` when the .so doesn't expose one. */

@@ -771,7 +771,7 @@ export class ModbusRtuClient implements DeviceModbusTransport {
   }
 
   /**
-   * FC 0x4e -- pause the PLC between scans, run one scan, or resume. Command
+   * FC 0x51 -- pause the PLC between scans, run one scan, or resume. Command
    * only; reads go through `getStatus()`.
    */
   async plcStep(action: PlcStepAction): Promise<PlcStepResult> {

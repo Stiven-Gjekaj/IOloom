@@ -1,7 +1,7 @@
 /**
  * Single stepping on the simulator (upstream issue 557, IOloom #11), through the real app:
  * the Debugger button builds the firmware, starts the AVR simulator and opens the debug
- * session. Then Pause, Step and Resume drive the firmware over FC 0x4e.
+ * session. Then Pause, Step and Resume drive the firmware over FC 0x51.
  *
  * The build needs the Arduino AVR core. The test profile links the arduino-cli data folder of
  * SOURCE_USER_DATA (see arduino-build-project.ts), and the test skips when that folder has no

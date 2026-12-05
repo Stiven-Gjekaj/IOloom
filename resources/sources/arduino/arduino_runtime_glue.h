@@ -114,7 +114,7 @@ uint8_t runtime_get_switch_position(void);
 uint8_t runtime_request_plc_state(uint8_t desired_state);
 
 // ---------------------------------------------------------------------------
-// Single stepping (Modbus FC 0x4E).
+// Single stepping (Modbus FC 0x51).
 //
 // PAUSE holds a running PLC between two scans. It is not a STOP: the program
 // is not initialised again, the outputs keep their last values, and IEC time

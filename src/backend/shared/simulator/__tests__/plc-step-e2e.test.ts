@@ -1,5 +1,5 @@
 /**
- * End-to-end validation of baremetal single stepping (FC 0x4e) over avr8js.
+ * End-to-end validation of baremetal single stepping (FC 0x51) over avr8js.
  *
  * Boots simulator firmware in avr8js and checks the stepping contract: a
  * pause holds the values and the outputs, a step runs exactly one scan, a
@@ -45,7 +45,7 @@ function resolveDebugAddr(debugMapJson: string, pathSuffix: string): number {
   return (leaf.arrayIdx << 16) | leaf.elemIdx
 }
 
-describeIfEnabled('Baremetal single stepping end-to-end (FC 0x4e + 0x46 over avr8js)', () => {
+describeIfEnabled('Baremetal single stepping end-to-end (FC 0x51 + 0x46 over avr8js)', () => {
   let sim: SimulatorModule
   let client: ModbusRtuClient
   let counterAddr: number

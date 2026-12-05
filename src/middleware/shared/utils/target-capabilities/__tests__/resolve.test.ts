@@ -27,7 +27,7 @@ describe('resolveTargetCapabilities', () => {
 
   it('offers single stepping on the baremetal firmware only', () => {
     // The editor builds the baremetal firmware (the Simulator included), so it
-    // carries FC 0x4e. The Runtime v3 and v4 REST APIs have no stepping command.
+    // carries FC 0x51. The Runtime v3 and v4 REST APIs have no stepping command.
     expect(resolveTargetCapabilities({ compiler: 'simulator' }).scanStepping).toBe(true)
     expect(resolveTargetCapabilities({ compiler: 'arduino-cli' }).scanStepping).toBe(true)
     expect(resolveTargetCapabilities({ compiler: 'openplc-compiler' }).scanStepping).toBe(false)

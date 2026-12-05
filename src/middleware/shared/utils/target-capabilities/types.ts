@@ -281,7 +281,7 @@ export interface TargetCapabilities {
   plcStateControl: boolean
 
   /** Target can hold the PLC between scans and run one scan at a time
-   *  (Modbus FC 0x4e). True for the baremetal firmware, the Simulator
+   *  (Modbus FC 0x51). True for the baremetal firmware, the Simulator
    *  included, because the editor builds that firmware itself. False for
    *  Runtime v3 and v4: their REST API has no stepping command. */
   scanStepping: boolean

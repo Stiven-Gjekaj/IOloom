@@ -100,7 +100,7 @@ bool mb_pdu_skips_crc(uint8_t fc)
 // mb_pdu_skips_crc() on purpose: that set answers "does this frame carry a CRC",
 // this one answers "is this the editor talking", and MB_FC_PLC_SET_STATE belongs
 // to the second but not the first.
-// Range 0x41..0x4E: every editor code, 0x4C and 0x4D included, is answered on the editor's id and refused on the server's.
+// Range 0x41..0x4E and 0x51: every editor code, 0x4C and 0x4D included, is answered on the editor's id and refused on the server's.
 bool mb_pdu_is_editor_fc(uint8_t fc)
 {
     // The whole debug range of the editor. Reboot-to-bootloader (0x4C) and
