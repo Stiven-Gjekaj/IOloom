@@ -39,7 +39,7 @@ let host: LiveHost & { force: jest.Mock; release: jest.Mock }
 beforeEach(() => {
   host = { force: jest.fn(async () => null), release: jest.fn(async () => null) }
   clearFaults()
-  plantView.setState({ levels: new Map(), running: false, forced: new Map(), message: null })
+  plantView.setState({ levels: new Map(), time: 0, running: false, forced: new Map(), message: null })
 })
 
 describe('the run of the plant', () => {
@@ -89,5 +89,27 @@ describe('the run of the plant', () => {
     await plantTick(schematic, live({ FILL: 'TRUE' }), host, 1)
     await plantTick(schematic, live({}, false), host, 1)
     expect(plantView.getState()).toMatchObject({ running: false, forced: new Map(), levels: new Map() })
+  })
+
+  it('takes the water of a demand that the teacher changes while the plant runs', async () => {
+    // 2 litres a second for the first 2 seconds, then 6 litres a second.
+    const demand = {
+      steps: [
+        { from: 0, flow: 2 },
+        { from: 2, flow: 6 },
+      ],
+      repeat: 0,
+    }
+    const withDemand = (d: typeof demand): Schematic => ({ ...schematic, tanks: [{ ...tank, demand: d }] })
+    await plantTick(withDemand(demand), live({}), host, 1)
+    expect(plantView.getState()).toMatchObject({ time: 1, levels: new Map([['t', 38]]) })
+    await plantTick(withDemand(demand), live({}), host, 1)
+    await plantTick(withDemand(demand), live({}), host, 1)
+    expect(plantView.getState().levels.get('t')).toBe(30)
+    // The teacher sets a flow of 1 litre a second. The next step uses it.
+    await plantTick(withDemand({ steps: [{ from: 0, flow: 1 }], repeat: 0 }), live({}), host, 1)
+    expect(plantView.getState().levels.get('t')).toBe(29)
+    resetLevels()
+    expect(plantView.getState().time).toBe(0)
   })
 })

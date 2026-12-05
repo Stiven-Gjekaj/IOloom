@@ -3,7 +3,7 @@
 // does to the signals. This file has no dependency on Node, Electron, or React.
 import { channelWiring } from './checks'
 import { ids } from './ops'
-import type { Schematic, Signal, Tank } from './schematic'
+import type { Demand, Schematic, Signal, Tank } from './schematic'
 
 /** A fault that the teacher or the student puts into the plant. */
 export type Fault =
@@ -88,12 +88,24 @@ export function runningDevices(
   return { fills: count(t.fillDeviceIds), drains: count(t.drainDeviceIds) }
 }
 
+/** The flow of a demand, in litres per second, at a time from the start of the plant, in seconds. */
+export function demandFlow(d: Demand | undefined, time: number): number {
+  if (!d) return 0
+  const t = d.repeat > 0 ? time % d.repeat : time
+  let flow = 0
+  for (const step of [...d.steps].sort((a, b) => a.from - b.from)) {
+    if (step.from <= t) flow = step.flow
+  }
+  return flow
+}
+
 /**
  * The level of a tank after dt seconds, in litres, with the given number of fill devices and drain
- * devices on. Each device gives the flow rate of the tank. The level stays between 0 and the capacity.
+ * devices on. Each device gives the flow rate of the tank. A demand, in litres per second, also
+ * takes water. The level stays between 0 and the capacity.
  */
-export function stepTank(t: Tank, level: number, fills: number, drains: number, dt: number): number {
-  const next = level + (fills * t.fillRate - drains * t.drainRate) * dt
+export function stepTank(t: Tank, level: number, fills: number, drains: number, dt: number, demand = 0): number {
+  const next = level + (fills * t.fillRate - drains * t.drainRate - demand) * dt
   return Math.min(t.capacity, Math.max(0, next))
 }
 

@@ -6,6 +6,7 @@ import { createStore } from 'zustand/vanilla'
 
 import {
   addFault as add,
+  demandFlow,
   type Fault,
   plantInputs,
   removeFault as remove,
@@ -19,6 +20,8 @@ export interface PlantViewState {
   faults: Fault[]
   /** The level of each tank, in litres, by tank ID. A tank with no level is at its initial level. */
   levels: ReadonlyMap<string, number>
+  /** The time from the start of the plant, in seconds. The demands of the tanks follow it. */
+  time: number
   /** True while the plant runs. */
   running: boolean
   /** The input signals that the plant forces now, by name, with their values. */
@@ -29,6 +32,7 @@ export interface PlantViewState {
 
 const idle = (): Omit<PlantViewState, 'faults'> => ({
   levels: new Map(),
+  time: 0,
   running: false,
   forced: new Map(),
   message: null,
@@ -40,8 +44,8 @@ export const addFault = (f: Fault): void => plantView.setState((s) => ({ faults:
 export const removeFault = (f: Fault): void => plantView.setState((s) => ({ faults: remove(s.faults, f) }))
 export const clearFaults = (): void => plantView.setState({ faults: [] })
 
-/** Puts each tank back to its initial level. */
-export const resetLevels = (): void => plantView.setState({ levels: new Map() })
+/** Puts each tank back to its initial level, and starts the demands again. */
+export const resetLevels = (): void => plantView.setState({ levels: new Map(), time: 0 })
 
 let busy = false
 
@@ -52,7 +56,7 @@ let busy = false
 export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHost, dt: number): Promise<void> {
   const now = plantView.getState()
   if (!live.online) {
-    if (now.running || now.forced.size > 0 || now.levels.size > 0) plantView.setState(idle())
+    if (now.running || now.forced.size > 0 || now.levels.size > 0 || now.time > 0) plantView.setState(idle())
     return
   }
   // With no tank, no fault, and no force, the plant has nothing to do.
@@ -67,7 +71,8 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     const levels = new Map<string, number>()
     for (const t of s.tanks) {
       const { fills, drains } = runningDevices(s, t, isOn, now.faults)
-      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, dt))
+      const demand = demandFlow(t.demand, now.time)
+      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, dt, demand))
     }
     const wanted = plantInputs(s, levels, now.faults)
     const forced = new Map(now.forced)
@@ -84,7 +89,7 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
       if (error) message = error
       else forced.delete(name)
     }
-    plantView.setState({ levels, running: true, forced, message })
+    plantView.setState({ levels, time: now.time + dt, running: true, forced, message })
   } finally {
     busy = false
   }

@@ -3,6 +3,7 @@ import { addSheet, addWire, ids, placeSymbol } from '../ops'
 import {
   addFault,
   cutSignals,
+  demandFlow,
   deviceDriven,
   type Fault,
   levelPercent,
@@ -148,6 +149,37 @@ describe('the tank', () => {
     expect(plantInputs(s, new Map([[tank.id, 800]]), []).get('High')).toBe('TRUE')
     // With no level yet, the tank is at its initial level.
     expect(plantInputs(s, new Map(), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the demand', () => {
+  const d = {
+    steps: [
+      { from: 10, flow: 5 },
+      { from: 0, flow: 2 },
+      { from: 30, flow: 0 },
+    ],
+    repeat: 0,
+  }
+
+  it('gives the flow of the last step that started', () => {
+    expect(demandFlow(undefined, 5)).toBe(0)
+    expect(demandFlow({ steps: [{ from: 5, flow: 3 }], repeat: 0 }, 4)).toBe(0)
+    expect(demandFlow(d, 0)).toBe(2)
+    expect(demandFlow(d, 9.9)).toBe(2)
+    expect(demandFlow(d, 10)).toBe(5)
+    expect(demandFlow(d, 45)).toBe(0)
+  })
+
+  it('starts the profile again after the repeat time', () => {
+    expect(demandFlow({ ...d, repeat: 20 }, 25)).toBe(2)
+    expect(demandFlow({ ...d, repeat: 20 }, 35)).toBe(5)
+  })
+
+  it('takes the water of the demand from the tank', () => {
+    const t = { ...newTank('T'), capacity: 100, fillRate: 10, drainRate: 4 }
+    expect(stepTank(t, 50, 1, 0, 1, 3)).toBe(57)
+    expect(stepTank(t, 2, 0, 0, 1, 3)).toBe(0)
   })
 })
 

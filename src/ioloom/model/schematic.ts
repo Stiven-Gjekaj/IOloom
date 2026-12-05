@@ -100,6 +100,25 @@ export interface LevelSwitch {
   at: number
 }
 
+/** One step of a demand: from this time on, the flow out of the tank. */
+export interface DemandStep {
+  /** The time from the start of the plant, in seconds. */
+  from: number
+  /** The flow out, in litres per second. */
+  flow: number
+}
+
+/**
+ * A demand that no PLC output drives, for example the water that other processes take. The teacher
+ * sets it. Before the first step, the flow is 0.
+ */
+export interface Demand {
+  /** In the order of their times. */
+  steps: DemandStep[]
+  /** When more than 0, the profile starts again after this time, in seconds. */
+  repeat: number
+}
+
 /**
  * A tank of the plant model. The plant connects to devices of the schematic, not to addresses:
  * the signals of the devices carry the values to the program.
@@ -119,6 +138,8 @@ export interface Tank {
   fillDeviceIds: string[]
   /** The devices that empty the tank, for example the valve -Y2. */
   drainDeviceIds: string[]
+  /** The demand, or none. */
+  demand?: Demand
   /** The level switches. */
   switches: LevelSwitch[]
   /** The level transmitter: its signal goes from 0 at an empty tank to max at a full tank. */
@@ -211,6 +232,12 @@ const tankSchema = z.preprocess(
     drainRate: finite.nonnegative(),
     fillDeviceIds: z.array(id),
     drainDeviceIds: z.array(id),
+    demand: z
+      .object({
+        steps: z.array(z.object({ from: finite.nonnegative(), flow: finite.nonnegative() })),
+        repeat: finite.nonnegative(),
+      })
+      .optional(),
     switches: z.array(z.object({ deviceId: id, at: finite })),
     transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
   }),
