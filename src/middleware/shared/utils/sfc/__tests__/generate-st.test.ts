@@ -125,6 +125,8 @@ describe('generateSfcSt', () => {
     expect(sfcElementAtLine(result, lineOf(result.body, '_SFC_C2 :='))).toBe(t2.id)
     expect(sfcElementAtLine(result, lineOf(result.body, 'T1_Q :='))).toBe(hap?.id)
     expect(result.lineElements).toHaveLength(result.body.split('\n').length)
+    // STruC++ counts the body line of an error from the first statement.
+    expect(result.body.split('\n')[0]).toMatch(/^_SFC_Init_T\(/)
   })
 
   it('runs the body of a named action inside its flag', () => {

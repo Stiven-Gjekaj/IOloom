@@ -86,11 +86,13 @@ export function generateSfcSt(chart: SfcChart): SfcStResult {
     variables.push({ name: stepTimer(step), type: { definition: 'derived', value: 'TON' }, elementId: step.id })
   }
 
-  emit('(* SFC: the time of each active step. *)')
-  for (const step of analysis.steps) {
-    emit(`${stepTimer(step)}(IN := ${step.name}.X, PT := ${SFC_STEP_TIME_LIMIT});`, step.id)
+  // The body starts with a statement, not with a comment: STruC++ counts the body line of an
+  // error from the first statement, and `lineElements` counts from the first line.
+  analysis.steps.forEach((step, index) => {
+    const note = index === 0 ? ' (* SFC: the time of each active step. *)' : ''
+    emit(`${stepTimer(step)}(IN := ${step.name}.X, PT := ${SFC_STEP_TIME_LIMIT});${note}`, step.id)
     emit(`IF ${step.name}.X THEN ${step.name}.T := ${stepTimer(step)}.ET; END_IF;`, step.id)
-  }
+  })
 
   emit('(* SFC: the condition of each transition, and the transitions that fire in this scan. *)')
   for (const transition of analysis.transitions) {
