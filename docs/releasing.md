@@ -19,12 +19,12 @@ The version is semantic: `MAJOR.MINOR.PATCH`.
   still opens each older project.
 - **MAJOR** changes the project format so that an older IOloom cannot open the
   new files, or removes a feature. 1.0.0 is the first stable release.
-- Before 1.0.0, a minor release can still change the project format. Its
-  release note says so, and IOloom converts the older files when it opens
-  them.
+- Before 1.0.0, a minor release could change the project format. From
+  1.0.0, a minor release opens each project of an older 1.x release.
 - The tag is `v` and the version, such as `v0.3.2`.
 - A release candidate has the suffix `-rc.N`, such as `v1.0.0-rc.1`. Each
-  major release has at least one.
+  major release has at least one, unless the owner decides otherwise. For
+  1.0.0, the owner released with no candidate.
 
 Why not a date version: the project format matters more than the date. A
 reader must see from the version if a file opens in an older IOloom. Semantic

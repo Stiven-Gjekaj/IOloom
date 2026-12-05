@@ -4,6 +4,20 @@ import { letterOf, nextDesignation } from '../model/designation'
 import type { Device, Schematic } from '../model/schematic'
 
 /**
+ * True for a schematic with nothing in it: no device, no wire, no signal, and no tank. A new
+ * project has one empty sheet. An AutomationML import goes only into an empty schematic, because
+ * it keeps the IDs of the file.
+ */
+export function isEmptySchematic(s: Schematic): boolean {
+  return (
+    s.devices.length === 0 &&
+    s.signals.length === 0 &&
+    s.tanks.length === 0 &&
+    s.sheets.every((sh) => sh.placements.length === 0 && sh.wires.length === 0)
+  )
+}
+
+/**
  * The schematic with the sheets, the devices, and the symbols of the other at its end. A device
  * whose designation the schematic has gets the next free designation of its letter, so that two
  * devices do not share a designation. The signals and the tanks of the other do not come in: they

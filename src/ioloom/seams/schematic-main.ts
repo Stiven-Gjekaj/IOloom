@@ -10,7 +10,7 @@ import { SCHEMATIC_CHANNELS } from './schematic-channels'
 
 export { SCHEMATIC_CHANNELS }
 
-const FILTERS: Record<ExportKind, Electron.FileFilter> = {
+const FILTERS: Record<ExportKind | ImportKind, Electron.FileFilter> = {
   pdf: { name: 'PDF document', extensions: ['pdf'] },
   svg: { name: 'SVG image', extensions: ['svg'] },
   png: { name: 'PNG image', extensions: ['png'] },
@@ -18,11 +18,14 @@ const FILTERS: Record<ExportKind, Electron.FileFilter> = {
   xlsx: { name: 'Excel workbook', extensions: ['xlsx'] },
   dxf: { name: 'DXF drawing', extensions: ['dxf'] },
   qet: { name: 'QElectroTech project', extensions: ['qet'] },
+  aml: { name: 'AutomationML file', extensions: ['aml'] },
+  fmu: { name: 'Functional Mock-up Unit', extensions: ['fmu'] },
 }
 
-const IMPORT_KINDS: ImportKind[] = ['csv', 'xlsx', 'qet', 'dxf']
+const EXPORT_KINDS: ExportKind[] = ['pdf', 'svg', 'png', 'csv', 'xlsx', 'dxf', 'qet', 'aml']
+const IMPORT_KINDS: ImportKind[] = ['csv', 'xlsx', 'qet', 'dxf', 'aml', 'fmu']
 
-/** The largest file that an import reads. An I/O list, a project, and a drawing of a course are much smaller. */
+/** The largest file that an import reads. An I/O list, a project, a drawing, and an FMU of a course are much smaller. */
 const IMPORT_LIMIT = 20 * 1024 * 1024
 
 export interface SchematicMainDeps {
@@ -46,7 +49,7 @@ export function registerSchematicIpc(deps: SchematicMainDeps): void {
       if (
         typeof defaultName !== 'string' ||
         typeof kind !== 'string' ||
-        !(kind in FILTERS) ||
+        !EXPORT_KINDS.includes(kind as ExportKind) ||
         !(data instanceof Uint8Array)
       ) {
         throw new Error('The export request is not valid.')
