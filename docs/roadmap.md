@@ -2,7 +2,7 @@
   <a href="../README.md"><b>IOloom</b></a>
 </div>
 
-# The roadmap to version 1
+# The roadmap
 
 [docs/milestones.md](milestones.md) holds each decision and the reason for
 it. [docs/research.md](research.md) holds the facts and the risks behind the

@@ -1,8 +1,29 @@
 import { emptySchematic, type Schematic } from '../../model/schematic'
-import { appendSchematic } from '../merge'
+import { appendSchematic, isEmptySchematic } from '../merge'
 import { qetToSchematic } from '../qet-import'
 import { schematicToQet } from '../qet-project'
 import { exchangeFixture } from '../test-fixture'
+
+describe('isEmptySchematic', () => {
+  it('is true for a new project with one empty sheet, and false when it has a device, a signal, or a tank', () => {
+    const empty: Schematic = {
+      ...emptySchematic(),
+      sheets: [{ ...exchangeFixture().sheets[0], placements: [], wires: [] }],
+    }
+    expect(isEmptySchematic(emptySchematic())).toBe(true)
+    expect(isEmptySchematic(empty)).toBe(true)
+    expect(isEmptySchematic(exchangeFixture())).toBe(false)
+    expect(
+      isEmptySchematic({ ...empty, signals: [{ id: 'g', name: 'A', dataType: 'BOOL', direction: 'I', comment: '' }] }),
+    ).toBe(false)
+    expect(
+      isEmptySchematic({
+        ...empty,
+        tanks: [{ id: 't', name: 'T', capacity: 1, initial: 0, fillRate: 0, drainRate: 0, switches: [] }],
+      }),
+    ).toBe(false)
+  })
+})
 
 describe('appendSchematic', () => {
   it('adds the sheets, devices, and symbols of the other schematic at the end', () => {
