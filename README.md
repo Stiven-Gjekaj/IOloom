@@ -156,6 +156,8 @@ Out of scope:
 | Structured Text (`.st`) and OpenPLC Editor v3 projects | yes | `.st` |
 | I/O list (CSV, XLSX) | yes | yes |
 | PDF, SVG, PNG, DXF | DXF | yes |
+| AutomationML (`.aml`, CAEX 3.0): devices, signals, PLC links, tanks | yes | yes |
+| FMU (FMI 2.0 and 3.0): inputs, outputs, and parameters, linked to signals | yes | |
 | Reports: parts list, terminal plan, wire list, I/O cross-reference | | yes |
 
 [docs/roadmap.md](docs/roadmap.md#formats) says which phase brings each format.

@@ -76,3 +76,53 @@ export function exchangeFixture(): Schematic {
   )!
   return w2.schematic
 }
+
+/**
+ * The exchange schematic with a project around it: two signals with links to the PLC card -A1
+ * and to the push button -S1, and a tank that the lamp -P1 fills, with a level switch and a
+ * transmitter. The tests of AutomationML need this.
+ */
+export function projectFixture(): Schematic {
+  const s = exchangeFixture()
+  const [card, button, , lamp] = s.devices
+  return {
+    ...s,
+    signals: [
+      {
+        id: 'sig-start',
+        name: 'Start',
+        dataType: 'BOOL',
+        direction: 'I',
+        comment: 'Start & stop <main>',
+        channel: { deviceId: card.id, terminal: 'DI0' },
+        fieldDevice: { deviceId: button.id },
+      },
+      { id: 'sig-level', name: 'Level', dataType: 'INT', direction: 'I', comment: '' },
+      {
+        id: 'sig-lamp',
+        name: 'Lamp',
+        dataType: 'BOOL',
+        direction: 'Q',
+        comment: 'On',
+        fieldDevice: { deviceId: lamp.id },
+      },
+    ],
+    tanks: [
+      {
+        id: 'tank-1',
+        name: 'Mixer tank',
+        capacity: 120.5,
+        initial: 10,
+        fillRate: 2.25,
+        drainRate: 0,
+        fillDeviceId: lamp.id,
+        switches: [
+          { deviceId: button.id, at: 90 },
+          { deviceId: card.id, at: 10 },
+        ],
+        transmitter: { deviceId: card.id, max: 27648 },
+      },
+      { id: 'tank-2', name: 'Empty', capacity: 1, initial: 0, fillRate: 0, drainRate: 0, switches: [] },
+    ],
+  }
+}

@@ -1,5 +1,6 @@
 import { ComponentPropsWithoutRef, ReactNode, useCallback, useEffect, useState } from 'react'
 
+import { useFmuRun } from '../../../ioloom/seams/fmu-run'
 import { usePlantRun } from '../../../ioloom/seams/plant-run'
 import { useSchematicProjectSync } from '../../../ioloom/seams/schematic-project'
 import { useAppUpdate, useCapabilities, useProject, useSystem, useTheme } from '../../../middleware/shared/providers'
@@ -117,6 +118,7 @@ const AppLayout = ({ children, ...rest }: AppLayoutProps): ReactNode => {
   useAutosaveTimer()
   useSchematicProjectSync()
   usePlantRun()
+  useFmuRun()
   const banner = appUpdate && update.state !== 'none' ? update : null
 
   return (

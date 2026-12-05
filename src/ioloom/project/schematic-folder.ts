@@ -5,13 +5,13 @@ import { isAbsolute, join } from 'node:path'
 
 import { DEVICES_FILE, ROOT_FILE, SCHEMATIC_FOLDER, SIGNALS_FILE } from '../model/schematic'
 
-/** The folders that hold one file for each sheet, each symbol, and each tank of the plant. */
-const LISTS = ['sheets', 'symbols', 'plant'] as const
+/** The folders that hold one file for each sheet, each symbol, each tank of the plant, and each FMU. */
+const LISTS = ['sheets', 'symbols', 'plant', 'fmu'] as const
 
 /** True for a path that the schematic writes: the root file, the devices file, or one file in a list folder. */
 export function isSchematicPath(path: string): boolean {
   if (path === ROOT_FILE || path === DEVICES_FILE || path === SIGNALS_FILE) return true
-  const m = /^(sheets|symbols|plant)\/([A-Za-z0-9_-]+)\.json$/.exec(path)
+  const m = /^(sheets|symbols|plant|fmu)\/([A-Za-z0-9_-]+)\.json$/.exec(path)
   return m !== null
 }
 
