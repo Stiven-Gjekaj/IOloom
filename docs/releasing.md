@@ -103,6 +103,30 @@ Check the build provenance of a file:
 
     gh attestation verify <file> --repo Stiven-Gjekaj/IOloom
 
+## Update the packages
+
+Homebrew, Scoop, and winget get the stable releases only, not a release
+candidate. After you publish a release:
+
+1. Download its `SHA256SUMS` and write the manifests:
+
+       gh release download vX.Y.Z -R Stiven-Gjekaj/IOloom -p SHA256SUMS
+       node scripts/packaging/manifests.js X.Y.Z SHA256SUMS packaging-out
+
+2. Copy `packaging-out/homebrew-tap/Casks/ioloom.rb` into
+   `Stiven-Gjekaj/homebrew-tap`, and `packaging-out/scoop-bucket/bucket/ioloom.json`
+   into `Stiven-Gjekaj/scoop-bucket`. Commit and push each one.
+3. For winget, open a pull request to `microsoft/winget-pkgs` with the folder
+   `packaging-out/winget-pkgs/manifests/s/StivenGjekaj/IOloom/X.Y.Z`. The
+   reviewers of winget accept the first version of a package by hand.
+
+Then a user installs IOloom with:
+
+    brew install --cask stiven-gjekaj/tap/ioloom
+    scoop bucket add stiven-gjekaj https://github.com/Stiven-Gjekaj/scoop-bucket
+    scoop install stiven-gjekaj/ioloom
+    winget install StivenGjekaj.IOloom
+
 ## Pass the warnings of an unsigned build
 
 The builds carry no code signing certificate.
