@@ -16,6 +16,7 @@ import {
   globalVariableListTypeName,
   referenceSearchText,
 } from '../../../../frontend/utils/PLC/global-variable-list-serializer'
+import { lowerSfcPou, withSfcStepType } from './sfc'
 import type {
   TranspileBody,
   TranspileDataType,
@@ -40,7 +41,10 @@ export function fromSchemaShape(data: SchemaPLCProjectData): TranspileProject {
 
   return {
     pous: data.pous.map((pou) => withGlobalListExternals(projectPou(pou), usableLists)),
-    dataTypes: [...(data.dataTypes ?? []).map(projectDataType), ...usableLists.map(globalListStruct)],
+    dataTypes: withSfcStepType(
+      [...(data.dataTypes ?? []).map(projectDataType), ...usableLists.map(globalListStruct)],
+      data.pous.some((pou) => pou.data.body.language === 'sfc' && typeof pou.data.body.value !== 'string'),
+    ),
     configuration: {
       tasks: (data.configuration?.resource?.tasks ?? []).map(projectTask),
       instances: (data.configuration?.resource?.instances ?? []).map(projectInstance),
@@ -132,7 +136,7 @@ type SchemaBody = SchemaPou['data']['body']
 
 function projectPou(pou: SchemaPou): TranspilePou {
   const variables = (pou.data.variables ?? []).map(projectVariable)
-  return {
+  const projected: TranspilePou = {
     name: pou.data.name,
     pouType: pou.type,
     documentation: pou.data.documentation ?? '',
@@ -149,6 +153,8 @@ function projectPou(pou: SchemaPou): TranspilePou {
     },
     body: projectBody(pou.data.body),
   }
+  const body = pou.data.body
+  return body.language === 'sfc' && typeof body.value !== 'string' ? lowerSfcPou(projected, body.value) : projected
 }
 
 function projectBody(body: SchemaBody): TranspileBody {
@@ -163,7 +169,8 @@ function projectBody(body: SchemaBody): TranspileBody {
     case 'fbd':
       return { language: 'fbd', value: projectFbdBody(body.value.rung) }
     case 'sfc':
-      throw new Error('SFC support is under development')
+      // A chart becomes ST in `projectPou`. A string is the body of an older version: ST as it is.
+      return { language: 'st', value: typeof body.value === 'string' ? body.value : '' }
     default: {
       const unreachable: never = body
       throw new Error(`Unknown body language: ${JSON.stringify(unreachable)}`)

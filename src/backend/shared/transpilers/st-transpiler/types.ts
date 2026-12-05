@@ -32,6 +32,8 @@ export interface TranspilePou {
   /** Empty for POUs with no parameters / locals. */
   interface: TranspilePouInterface
   body: TranspileBody
+  /** The faults of the SFC chart that the body comes from. A POU with faults does not compile. */
+  sfcIssues?: string[]
 }
 
 export interface TranspilePouInterface {

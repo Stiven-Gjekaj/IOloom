@@ -5,9 +5,9 @@
  *   - Data types, configuration, textual POUs (ST / IL / Python / C++)
  *     emit directly from the IR via `./emit/*`.
  *   - Graphical POUs (LD / FBD) emit via the React Flow walker
- *     (`./walker/`), wrapped by `./emit/pou-graphical.ts`.  SFC is
- *     currently unsupported — `from-schema.ts` throws at projection
- *     time.
+ *     (`./walker/`), wrapped by `./emit/pou-graphical.ts`.
+ *   - SFC charts become ST POUs in the adapters (`./sfc.ts`), before
+ *     this dispatch.
  *
  * Callers project their own project shape into `TranspileProject`
  * via `fromSchemaShape` (defined here, against the schema-shape
@@ -83,6 +83,10 @@ export function transpileToSt(project: TranspileProject): TranspileResult {
   const orderedPous = buildPouEmissionOrder(project.pous)
   for (const pou of orderedPous) {
     try {
+      if (pou.sfcIssues && pou.sfcIssues.length > 0) {
+        for (const issue of pou.sfcIssues) errors.push(`POU "${pou.name}" (sfc body): ${issue}`)
+        continue
+      }
       if (TEXTUAL_LANGUAGES.has(pou.body.language)) {
         const chunks = generateTextualPou(pou, project)
         pieces.push(chunks.map((c) => c[0]).join(''))
