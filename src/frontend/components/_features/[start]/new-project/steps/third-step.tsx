@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
 import { useState } from 'react'
 import { Controller, SubmitHandler, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { TimerIcon } from '../../../../../assets/icons/interface/Timer'
 import { PouLanguageSources } from '../../../../../data/sources/POU'
+import { useLanguageName } from '../../../../../hooks/use-language-name'
 import { cn } from '../../../../../utils/cn'
 import { ConvertToLangShortenedFormat } from '../../../../../utils/formatters/POU'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../../../_atoms/select'
@@ -25,6 +27,8 @@ const BlockedLanguagesStyles = {
 } as const
 
 const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: () => void; onClose: () => void }) => {
+  const { t } = useTranslation('ui')
+  const languageName = useLanguageName()
   type FormData = {
     name: string
     path: string
@@ -69,7 +73,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
       <form onSubmit={handleSubmit(handleFormSubmit)} className='flex flex-grow flex-col justify-between'>
         <div className=' flex flex-col items-center justify-center'>
           <h2 className=' select-none text-center text-lg font-semibold text-neutral-900 dark:text-white'>
-            Choose the language for the base program:
+            {t('newProject.languageQuestion')}
           </h2>
           <div id='pou-language-form-container' className='flex w-full max-w-sm flex-col items-center rounded-md  p-4 '>
             <Controller
@@ -82,7 +86,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
                     <SelectTrigger
                       withIndicator
                       aria-label='pou-language'
-                      placeholder='Select a language'
+                      placeholder={t('newProject.languagePlaceholder')}
                       className='flex h-[40px] w-64 items-center justify-between gap-2 rounded-md border border-neutral-300 bg-white px-3 py-2 font-medium text-neutral-700 shadow-sm outline-none transition-colors duration-200 ease-in-out hover:border-neutral-400 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-300'
                     />
                     <SelectContent
@@ -103,7 +107,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
                               value={ConvertToLangShortenedFormat(lang.value)}
                             >
                               <span className='flex items-center gap-2 font-caption text-cp-sm font-medium text-neutral-850 dark:text-neutral-300'>
-                                {lang.icon} {lang.value}
+                                {lang.icon} {languageName(lang.value)}
                               </span>
                             </SelectItem>
                           )
@@ -119,7 +123,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
 
         <div className='flex flex-col items-center justify-between gap-1'>
           <h2 className='select-none text-center text-lg font-semibold text-neutral-1000 dark:text-white'>
-            Define the time for the cyclic task:
+            {t('newProject.cycleQuestion')}
           </h2>
           <button
             type='button'
@@ -153,7 +157,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
             )}
             onClick={onPrev}
           >
-            Prev
+            {t('common.previous')}
           </button>
           <button
             type='submit'
@@ -162,7 +166,7 @@ const Step3 = ({ onPrev, onFinish, onClose }: { onPrev: () => void; onFinish: ()
             })}
             disabled={!language}
           >
-            Create Project
+            {t('newProject.create')}
           </button>
         </div>
       </form>

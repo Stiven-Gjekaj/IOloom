@@ -1,0 +1,44 @@
+{
+  "start": {
+    "newProject": "New Project",
+    "open": "Open",
+    "localProject": "Local project…",
+    "edgeProject": "Autonomy Edge project…",
+    "documentation": "Documentation",
+    "exit": "Exit",
+    "exampleOpenFailed": "Cannot open the example.",
+    "examples": "Examples",
+    "orderBy": "Order by",
+    "orderRecent": "Recent",
+    "orderName": "Name",
+    "search": "Search for a project"
+  },
+  "language": {
+    "ld": "Ladder Diagram",
+    "st": "Structured Text",
+    "il": "Instruction List",
+    "fbd": "Functional Block Diagram",
+    "sfc": "Sequential Functional Chart",
+    "python": "Python",
+    "cpp": "C/C++"
+  },
+  "newProject": {
+    "typeQuestion": "What type of project will you be working on?",
+    "plcProject": "PLC Project",
+    "library": "Library",
+    "nameQuestion": "Give a name for the project:",
+    "namePlaceholder": "Project Name",
+    "folderQuestion": "Choose an empty directory for your project:",
+    "choosePath": "Choose path",
+    "createLibrary": "Create Library",
+    "languageQuestion": "Choose the language for the base program:",
+    "languagePlaceholder": "Select a language",
+    "cycleQuestion": "Define the time for the cyclic task:",
+    "create": "Create Project"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "next": "Next",
+    "previous": "Prev"
+  }
+}

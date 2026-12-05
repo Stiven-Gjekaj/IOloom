@@ -1,0 +1,44 @@
+{
+  "start": {
+    "newProject": "Projekt i ri",
+    "open": "Hap",
+    "localProject": "Projekt lokal…",
+    "edgeProject": "Projekt Autonomy Edge…",
+    "documentation": "Dokumentacioni",
+    "exit": "Dil",
+    "exampleOpenFailed": "Shembulli nuk u hap.",
+    "examples": "Shembuj",
+    "orderBy": "Rendit sipas",
+    "orderRecent": "Të fundit",
+    "orderName": "Emri",
+    "search": "Kërko një projekt"
+  },
+  "language": {
+    "ld": "Diagramë shkallë",
+    "st": "Tekst i strukturuar",
+    "il": "Listë instruksionesh",
+    "fbd": "Diagramë blloqesh funksionale",
+    "sfc": "Diagramë funksionale sekuenciale",
+    "python": "Python",
+    "cpp": "C/C++"
+  },
+  "newProject": {
+    "typeQuestion": "Çfarë lloj projekti do të bësh?",
+    "plcProject": "Projekt PLC",
+    "library": "Bibliotekë",
+    "nameQuestion": "Jep një emër për projektin:",
+    "namePlaceholder": "Emri i projektit",
+    "folderQuestion": "Zgjidh një dosje bosh për projektin:",
+    "choosePath": "Zgjidh vendndodhjen",
+    "createLibrary": "Krijo bibliotekën",
+    "languageQuestion": "Zgjidh gjuhën e programit bazë:",
+    "languagePlaceholder": "Zgjidh një gjuhë",
+    "cycleQuestion": "Përcakto kohën e detyrës ciklike:",
+    "create": "Krijo projektin"
+  },
+  "common": {
+    "cancel": "Anulo",
+    "next": "Tjetër",
+    "previous": "Prapa"
+  }
+}
