@@ -16,5 +16,9 @@
   "dependencies": {
     "serialport": "^12.0.0",
     "socket.io-client": "^4.8.1"
+  },
+  "overrides": {
+    "ws": "8.23.1",
+    "socket.io-parser": "4.2.7"
   }
 }
