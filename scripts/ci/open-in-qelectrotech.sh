@@ -28,24 +28,18 @@ if names | grep -Eqi 'error|erreur|fail|chec|impossible'; then
   kill "$pid" "$wm" 2>/dev/null || true
   exit 1
 fi
-# Save As: a click in the drawing gives the window the keyboard, and Ctrl+Shift+S opens the file
-# dialog. If no dialog opens, the File menu does it: Alt+F opens the menu, and "a" is the key of
-# its Save As entry.
+# Save As has no key in QElectroTech 0.9. A click in the drawing gives the window the keyboard;
+# Alt+F opens the File menu with "Latest files" selected, and four steps down is "Save as".
 window="$(xdotool search --onlyvisible --name '^QElectroTech$' | head -1)"
 xdotool windowactivate --sync "$window" 2>/dev/null || xdotool windowfocus --sync "$window"
 xdotool mousemove 500 400 click 1
 sleep 1
-before="$(names | wc -l)"
-xdotool key --clearmodifiers ctrl+shift+s
+xdotool key --clearmodifiers alt+f
+sleep 1
+xdotool key --delay 200 Down Down Down Down
+import -window root "${shot%.png}-file-menu.png" || true
+xdotool key Return
 sleep 3
-if [ "$(names | wc -l)" -le "$before" ]; then
-  echo "No dialog after Ctrl+Shift+S; the check uses the File menu."
-  xdotool key --clearmodifiers alt+f
-  sleep 1
-  import -window root "${shot%.png}-file-menu.png" || true
-  xdotool key a
-  sleep 3
-fi
 echo "The visible windows after Save As:"
 names
 import -window root "${shot%.png}-save-as.png" || true
