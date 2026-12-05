@@ -364,7 +364,7 @@ const VariableElement = (block: VariableProps) => {
               <DebugValueBadge
                 compositeKey={compositeKey}
                 variableType={variableType}
-                position={data.variant === 'output' ? 'right' : 'left'}
+                position={ladderVariableDebugBadgePosition(data.variant)}
               />
             ) : undefined
           }

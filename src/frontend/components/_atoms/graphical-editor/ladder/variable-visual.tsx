@@ -37,7 +37,10 @@ export interface LadderPinVariableVisualProps {
   fill?: string
   fontWeight?: number
   nameSlot?: (label: LabelBox) => ReactNode
-  /** Drawn at the outer end of the name, on the pin wire, such as the debug value badge. */
+  /**
+   * Hung at the pin end of the name, on the pin wire, such as the debug value badge. The badge goes above the name
+   * and grows away from the block (upstream issue 1338).
+   */
   badge?: ReactNode
 }
 
@@ -56,8 +59,6 @@ export function LadderPinVariableVisual({
   const { labels, palette, labelSource } = useLadderNodeView(nodeId)
   const nameLabel = pinNameLabel(labels, side, width)
   const locationLabel = labelOfRole(labels, 'location')
-  const shownWidth = textWidthPx(variableName === '' ? placeholder : variableName, nameLabel.sizePx)
-  const outerX = side === 'input' ? nameLabel.x - shownWidth : nameLabel.x + shownWidth
 
   return (
     <>
@@ -83,7 +84,7 @@ export function LadderPinVariableVisual({
         />
       )}
       {badge !== undefined && (
-        <div className='pointer-events-none absolute h-0 w-0' style={{ left: outerX, top: LADDER_STYLE.P / 2 }}>
+        <div className='pointer-events-none absolute h-0 w-0' style={{ left: nameLabel.x, top: LADDER_STYLE.P / 2 }}>
           {badge}
         </div>
       )}
