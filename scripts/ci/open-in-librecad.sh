@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Opens a DXF drawing in LibreCAD and prints it to PDF with the dxf2pdf command of LibreCAD. It
-# passes when LibreCAD writes a PDF page with the drawing. It runs in the exchange job of CI,
-# under xvfb-run.
-#   open-in-librecad.sh <drawing.dxf> <out.pdf>
+# Opens a DXF drawing in LibreCAD and prints it to PDF with the dxf2pdf command of LibreCAD, which
+# fits the drawing to the page (-a). It passes when LibreCAD writes a PDF page with the drawing. It
+# runs in the exchange job of CI, under xvfb-run. LibreCAD writes the PDF next to the drawing.
+#   open-in-librecad.sh <drawing.dxf>
 set -eu
 drawing="$1"
-out="$2"
-librecad dxf2pdf -o "$out" "$drawing" 2>&1 | tee librecad.log
+out="${drawing%.dxf}.pdf"
+librecad dxf2pdf -a "$drawing" 2>&1 | tee librecad.log
 test -s "$out" || { echo "LibreCAD wrote no PDF."; exit 1; }
 pdfinfo "$out"
 pages="$(pdfinfo "$out" | awk '/^Pages:/ {print $2}')"
