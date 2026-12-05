@@ -1,5 +1,6 @@
 import { ComponentPropsWithoutRef } from 'react'
 
+import { TruthTableButton } from '../../../../../../ioloom/seams/truth-table'
 import { GraphicalEditorActiveProvider } from './active-context'
 import FbdEditor from './FBD'
 import LadderEditor from './ladder'
@@ -33,6 +34,8 @@ const GraphicalEditor = ({ name, language, readOnly, isActive = true }: Graphica
   return (
     <GraphicalEditorActiveProvider pouName={name} isActive={isActive}>
       <div className='relative h-full w-full overflow-y-auto'>
+        {/* IOloom seam: the truth table of the diagram (roadmap P14). */}
+        {!readOnly && language !== 'sfc' && <TruthTableButton pouName={name} language={language} />}
         {readOnly && (
           <div className='absolute inset-0 z-10 cursor-not-allowed' title='Read-only: viewing historical commit' />
         )}
