@@ -23,6 +23,7 @@ import { VariablesBlockAutoComplete } from './autocomplete'
 import { CustomHandle } from './handle'
 import { getLadderPouVariablesRungNodeAndEdges, validateVariableType } from './utils'
 import { DEFAULT_VARIABLE_HEIGHT, DEFAULT_VARIABLE_WIDTH } from './utils/constants'
+import { ladderVariableDebugBadgePosition } from './utils/debug-badge-position'
 import { BlockNodeData, BlockVariant, LadderBlockConnectedVariables, VariableNode, VariableProps } from './utils/types'
 
 const VariableElement = (block: VariableProps) => {
@@ -342,6 +343,7 @@ const VariableElement = (block: VariableProps) => {
   return (
     <>
       <div
+        className='relative'
         style={{ width: DEFAULT_VARIABLE_WIDTH, height: DEFAULT_VARIABLE_HEIGHT }}
         onClick={isDebuggerVisible ? handleClick : undefined}
       >
@@ -408,7 +410,7 @@ const VariableElement = (block: VariableProps) => {
           <DebugValueBadge
             compositeKey={compositeKey}
             variableType={variableType}
-            position={data.variant === 'output' ? 'left' : 'right'}
+            position={ladderVariableDebugBadgePosition(data.variant)}
           />
         )}
 
