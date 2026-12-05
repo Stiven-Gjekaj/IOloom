@@ -111,6 +111,27 @@ describe('the schematic seams', () => {
     )
   })
 
+  it('opens an AutomationML file or an FMU, and writes an AutomationML file, but not an FMU', async () => {
+    const source = join(work, 'tank.fmu')
+    writeFileSync(source, 'PK')
+    const { bridge, dialog } = setup(join(work, 'out.aml'), source)
+    expect((await bridge.openImport(['aml', 'fmu']))?.name).toBe('tank.fmu')
+    expect(dialog.showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: [
+          { name: 'Supported files', extensions: ['aml', 'fmu'] },
+          { name: 'AutomationML file', extensions: ['aml'] },
+          { name: 'Functional Mock-up Unit', extensions: ['fmu'] },
+        ],
+      }),
+    )
+    await bridge.saveExport('plant.aml', 'aml', new TextEncoder().encode('<CAEXFile/>'))
+    expect(dialog.showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: [{ name: 'AutomationML file', extensions: ['aml'] }] }),
+    )
+    await expect(bridge.saveExport('x.fmu', 'fmu' as never, new Uint8Array())).rejects.toThrow('not valid')
+  })
+
   it('gives the font of the PDF from the main process', async () => {
     const ipc = fakeIpc()
     registerSchematicIpc({

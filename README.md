@@ -19,6 +19,7 @@ _A sensor that you wire to an input becomes a variable in the program. Rename it
 
 <p align="center">
   <a href="#overview"><b>Overview</b></a> |
+  <a href="#install"><b>Install</b></a> |
   <a href="#scope"><b>Scope</b></a> |
   <a href="#formats"><b>Formats</b></a> |
   <a href="#foundation"><b>Foundation</b></a> |
@@ -31,13 +32,11 @@ _A sensor that you wire to an input becomes a variable in the program. Rename it
 ---
 
 > [!NOTE]
-> **IOloom is in the spike phase. It holds the code of OpenPLC Editor v4.3.5
-> and no IOloom feature yet.**
-> [docs/spikes/p0.md](docs/spikes/p0.md) holds the spike results.
-> [docs/research.md](docs/research.md) holds the facts and the risks.
-> [docs/roadmap.md](docs/roadmap.md) says what comes next, and
-> [docs/milestones.md](docs/milestones.md) holds every decision and the
-> reason behind it.
+> **IOloom 1.0.0 "Jumper" is the first stable release.** It holds the code of
+> OpenPLC Editor v4.3.5 and each IOloom feature of the phases P1 to P10.
+> [CHANGELOG.md](CHANGELOG.md) lists each release.
+> [docs/roadmap.md](docs/roadmap.md) says what comes next: the upstream HMI
+> screens, SFC, an Albanian interface, and course tools.
 
 ---
 
@@ -64,7 +63,7 @@ A signal is one PLC input or output, for example a sensor or a lamp.
 <tr>
 <td width="50%" valign="top">
 
-### What it aims to do
+### What it does
 
 - **Link the schematic and the program** through one signal list.
 - **Rename in both directions**, with undo.
@@ -76,11 +75,12 @@ A signal is one PLC input or output, for example a sensor or a lamp.
 </td>
 <td width="50%" valign="top">
 
-### How it aims to behave
+### How it behaves
 
 - The same app on macOS, on Windows, and on Linux.
 - It works offline, on a laptop, with no PLC.
-- It uses the IEC 61131-3 languages: LD, FBD, ST, IL, and SFC.
+- It uses the IEC 61131-3 languages: LD, FBD, ST, and IL. SFC comes in
+  phase P13.
 - It uses the IEC symbol library of QElectroTech.
 - It reads and writes the common formats of both worlds.
 - It checks the wiring against the program, and names each difference.
@@ -91,10 +91,42 @@ A signal is one PLC input or output, for example a sensor or a lamp.
 
 ---
 
+## Install
+
+Download the file for your system from the
+[latest release](https://github.com/Stiven-Gjekaj/IOloom/releases/latest):
+
+| Operating system | File |
+| :-- | :-- |
+| macOS, Apple silicon | `IOloom_<version>-ARM.dmg` |
+| macOS, Intel | `IOloom_<version>.dmg` |
+| Windows x64 | `IOloom_<version>.exe` |
+| Windows arm64 | `IOloom_<version>-ARM64.exe` |
+| Linux x64 | `IOloom-<version>.AppImage` or `ioloom_<version>_amd64.deb` |
+| Linux arm64 | `IOloom-<version>-ARM64.AppImage` or `ioloom_<version>_arm64.deb` |
+
+Or install it with a package manager:
+
+    brew trust stiven-gjekaj/tap
+    brew install --cask stiven-gjekaj/tap/ioloom
+
+    scoop bucket add stiven-gjekaj https://github.com/Stiven-Gjekaj/scoop-bucket
+    scoop install stiven-gjekaj/ioloom
+
+No paid certificate signs IOloom. On macOS, open the app one time with a
+right-click and **Open**. On Windows, click **More info**, then **Run
+anyway**. [docs/releasing.md](docs/releasing.md) says how to check a download
+with `SHA256SUMS` and the build attestation.
+
+---
+
 ## Scope
 
 IOloom is for design and simulation on a laptop.
-It does not connect to a real PLC.
+It runs each program on the built-in simulator, with no PLC.
+The board, runtime, and fieldbus features of OpenPLC Editor are still in
+IOloom, but course mode hides them, and IOloom does not test them on real
+hardware yet (phase P15).
 
 Course mode, in the Display menu, hides the features that are out of scope
 for the course. It hides screens only, so a project keeps its settings.
@@ -107,7 +139,8 @@ IOloom keeps the zoom after a restart.
 
 Out of scope:
 
-- Real PLC hardware and the download of programs to a device.
+- The download of programs into Siemens, Schneider, or Rockwell PLCs. Their
+  download protocols are closed. Use the PLCopen XML export for them.
 - Vendor protocols and the configuration of vendor modules.
 - Drives and motion control.
 - DWG files, manufacturer catalogs, and cabinet layout.
@@ -123,6 +156,8 @@ Out of scope:
 | Structured Text (`.st`) and OpenPLC Editor v3 projects | yes | `.st` |
 | I/O list (CSV, XLSX) | yes | yes |
 | PDF, SVG, PNG, DXF | DXF | yes |
+| AutomationML (`.aml`, CAEX 3.0): devices, signals, PLC links, tanks | yes | yes |
+| FMU (FMI 2.0 and 3.0): inputs, outputs, and parameters, linked to signals | yes | |
 | Reports: parts list, terminal plan, wire list, I/O cross-reference | | yes |
 
 [docs/roadmap.md](docs/roadmap.md#formats) says which phase brings each format.

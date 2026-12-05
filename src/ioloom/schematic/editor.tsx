@@ -3,15 +3,19 @@
 import { type KeyboardEvent, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 
+import { schematicToAml } from '../exchange/aml-export'
+import { amlToSchematic } from '../exchange/aml-import'
 import { sheetToDxf } from '../exchange/dxf'
 import { addDrawingSheet, readDxf } from '../exchange/dxf-import'
-import { appendSchematic } from '../exchange/merge'
+import { readFmu } from '../exchange/fmu-import'
+import { appendSchematic, isEmptySchematic } from '../exchange/merge'
 import { qetToSchematic } from '../exchange/qet-import'
 import { schematicToQet } from '../exchange/qet-project'
 import { schematicPdf } from '../export/pdf'
 import { svgToPng } from '../export/png'
 import { reportPdf } from '../export/report-pdf'
 import { writeXlsx } from '../export/xlsx'
+import { addFmu } from '../model/fmu'
 import { toCsv } from '../model/io-list'
 import { findDevices, type Found } from '../model/ops'
 import { type Fault, faultKey } from '../model/plant'
@@ -21,6 +25,7 @@ import { buildReport, REPORT_TITLES, type ReportKind, reportTable } from '../rep
 import { SchematicCanvas, type View } from './canvas'
 import { contentBox } from './content-box'
 import { signalAddress } from './create'
+import { FmuPage } from './fmu-page'
 import { boundsOf, fitView, GRID, SHEET, symbolOf } from './geometry'
 import type { ExportKind, SchematicHost } from './host'
 import { LiveForce } from './live-force'
@@ -337,6 +342,11 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       } else if (kind === 'qet') {
         data = new TextEncoder().encode(schematicToQet(s0, base))
         name = `${base}.qet`
+      } else if (kind === 'aml') {
+        const program = programView.getState().program
+        const aml = schematicToAml(s0, { title: base, addressOf: (g) => signalAddress(s0, program, g) || undefined })
+        data = new TextEncoder().encode(aml)
+        name = `${base}.aml`
       } else if (kind === 'dxf') {
         data = new TextEncoder().encode(sheetToDxf(s0, st.sheetIndex))
         name = `${base}-sheet-${st.sheetIndex + 1}.dxf`
@@ -354,12 +364,27 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
     }
   }
 
-  /** Reads a QElectroTech project or a DXF drawing, and adds its sheets at the end of the schematic. */
-  const runImport = async (kind: 'qet' | 'dxf') => {
+  /**
+   * Reads a QElectroTech project or a DXF drawing, and adds its sheets at the end of the schematic.
+   * Reads an AutomationML file into an empty schematic. Adds an FMU to the project and shows the
+   * FMU page.
+   */
+  const runImport = async (kind: 'qet' | 'dxf' | 'aml' | 'fmu') => {
     setBusy(true)
     try {
       const file = await host.openImport([kind])
       if (!file) return
+      if (kind === 'fmu') {
+        const fmu = await readFmu(file.data, file.name)
+        const st = schematicStore.getState()
+        st.apply((s) => addFmu(s, fmu))
+        st.setPage('fmu')
+        const count = (c: string) => fmu.variables.filter((v) => v.causality === c).length
+        st.setMessage(
+          `Imported ${file.name}: ${count('input')} inputs, ${count('output')} outputs, ${count('parameter')} parameters.`,
+        )
+        return
+      }
       const text = new TextDecoder().decode(file.data)
       const st = schematicStore.getState()
       const before = st.history.present.sheets.length
@@ -373,6 +398,22 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
             (renamed.length ? ` Designations in use changed: ${renamed.join(', ')}.` : '') +
             (r.warnings.length ? ` ${r.warnings.length} problems: ${r.warnings.join(' ')}` : ''),
         )
+      } else if (kind === 'aml') {
+        if (!isEmptySchematic(st.history.present)) {
+          st.setMessage(
+            'An AutomationML file opens only in an empty schematic. Make a new project, then import the file.',
+          )
+          return
+        }
+        const r = amlToSchematic(text)
+        st.apply((s) => ({ ...r.schematic, ...(s.fmus ? { fmus: s.fmus } : {}) }))
+        st.setMessage(
+          `Imported ${file.name}: ${r.schematic.devices.length} devices, ${r.schematic.signals.length} signals, ` +
+            `${r.schematic.tanks.length} tanks.` +
+            (r.warnings.length ? ` ${r.warnings.length} problems: ${r.warnings.join(' ')}` : ''),
+        )
+        schematicStore.getState().setSheet(0)
+        return
       } else {
         const d = readDxf(text)
         st.apply((s) => addDrawingSheet(s, file.name, d).schematic)
@@ -567,12 +608,12 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
             aria-label='Exchange and reports'
             className='absolute left-0 z-50 mt-1 flex w-56 flex-col gap-1 rounded border border-neutral-200 bg-white p-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-950'
           >
-            {(['pdf', 'svg', 'png', 'dxf', 'qet'] as const).map((k) => (
+            {(['pdf', 'svg', 'png', 'dxf', 'qet', 'aml'] as const).map((k) => (
               <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
                 Export {k.toUpperCase()}
               </button>
             ))}
-            {(['qet', 'dxf'] as const).map((k) => (
+            {(['qet', 'dxf', 'aml', 'fmu'] as const).map((k) => (
               <button key={k} type='button' className={button} disabled={busy} onClick={() => void runImport(k)}>
                 Import {k.toUpperCase()}
               </button>
@@ -644,6 +685,15 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         >
           Plant{faults.length > 0 ? ` (${faults.length} faults)` : ''}
         </button>
+        <button
+          type='button'
+          role='tab'
+          aria-selected={s.page === 'fmu'}
+          className={`${button} ${s.page === 'fmu' ? active : ''}`}
+          onClick={() => s.setPage('fmu')}
+        >
+          FMU ({schematic.fmus?.length ?? 0})
+        </button>
         <span className='ml-auto font-caption text-[10px] text-neutral-500'>
           {s.tool === 'place'
             ? 'Click on the sheet to place the symbol. Esc cancels.'
@@ -671,6 +721,8 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         <SignalTable host={host} projectName={projectName} />
       ) : s.page === 'plant' ? (
         <PlantPage />
+      ) : s.page === 'fmu' ? (
+        <FmuPage onImport={() => void runImport('fmu')} />
       ) : (
         <div className='flex min-h-0 flex-1'>
           <SchematicCanvas view={view} onView={setView} onSize={onSize} />
