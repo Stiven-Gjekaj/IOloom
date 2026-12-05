@@ -25,6 +25,7 @@ const COURSE = [
   'course_s8_oil_pipe',
   'course_s8_three_leds',
   'course_pressure_sensor',
+  'traffic_light',
 ]
 
 function load(folder: string) {
