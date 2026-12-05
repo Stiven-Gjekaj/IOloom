@@ -1,11 +1,13 @@
 import * as MenuPrimitive from '@radix-ui/react-menubar'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 
 import { useAppUpdate, useCapabilities, useProject } from '../../../../../middleware/shared/providers'
 import { useAutosaveSetting } from '../../../../hooks/use-autosave'
 import { useIsEditingLocked } from '../../../../hooks/use-editing-lock'
 import { useHandleRemoveTab } from '../../../../hooks/use-remove-tab'
-import { i18n } from '../../../../locales/i18n'
+import '../../../../locales/i18n'
+
 import { executeImportElements } from '../../../../services/element-exchange-actions'
 import { executeExportPlcopen } from '../../../../services/export-actions'
 import { executeSaveActiveFile, executeSaveProject } from '../../../../services/save-actions'
@@ -15,6 +17,8 @@ import { canExportPdf } from '../../../../utils/print-availability'
 import { MenuClasses } from '../constants'
 
 export const FileMenu = () => {
+  // The hook draws the menu again when the language changes.
+  const { i18n } = useTranslation()
   const store = useOpenPLCStoreApi()
   const projectPort = useProject()
   const capabilities = useCapabilities()
