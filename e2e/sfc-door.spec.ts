@@ -123,7 +123,15 @@ test('the door exercise is drawn as SFC and runs on the simulator with the activ
 
     // Force X0 TRUE in the Variables panel of the Debugger tab: Init goes to Hap.
     await page.getByRole('tab', { name: 'Debugger' }).click()
-    await page.locator('.debug-panel').getByText('X0', { exact: true }).first().click()
+    try {
+      await page.locator('.debug-panel').getByText('X0', { exact: true }).first().click({ timeout: 15000 })
+    } catch (error) {
+      // Keep what the screen showed, for the report.
+      await test.info().attach('screen', { body: await page.screenshot(), contentType: 'image/png' })
+      const panel = await page.locator('.debug-panel').allInnerTexts()
+      await test.info().attach('debug panel', { body: panel.join('\n---\n'), contentType: 'text/plain' })
+      throw error
+    }
     await page.getByText('Force True', { exact: true }).click()
     await expect(step(page, 'Hap')).toHaveAttribute('data-active', 'true', { timeout: 30000 })
     await expect(step(page, 'Init')).toHaveAttribute('data-active', 'false')
