@@ -9,6 +9,7 @@ import { baseTypeTag } from '../base-type-tag'
 import { fbdToXml } from './language/fbd-xml'
 import { ilToXML } from './language/il-xml'
 import { ladderToXml } from './language/ladder-xml'
+import { sfcToXml } from './language/sfc-xml'
 import { stToXML } from './language/st-xml'
 import { convertTypeToXml } from './type-xml'
 
@@ -160,6 +161,25 @@ export const oldEditorParsePousToXML = (xml: BaseXml, pous: PLCPou[]) => {
           '@name': pou.data.name,
           '@pouType': pou.type === 'function-block' ? 'functionBlock' : pou.type,
           interface: interfaceResult,
+          body: result.body,
+          documentation: {
+            'xhtml:p': {
+              $: pou.data.documentation === '' ? ' ' : pou.data.documentation,
+            },
+          },
+        })
+        return
+      }
+      case 'sfc': {
+        const value = pou.data.body.value
+        // A string is the SFC body of an older version: it goes out as ST, as it is.
+        const result = typeof value === 'string' ? { ...stToXML(value), actions: undefined } : sfcToXml(value)
+        xml.project.types.pous.pou.push({
+          '@name': pou.data.name,
+          '@pouType': pou.type === 'function-block' ? 'functionBlock' : pou.type,
+          interface: interfaceResult,
+          // TC6 puts the named actions of a POU between its interface and its body.
+          ...(result.actions ? { actions: result.actions } : {}),
           body: result.body,
           documentation: {
             'xhtml:p': {

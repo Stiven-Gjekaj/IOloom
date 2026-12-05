@@ -1,3 +1,4 @@
+import { doorChart } from '../../../../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
 import type { PLCPou, PLCVariable } from '@root/middleware/shared/ports/open-plc-types'
 
 import { getBaseOldEditorXmlStructure } from '../base-xml'
@@ -471,18 +472,64 @@ describe('oldEditorParsePousToXML', () => {
     expect(result.project.types.pous.pou[0]['@pouType']).toBe('function')
   })
 
-  it('skips unknown languages', () => {
+  it('writes an SFC chart as a TC6 SFC body, with the named actions before the body', () => {
+    const xml = makeBaseXml()
+    const chart = doorChart('door')
+    const pou: PLCPou = {
+      type: 'program',
+      data: {
+        name: 'door',
+        language: 'sfc',
+        variables: [],
+        body: { language: 'sfc', value: { ...chart, actions: [{ id: 'a', name: 'Count', body: 'n := n + 1;' }] } },
+        documentation: '',
+      },
+    }
+    const written = oldEditorParsePousToXML(xml, [pou]).project.types.pous.pou[0]
+    const sfc = written.body.SFC as Record<string, Array<Record<string, unknown>>>
+
+    expect(Object.keys(written)).toEqual(['@name', '@pouType', 'interface', 'actions', 'body', 'documentation'])
+    expect(sfc.step.map((step) => [step['@name'], step['@initialStep']])).toEqual([
+      ['Init', 'true'],
+      ['Hap', 'false'],
+      ['Mbyll', 'false'],
+    ])
+    expect(sfc.transition).toHaveLength(3)
+    expect(sfc.jumpStep).toEqual([expect.objectContaining({ '@targetName': 'Init' })])
+    expect(sfc.actionBlock).toHaveLength(2)
+    expect(written.actions).toEqual({
+      action: [{ '@name': 'Count', body: { ST: { 'xhtml:p': { $: 'n := n + 1;' } } } }],
+    })
+  })
+
+  it('writes the string SFC body of an older version as ST', () => {
     const xml = makeBaseXml()
     const pou: PLCPou = {
       type: 'program',
       data: {
-        name: 'unknown',
+        name: 'old',
         language: 'sfc',
         variables: [],
-        body: { language: 'sfc', value: '' },
+        body: { language: 'sfc', value: 'x := 1;' },
         documentation: '',
       },
     }
+    const result = oldEditorParsePousToXML(xml, [pou])
+    expect(result.project.types.pous.pou[0].body).toEqual({ ST: { 'xhtml:p': { $: 'x := 1;' } } })
+  })
+
+  it('skips unknown languages', () => {
+    const xml = makeBaseXml()
+    const pou = {
+      type: 'program',
+      data: {
+        name: 'unknown',
+        language: 'other',
+        variables: [],
+        body: { language: 'other', value: '' },
+        documentation: '',
+      },
+    } as unknown as PLCPou
     const result = oldEditorParsePousToXML(xml, [pou])
     expect(result.project.types.pous.pou).toHaveLength(0)
   })
