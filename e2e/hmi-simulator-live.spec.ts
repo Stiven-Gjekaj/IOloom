@@ -258,8 +258,18 @@ test.describe('HMI screens live on the simulator', () => {
       startScreen: 'Home',
       deviceBoard: BOARD,
     })
-    const waitFor = (page: Page, what: string, check: () => Promise<boolean>, timeoutMs?: number) =>
-      waitForIn(F, page, what, check, timeoutMs)
+    /** A wait that also reports the live notice, which names the shown screen and a refused write. */
+    const waitFor = async (page: Page, what: string, check: () => Promise<boolean>, timeoutMs?: number) => {
+      try {
+        await waitForIn(F, page, what, check, timeoutMs)
+      } catch (error) {
+        const notice = await page
+          .getByTestId('hmi-live-notice')
+          .innerText()
+          .catch(() => 'no live notice')
+        throw new Error(`${error instanceof Error ? error.message : String(error)}; live notice: ${notice}`)
+      }
+    }
     const { app, page } = await launchHmiApp(F)
     try {
       await page.getByText(F.name, { exact: true }).first().click({ timeout: 30000 })
@@ -290,7 +300,13 @@ test.describe('HMI screens live on the simulator', () => {
       await page.waitForTimeout(2000)
       if ((await plcReal(F, page, 'INSTANCE0.SETPOINT')) !== 50) throw new Error('95 reached the setpoint')
       await enter(page, setpoints.Setpoint, '70')
-      await waitFor(page, 'setpoint 70 in the PLC', async () => (await plcReal(F, page, 'INSTANCE0.SETPOINT')) === 70)
+      let setpoint = Number.NaN
+      await waitFor(page, 'setpoint 70 in the PLC', async () => {
+        setpoint = await plcReal(F, page, 'INSTANCE0.SETPOINT')
+        return setpoint === 70
+      }).catch((error: unknown) => {
+        throw new Error(`${error instanceof Error ? error.message : String(error)}; setpoint ${setpoint}`)
+      })
       await page.screenshot({ path: join(F.shots, 'setpoints.png') })
       await go(setpoints.Back, 'Home')
 
