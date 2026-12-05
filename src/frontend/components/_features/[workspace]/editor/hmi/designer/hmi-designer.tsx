@@ -364,6 +364,8 @@ export function HmiScreenDesigner({ name }: { name: string }) {
   // runs, so the operator can use it. After the session a new module drops the PLC's values.
   const live = debugging && targetCapabilities.isInProcessSimulator
   const liveStatus = useHmiLivePreview(preview.liveSource, preview.built, live)
+  /** The screen the running preview shows: its buttons can show another screen than the one open. */
+  const liveScreen = Object.entries(preview.built?.pages ?? {}).find(([, page]) => page === preview.page)?.[0] ?? name
   const wasLive = useRef(false)
   useEffect(() => {
     if (live) setMode('run')
@@ -847,8 +849,10 @@ export function HmiScreenDesigner({ name }: { name: string }) {
         <p
           className='rounded-md bg-green-50 px-3 py-1 font-caption text-xs text-green-800 dark:bg-green-950 dark:text-green-300'
           data-testid='hmi-live-notice'
+          data-screen={liveScreen}
+          data-tags={liveStatus?.tags ?? 0}
         >
-          Live on the simulator: the screen reads and writes the PLC
+          Live on the simulator: the screen {liveScreen} reads and writes the PLC
           {liveStatus ? ` (${liveStatus.tags} tags)` : ''}. Editing waits until the debug session stops.
           {liveStatus?.error ? ` ${liveStatus.error}` : ''}
         </p>
