@@ -40,6 +40,7 @@ import type { StlibArchiveDTO } from '../../middleware/shared/ports/library-port
 import type {
   SystemLibrary,
   SystemLibraryPou,
+  SystemLibraryStruct,
   SystemLibraryVariable,
 } from '../../middleware/shared/ports/library-types'
 
@@ -169,6 +170,15 @@ export function stlibToSystemLibrary(archive: StlibArchiveDTO): SystemLibrary {
     })
   }
 
+  // A struct entry without fields comes from an old archive.  It cannot be
+  // expanded, so it is not added.
+  const structs: SystemLibraryStruct[] = (m.types ?? [])
+    .filter((t) => t.kind === 'struct' && t.fields !== undefined && t.fields.length > 0)
+    .map((t) => ({
+      name: t.name,
+      fields: (t.fields ?? []).map((f) => ({ name: f.name, type: typeRef(f.type) })),
+    }))
+
   const result: SystemLibrary = {
     name: m.name,
     author: '',
@@ -177,6 +187,7 @@ export function stlibToSystemLibrary(archive: StlibArchiveDTO): SystemLibrary {
     cPath: '',
     pous,
   }
+  if (structs.length > 0) result.structs = structs
   if (m.displayName) result.displayName = m.displayName
   return result
 }

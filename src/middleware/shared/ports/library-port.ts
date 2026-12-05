@@ -93,6 +93,9 @@ export interface StlibArchiveDTO {
       name: string
       kind: 'struct' | 'enum' | 'alias'
       baseType?: string
+      /** Member fields of a struct type, with the declared type name of each.
+       *  Only a `struct` entry has them.  Old archives omit them. */
+      fields?: Array<{ name: string; type: string }>
       documentation?: string
       category?: string
     }>

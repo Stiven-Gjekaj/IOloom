@@ -1,4 +1,5 @@
 import type { PLCDataType, PLCPou, PLCVariable } from '../../../middleware/shared/ports/types'
+import type { SystemLibrary } from '../../../middleware/shared/ports/library-types'
 import { createTestStore } from '../../store/testing'
 import type { DebugVariableEntry } from '../debug-parser'
 import type { DebugNodeVisitor, TraversalContext } from '../debug-tree-traversal'
@@ -783,5 +784,93 @@ describe('lookupEnumValues', () => {
   it('returns an empty array when an enum has no members (degenerate but valid)', () => {
     const empty: PLCDataType = { name: 'Empty', derivation: 'enumerated', values: [] }
     expect(lookupEnumValues('Empty', [empty])).toEqual([])
+  })
+})
+
+describe('STRUCT types from an installed library', () => {
+  const userLib: SystemLibrary = {
+    name: 'user-lib',
+    author: '',
+    version: '1.0.0',
+    stPath: '',
+    cPath: '',
+    pous: [],
+    structs: [
+      {
+        name: 'ST_A',
+        fields: [
+          { name: 'X', type: { definition: 'base-type', value: 'INT' } },
+          { name: 'Y', type: { definition: 'base-type', value: 'INT' } },
+        ],
+      },
+    ],
+  }
+
+  it('expands a variable of a library struct type into its fields', () => {
+    const variable = makeUdtVariable('a', 'ST_A')
+    const debugVars = [makeDebugVar('INSTANCE0.A.X', 'INT_ENUM', 10), makeDebugVar('INSTANCE0.A.Y', 'INT_ENUM', 11)]
+    const ctx = makeContext({ debugVariables: debugVars, systemLibraries: [...SYSTEM_LIBS, userLib] })
+
+    const result = traverseVariable(variable, ctx, simpleVisitor)
+
+    expect(result.kind).toBe('complex')
+    expect(result.children!.map((c) => [c.name, c.fullPath, c.debugIndex])).toEqual([
+      ['X', 'INSTANCE0.A.X', 10],
+      ['Y', 'INSTANCE0.A.Y', 11],
+    ])
+  })
+
+  it('expands a field of a project struct whose type is a library struct', () => {
+    const outerStruct = makeStructDataType('Outer', [
+      { name: 'inner', type: { definition: 'user-data-type', value: 'ST_A' } },
+    ])
+    const variable = makeUdtVariable('obj', 'Outer')
+    const debugVars = [makeDebugVar('INSTANCE0.OBJ.INNER.X', 'INT_ENUM', 20)]
+    const ctx = makeContext({
+      debugVariables: debugVars,
+      dataTypes: [outerStruct],
+      systemLibraries: [...SYSTEM_LIBS, userLib],
+    })
+
+    const result = traverseVariable(variable, ctx, simpleVisitor)
+
+    const inner = result.children![0]
+    expect(inner.kind).toBe('complex')
+    expect(inner.children![0]).toMatchObject({ name: 'X', fullPath: 'INSTANCE0.OBJ.INNER.X', debugIndex: 20 })
+  })
+
+  it('expands a member of a library FB whose type is a library struct', () => {
+    const libWithFb: SystemLibrary = {
+      ...userLib,
+      pous: [
+        {
+          name: 'FB_A',
+          type: 'function-block',
+          language: 'st',
+          body: '',
+          documentation: '',
+          variables: [{ name: 'O', class: 'output', type: { definition: 'derived-type', value: 'ST_A' } }],
+        },
+      ],
+    }
+    const variable = makeDerivedVariable('fb', 'FB_A')
+    const debugVars = [makeDebugVar('INSTANCE0.FB.O.X', 'INT_ENUM', 30)]
+    const ctx = makeContext({ debugVariables: debugVars, systemLibraries: [...SYSTEM_LIBS, libWithFb] })
+
+    const result = traverseVariable(variable, ctx, simpleVisitor)
+
+    const member = result.children![0]
+    expect(member.kind).toBe('complex')
+    expect(member.children![0]).toMatchObject({ name: 'X', fullPath: 'INSTANCE0.FB.O.X', debugIndex: 30 })
+  })
+
+  it('prefers a project struct over a library struct with the same name', () => {
+    const projectStruct = makeStructDataType('ST_A', [{ name: 'Z', type: { definition: 'base-type', value: 'BOOL' } }])
+    const variable = makeUdtVariable('a', 'ST_A')
+    const ctx = makeContext({ dataTypes: [projectStruct], systemLibraries: [...SYSTEM_LIBS, userLib] })
+
+    const result = traverseVariable(variable, ctx, simpleVisitor)
+
+    expect(result.children!.map((c) => c.name)).toEqual(['Z'])
   })
 })

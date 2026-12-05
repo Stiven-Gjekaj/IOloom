@@ -240,3 +240,46 @@ describe('stlibsToSystemLibraries', () => {
     expect(stlibsToSystemLibraries([])).toEqual([])
   })
 })
+
+describe('stlibToSystemLibrary — struct types', () => {
+  it('maps a struct type and the types of its fields', () => {
+    const lib = stlibToSystemLibrary(
+      makeArchive({
+        types: [
+          {
+            name: 'ST_A',
+            kind: 'struct',
+            fields: [
+              { name: 'X', type: 'INT' },
+              { name: 'INNER', type: 'ST_B' },
+            ],
+          },
+        ],
+      }),
+    )
+
+    expect(lib.structs).toEqual([
+      {
+        name: 'ST_A',
+        fields: [
+          { name: 'X', type: { definition: 'base-type', value: 'INT' } },
+          { name: 'INNER', type: { definition: 'derived-type', value: 'ST_B' } },
+        ],
+      },
+    ])
+  })
+
+  it('skips an enum, an alias, and a struct without fields', () => {
+    const lib = stlibToSystemLibrary(
+      makeArchive({
+        types: [
+          { name: 'E_MODE', kind: 'enum', baseType: 'INT' },
+          { name: 'T_LEN', kind: 'alias', baseType: 'DINT' },
+          { name: 'ST_OLD', kind: 'struct' },
+        ],
+      }),
+    )
+
+    expect(lib.structs).toBeUndefined()
+  })
+})
