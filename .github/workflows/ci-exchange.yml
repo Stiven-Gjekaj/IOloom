@@ -48,14 +48,14 @@ jobs:
       - name: Write the Tank Fill example as .qet and DXF
         run: EXCHANGE_SAMPLES_DIR="$SAMPLES" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'writes the Tank Fill' --maxWorkers=1
 
+      - name: Open the DXF export in LibreCAD
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-librecad.sh "$SAMPLES/tank_fill-sheet-1.dxf" "$SAMPLES/librecad.pdf"
+
       - name: Open the .qet export in QElectroTech, and save it again there
         run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-qelectrotech.sh "$SAMPLES/tank_fill.qet" "$SAMPLES/tank_fill-qelectrotech.qet" "$SAMPLES/qelectrotech.png"
 
       - name: Open the project that QElectroTech saved in IOloom
         run: QET_SAVED="$SAMPLES/tank_fill-qelectrotech.qet" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'QElectroTech saved' --maxWorkers=1
-
-      - name: Open the DXF export in LibreCAD
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-librecad.sh "$SAMPLES/tank_fill-sheet-1.dxf" "$SAMPLES/librecad.pdf"
 
       - name: Upload the samples and the screenshots
         if: ${{ !cancelled() }}
