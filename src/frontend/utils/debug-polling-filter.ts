@@ -17,7 +17,8 @@
  * unless the user switches tabs or FB instance selection.
  */
 
-import type { FbInstanceInfo, PLCPou } from '../../middleware/shared/ports/types'
+import type { FbInstanceInfo, PLCGlobalVariableList, PLCPou } from '../../middleware/shared/ports/types'
+import { globalVariableListExternals } from './debug-global-variable-lists'
 import { buildGlobalCompositeKey, resolveDebugKey } from './debug-variable-finder'
 import { edgeTriggerInstanceName, edgeTriggerTypeForVariant } from './PLC/edge-trigger-instance'
 
@@ -26,7 +27,7 @@ import { edgeTriggerInstanceName, edgeTriggerTypeForVariant } from './PLC/edge-t
  * Defined locally to avoid coupling the utils layer to the store layer.
  */
 export interface DebugPollingState {
-  project: { data: { pous: PLCPou[] } }
+  project: { data: { pous: PLCPou[]; globalVariableLists?: PLCGlobalVariableList[] } }
   workspace: {
     debugVariableIndexes: Map<string, number>
     debugForcedVariables: Map<string, unknown>
@@ -325,7 +326,12 @@ function computeVisibleVariableKeys(
   // Helper to make composite key respecting FB instance context
   // The same key the editors look up: the declared spelling, and the global key for a
   // VAR_EXTERNAL, which needs no FB instance (upstream issue 585).
-  const variables = currentPou.interface?.variables ?? []
+  // The compiler declares each Global Variable List as a VAR_EXTERNAL of the POU (upstream
+  // issue 1340), so a list member takes the global key too.
+  const variables = [
+    ...(currentPou.interface?.variables ?? []),
+    ...globalVariableListExternals(state.project.data.globalVariableLists ?? []),
+  ]
   const makeKey = (variableName: string): string | null => {
     if (currentPou.pouType === 'function-block') {
       const resolved = resolveFbInstance(currentPou.name, fbSelectedInstance, fbDebugInstances)

@@ -634,6 +634,55 @@ describe('buildDebugVariableTreeMap', () => {
     const { trees } = buildDebugVariableTreeMap([pou], instances, [], projectData, SYSTEM_LIBS)
     expect(trees).toHaveLength(0)
   })
+
+  // Upstream issue 1340: the compiler emits a Global Variable List as one global instance of a
+  // struct. The debug tree had no node for it, so a contact on `Equipment.Motor2.Running`
+  // found no value and always showed FALSE.
+  it('builds a node for each member of a Global Variable List under the global key', () => {
+    const motor: PLCDataType = {
+      name: 'MOTOR',
+      derivation: 'structure',
+      variable: [
+        { name: 'Running', type: { definition: 'base-type', value: 'BOOL' } },
+        { name: 'Speed', type: { definition: 'base-type', value: 'REAL' } },
+      ],
+    }
+    const pou = makePou('Main', 'program', [makeBaseVariable('m0', 'BOOL')])
+    const motor2: PLCVariable = {
+      name: 'Motor2',
+      class: 'global',
+      type: { definition: 'user-data-type', value: 'MOTOR' },
+      location: '',
+      documentation: '',
+    }
+    const debugVars = [
+      makeDebugVar('INSTANCE0.M0', 'BOOL_ENUM', 0),
+      makeDebugVar('EQUIPMENT.MOTOR2.RUNNING', 'BOOL_ENUM', 1),
+      makeDebugVar('EQUIPMENT.MOTOR2.SPEED', 'REAL_ENUM', 2),
+      makeDebugVar('EQUIPMENT.LAMP', 'BOOL_ENUM', 3),
+    ]
+    const projectData = {
+      dataTypes: [motor],
+      pous: [pou],
+      globalVariableLists: [
+        { name: 'Equipment', variables: [motor2, makeBaseVariable('Lamp', 'BOOL', 'global')] },
+        { name: 'Empty', variables: [] },
+      ],
+    }
+
+    const { treeMap } = buildDebugVariableTreeMap(
+      [pou],
+      [makeInstance('INSTANCE0', 'Main')],
+      debugVars,
+      projectData,
+      SYSTEM_LIBS,
+    )
+
+    expect(treeMap.get('Config0:Equipment.Motor2.Running')?.debugIndex).toBe(1)
+    expect(treeMap.get('Config0:Equipment.Motor2.Speed')?.debugIndex).toBe(2)
+    expect(treeMap.get('Config0:Equipment.Lamp')?.debugIndex).toBe(3)
+    expect(treeMap.has('Config0:Empty')).toBe(false)
+  })
 })
 
 // ---------------------------------------------------------------------------

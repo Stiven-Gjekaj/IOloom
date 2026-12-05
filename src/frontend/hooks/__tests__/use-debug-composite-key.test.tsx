@@ -23,8 +23,12 @@ const boolArray = (name: string, cls: PLCVariable['class']): PLCVariable => ({
   documentation: '',
 })
 
-const renderFor = (variables: PLCVariable[]) => {
+const renderFor = (variables: PLCVariable[], lists: Array<{ name: string; variables: PLCVariable[] }> = []) => {
   const store = createTestStore()
+  for (const list of lists) {
+    store.getState().projectActions.createGlobalVariableList(list.name)
+    store.getState().projectActions.updateGlobalVariableList(list.name, list.variables)
+  }
   const pou = createPouObject({ name: 'main', type: 'program', language: 'ld' })
   store.getState().projectActions.createPou({ ...pou, data: { ...pou.data, variables } } as typeof pou)
   store.getState().editorActions.setEditor({
@@ -43,5 +47,30 @@ describe('useDebugCompositeKey', () => {
   it('gives an element of a local array the declared spelling', () => {
     const key = renderFor([boolArray('sensor', 'local')])
     expect(key('SENSOR[ 1 ]')).toBe('main:sensor[1]')
+  })
+
+  // Upstream issue 1340.
+  it('gives a member of a VAR_EXTERNAL struct the global key', () => {
+    const motor1: PLCVariable = {
+      name: 'Motor1',
+      class: 'external',
+      type: { definition: 'user-data-type', value: 'MOTOR' },
+      location: '',
+      documentation: '',
+    }
+    const key = renderFor([motor1])
+    expect(key('motor1.Running')).toBe('Config0:Motor1.Running')
+  })
+
+  it('gives a member of a Global Variable List the global key', () => {
+    const motor2: PLCVariable = {
+      name: 'Motor2',
+      class: 'global',
+      type: { definition: 'user-data-type', value: 'MOTOR' },
+      location: '',
+      documentation: '',
+    }
+    const key = renderFor([], [{ name: 'Equipment', variables: [motor2] }])
+    expect(key('equipment.Motor2.Running')).toBe('Config0:Equipment.Motor2.Running')
   })
 })

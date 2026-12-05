@@ -57,6 +57,7 @@ function makePou(name: string, pouType: PLCPou['pouType'], vars: PLCVariable[] =
 /** Minimal state factory. Fills only the fields used by buildActiveIndexSet. */
 function makeState(overrides: {
   pous?: PLCPou[]
+  globalVariableLists?: Array<{ name: string; variables: PLCVariable[] }>
   debugVariableIndexes?: Map<string, number>
   debugForcedVariables?: Map<string, unknown>
   debugExpandedNodes?: Map<string, boolean>
@@ -75,6 +76,7 @@ function makeState(overrides: {
     project: {
       data: {
         pous: overrides.pous ?? [],
+        globalVariableLists: overrides.globalVariableLists ?? [],
       },
     },
     workspace: {
@@ -831,6 +833,27 @@ describe('buildActiveIndexSet', () => {
 
       const { activeIndexes } = buildActiveIndexSet(state, new Map(), null)
       expect(activeIndexes).toEqual([1, 2])
+    })
+
+    // Upstream issue 1340.
+    it('polls a member of a Global Variable List by the global key', () => {
+      const pou = makePou('Main', 'program', [], 'ld')
+      const indexMap = new Map([['Config0:Equipment.Motor2.Running', 4]])
+      const ldFlow = {
+        name: 'Main',
+        rungs: [{ nodes: [{ type: 'contact', data: { variable: { name: 'Equipment.Motor2.Running' } } }] }],
+      }
+      const state = makeState({
+        pous: [pou],
+        globalVariableLists: [{ name: 'Equipment', variables: [makeVariable('Lamp', 'global')] }],
+        editorName: 'Main',
+        editorLanguage: 'ld',
+        debugVariableIndexes: indexMap,
+        ladderFlows: [ldFlow],
+      })
+
+      const { activeIndexes } = buildActiveIndexSet(state, new Map(), null)
+      expect(activeIndexes).toEqual([4])
     })
 
     it('polls the edge trigger output of rising and falling contacts, not only their variable', () => {
