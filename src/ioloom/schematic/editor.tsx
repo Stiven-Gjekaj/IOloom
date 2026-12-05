@@ -376,6 +376,8 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       if (!file) return
       if (kind === 'fmu') {
         const fmu = await readFmu(file.data, file.name)
+        // The project keeps a copy of the FMU, so that the FMU helper can run its binary.
+        await host.fmu?.store(fmu.id, file.data)
         const st = schematicStore.getState()
         st.apply((s) => addFmu(s, fmu))
         st.setPage('fmu')
