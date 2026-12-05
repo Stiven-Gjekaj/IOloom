@@ -1,7 +1,8 @@
 /**
  * Course mode (roadmap Q1): the editor hides the cloud account and the servers (Modbus,
  * OPC UA, S7) while it is on, and shows them again when it goes off. The setting goes from
- * the main process to the window, and the native Display menu follows it.
+ * the main process to the window, and the native Display menu follows it. The HMI stays:
+ * project 1C of the course asks for an HMI.
  */
 import { expect, test } from '@playwright/test'
 
@@ -14,7 +15,7 @@ type Bridge = {
   courseModeSetEnabled(enabled: boolean): void
 }
 
-test('course mode hides the cloud account and the servers, and shows them again', async () => {
+test('course mode hides the cloud account and the servers, keeps the HMI, and shows them again', async () => {
   test.setTimeout(120000)
   // A Runtime v4 board: it can host servers, and the editor offers the Edge account.
   const { userData } = writeStProgramProject('openplc-e2e-course-mode', {
@@ -42,7 +43,9 @@ test('course mode hides the cloud account and the servers, and shows them again'
     await page.getByText('course_mode_project', { exact: true }).first().click({ timeout: 30000 })
     const servers = page.getByText('Servers', { exact: true })
     const signIn = page.getByRole('button', { name: 'Sign in to Autonomy Edge' })
+    const hmi = page.getByText('HMI', { exact: true })
     await expect(servers).toBeVisible({ timeout: 30000 })
+    await expect(hmi).toBeVisible()
     await expect(signIn).toBeVisible()
 
     // Off by default.
@@ -54,6 +57,7 @@ test('course mode hides the cloud account and the servers, and shows them again'
     await expect(servers).toHaveCount(0)
     await expect(signIn).toHaveCount(0)
     await expect.poll(nativeToggle).toBe(true)
+    await expect(hmi).toBeVisible()
 
     await setCourseMode(false)
     await expect(servers).toBeVisible()
