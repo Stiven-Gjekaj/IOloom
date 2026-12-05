@@ -3,7 +3,6 @@
 // (the IO groups of OpenPLC Editor). Each tick reads the read groups into the PLC variables at the
 // addresses of the IO points, and writes the PLC variables of the write groups to the device.
 // This file has no dependency on Node, Electron, or React.
-import type { PLCRemoteDevice } from '../../middleware/shared/ports/types'
 import {
   checkWriteResponse,
   type FunctionCode,
@@ -14,6 +13,31 @@ import {
   writeCoilsRequest,
   writeRegistersRequest,
 } from './modbus-pdu'
+
+/**
+ * A remote device of the project, as OpenPLC Editor keeps it in devices/remote/. Only the fields
+ * that the remote I/O of the simulator reads.
+ */
+export interface RemoteDeviceInput {
+  name: string
+  protocol: string
+  modbusTcpConfig?: {
+    transport?: string
+    host?: string
+    port?: number
+    slaveId?: number
+    timeout: number
+    ioGroups: {
+      id: string
+      name: string
+      functionCode: string
+      cycleTime: number
+      offset: string
+      errorHandling: 'keep-last-value' | 'set-to-zero'
+      ioPoints?: { iecLocation: string; type: string }[]
+    }[]
+  }
+}
 
 export interface RemoteEndpoint {
   host: string
@@ -66,7 +90,7 @@ function parseOffset(text: string): number | null {
 }
 
 /** Gives the plan of the Modbus TCP remote devices of a project. */
-export function remoteIoPlan(devices: readonly PLCRemoteDevice[] | undefined): RemotePlan {
+export function remoteIoPlan(devices: readonly RemoteDeviceInput[] | undefined): RemotePlan {
   const groups: RemoteGroup[] = []
   const problems: string[] = []
   for (const device of devices ?? []) {
