@@ -507,6 +507,10 @@ export function createEditorProjectAdapter(
       return window.bridge.pathPicker()
     },
 
+    async pickSaveAsPath() {
+      return window.bridge.saveAsPathPicker()
+    },
+
     async listCloudFolders(): Promise<CloudFoldersResult> {
       if (typeof window.bridge.edgeUploadListFolders !== 'function') {
         return { status: 'unreachable' }
