@@ -80,6 +80,15 @@ jobs:
           unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
           REFERENCE_FMUS="$RUNNER_TEMP/reference-fmus" npx jest src/ioloom/exchange/__tests__/fmu-reference --maxWorkers=1
 
+      # The FMU helper runs the binaries of the Reference FMUs, each in its own process, with the
+      # results of the FMUs. A test FMU that crashes and one that hangs stop only their own helper.
+      - name: Run the Reference FMUs as native binaries in the FMU helper
+        run: |
+          node scripts/build-fmu-host.js --arch x64 --crash-fmu "$RUNNER_TEMP/crash-fmu"
+          FMU_HOST="$PWD/resources/bin/linux/x64/ioloom-fmu-host" REFERENCE_FMUS="$RUNNER_TEMP/reference-fmus" \
+            CRASH_FMU_LIB="$RUNNER_TEMP/crash-fmu/Crash.so" \
+            npx jest src/ioloom/seams/__tests__/fmu-host-client src/ioloom/seams/__tests__/fmu-host-service --maxWorkers=1
+
       - name: Upload the samples and the screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
