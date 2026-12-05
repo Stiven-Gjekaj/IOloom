@@ -4,6 +4,7 @@ import type { AppUpdatePort } from '../ports/app-update-port'
 import type { AutosavePort } from '../ports/autosave-port'
 import type { CompilerPort } from '../ports/compiler-port'
 import type { CourseModePort } from '../ports/course-mode-port'
+import type { LanguagePort } from '../ports/language-port'
 import type { DebuggerPort } from '../ports/debugger-port'
 import type { DevicePort } from '../ports/device-port'
 import type { EdgeAccountPort } from '../ports/edge-account-port'
@@ -62,6 +63,8 @@ export interface PlatformPorts {
   autosave?: AutosavePort
   // Desktop only: the course mode setting. Absent on web, where course mode stays off.
   courseMode?: CourseModePort
+  // Desktop only: the language of the interface. Absent on web, where the interface stays in English.
+  language?: LanguagePort
   // Desktop only: the zoom of the whole window. Absent on web, where the browser has its own zoom.
   uiZoom?: UiZoomPort
   runtimeProvisioning?: RuntimeProvisioningPort

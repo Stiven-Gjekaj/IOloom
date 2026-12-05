@@ -8,6 +8,7 @@ export {
   useCapabilities,
   useCompiler,
   useCourseModePort,
+  useLanguagePort,
   useDebugger,
   useDevice,
   useEdgeAccount as useEdgeAccountPort,

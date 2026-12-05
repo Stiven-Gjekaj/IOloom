@@ -6,6 +6,7 @@ import { createEditorAppUpdateAdapter } from './adapters/editor/app-update-adapt
 import { createEditorAutosaveAdapter } from './adapters/editor/autosave-adapter'
 import { createEditorCompilerAdapter } from './adapters/editor/compiler-adapter'
 import { createEditorCourseModeAdapter } from './adapters/editor/course-mode-adapter'
+import { createEditorLanguageAdapter } from './adapters/editor/language-adapter'
 import { createEditorDebuggerAdapter } from './adapters/editor/debugger-adapter'
 import { createEditorDeviceAdapter } from './adapters/editor/device-adapter'
 import { editorEdgeAccountPort } from './adapters/editor/edge-account-adapter'
@@ -101,6 +102,7 @@ export function createEditorPorts(store: OpenPLCStore): PlatformPorts {
     appUpdate: createEditorAppUpdateAdapter(),
     autosave: createEditorAutosaveAdapter(),
     courseMode: createEditorCourseModeAdapter(),
+    language: createEditorLanguageAdapter(),
     uiZoom: createEditorUiZoomAdapter(),
     ai: createEditorAIAdapter({
       isFeatureEnabled: true,
