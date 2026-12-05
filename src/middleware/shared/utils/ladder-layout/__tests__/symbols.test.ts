@@ -6,6 +6,8 @@ const ALL_KINDS: readonly LadderSymbolKind[] = [
   'contact-negated',
   'contact-rising',
   'contact-falling',
+  'contact-negated-rising',
+  'contact-negated-falling',
   'coil',
   'coil-negated',
   'coil-set',
@@ -23,6 +25,8 @@ describe('ladderSymbol', () => {
       'coil-falling': 'N',
       'contact-rising': 'P',
       'contact-falling': 'N',
+      'contact-negated-rising': 'P',
+      'contact-negated-falling': 'N',
     }
     const drawn = ALL_KINDS.map((kind) => ladderSymbol(kind))
     drawn.forEach((geometry, index) => {
@@ -47,5 +51,13 @@ describe('symbolKindOf', () => {
     expect(symbolKindOf('coil', 'set')).toBe('coil-set')
     expect(symbolKindOf('coil', 'fallingEdge')).toBe('coil-falling')
     expect(symbolKindOf('block', 'default')).toBeUndefined()
+  })
+
+  it('draws a negated edge contact with the slash and its P or N (upstream issue 553)', () => {
+    expect(symbolKindOf('contact', 'negatedRisingEdge')).toBe('contact-negated-rising')
+    expect(symbolKindOf('contact', 'negatedFallingEdge')).toBe('contact-negated-falling')
+    for (const kind of ['contact-negated-rising', 'contact-negated-falling'] as const) {
+      expect(ladderSymbol(kind).lines).toEqual(ladderSymbol('contact-negated').lines)
+    }
   })
 })

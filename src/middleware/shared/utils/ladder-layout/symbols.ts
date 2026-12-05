@@ -1,7 +1,17 @@
 import { LADDER_STYLE, LADDER_TYPOGRAPHY } from './style'
 
 export type CoilVariant = 'default' | 'negated' | 'risingEdge' | 'fallingEdge' | 'set' | 'reset'
-export type ContactVariant = 'default' | 'negated' | 'risingEdge' | 'fallingEdge'
+/**
+ * The contact kinds. `negatedRisingEdge` and `negatedFallingEdge` are NOT(edge of x): TRUE on each scan except the
+ * scan of the edge (upstream issue 553).
+ */
+export type ContactVariant =
+  | 'default'
+  | 'negated'
+  | 'risingEdge'
+  | 'fallingEdge'
+  | 'negatedRisingEdge'
+  | 'negatedFallingEdge'
 
 /** Modifier letter of each coil variant; `''` for the variants drawn without one. */
 export const COIL_VARIANT_GLYPHS: Record<CoilVariant, string> = {
@@ -19,6 +29,13 @@ export const CONTACT_VARIANT_GLYPHS: Record<ContactVariant, string> = {
   negated: '',
   risingEdge: 'P',
   fallingEdge: 'N',
+  negatedRisingEdge: 'P',
+  negatedFallingEdge: 'N',
+}
+
+/** True for a contact drawn with the negation slash: alone, or over its P or N. */
+export function isNegatedContact(variant: ContactVariant): boolean {
+  return variant === 'negated' || variant === 'negatedRisingEdge' || variant === 'negatedFallingEdge'
 }
 
 /** Narrows a coil node's `variant` field; an absent or unknown value is `default`. */
@@ -41,6 +58,8 @@ export function asContactVariant(value: string | undefined): ContactVariant {
     case 'negated':
     case 'risingEdge':
     case 'fallingEdge':
+    case 'negatedRisingEdge':
+    case 'negatedFallingEdge':
       return value
     default:
       return 'default'
@@ -52,6 +71,8 @@ export type LadderSymbolKind =
   | 'contact-negated'
   | 'contact-rising'
   | 'contact-falling'
+  | 'contact-negated-rising'
+  | 'contact-negated-falling'
   | 'coil'
   | 'coil-negated'
   | 'coil-set'
@@ -122,7 +143,7 @@ function geometry(
 
 /** The geometry of a contact variant: two brackets, a diagonal when negated, and its P/N letter; the wire meets the bars. */
 function contactGeometry(variant: ContactVariant): SymbolGeometry {
-  const lines = variant === 'negated' ? [NEGATION_LINE] : []
+  const lines = isNegatedContact(variant) ? [NEGATION_LINE] : []
   const letter = CONTACT_VARIANT_GLYPHS[variant]
   const half = letter ? LETTER_CONTACT_HALF : CONTACT_HALF
   return geometry(contactPaths(half), lines, CENTER_X - half, letter, CONTACT_LETTER_SIZE_PX)
@@ -139,6 +160,8 @@ const SYMBOLS: Readonly<Record<LadderSymbolKind, SymbolGeometry>> = {
   'contact-negated': contactGeometry('negated'),
   'contact-rising': contactGeometry('risingEdge'),
   'contact-falling': contactGeometry('fallingEdge'),
+  'contact-negated-rising': contactGeometry('negatedRisingEdge'),
+  'contact-negated-falling': contactGeometry('negatedFallingEdge'),
   coil: coilGeometry('default'),
   'coil-negated': coilGeometry('negated'),
   'coil-set': coilGeometry('set'),
@@ -157,6 +180,8 @@ const CONTACT_KINDS: Record<ContactVariant, LadderSymbolKind> = {
   negated: 'contact-negated',
   risingEdge: 'contact-rising',
   fallingEdge: 'contact-falling',
+  negatedRisingEdge: 'contact-negated-rising',
+  negatedFallingEdge: 'contact-negated-falling',
 }
 
 const COIL_KINDS: Record<CoilVariant, LadderSymbolKind> = {
