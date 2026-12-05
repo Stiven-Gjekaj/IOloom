@@ -5,19 +5,16 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.0.0 "Jumper" (2026-12-05)
+
+The first stable release of IOloom. From this release, a minor release opens
+each project of an older 1.x release. Report each fault as an issue.
+
 ### New
 
 - Display > Zoom makes the whole window larger or smaller, from 50 % to
   200 % (upstream issue 1335). The keys are Ctrl or Cmd with `=`, `-`, and
   `0`. IOloom keeps the zoom after a restart.
-
-## 1.0.0-rc.1 "Jumper" (2026-12-05)
-
-The first release candidate of IOloom 1.0.0. It holds for two weeks of real
-course work before 1.0.0. Report each fault as an issue.
-
-### New
-
 - Install IOloom with Homebrew on macOS (`brew install --cask
   stiven-gjekaj/tap/ioloom`) or with Scoop on Windows (`scoop install
   stiven-gjekaj/ioloom`). The packages follow the stable releases.
@@ -27,11 +24,28 @@ course work before 1.0.0. Report each fault as an issue.
 
 ### Fixed
 
+- In a ladder or FBD debug session, an element on a member of a Global
+  Variable List or of a global struct always showed FALSE (upstream issue
+  1340). It now shows the live value.
+- In a ladder debug session, the live value of a block pin variable covered
+  the name of the variable, or was cut off (upstream issue 1338). The value
+  now goes on a line above the name.
+- The debugger did not expand a variable whose STRUCT type comes from an
+  installed library (upstream issue 1347).
+- Save As refused a folder that holds a project, so a project retrieved from
+  a PLC could not replace an existing project (upstream issue 1342). Save As
+  now replaces the project after you confirm. It still refuses a folder with
+  other files.
+- A test shows that a user library with a TON block builds into the firmware
+  (upstream issue 1345). The fault of OpenPLC Editor does not occur in
+  IOloom.
 - The packaged app had `ws` and `socket.io-parser` versions with open
   advisories of high severity. CI now audits the packages of the installers
   too.
 - The build tools had `cross-spawn` and `tar` versions with open advisories of
-  critical and high severity.
+  critical severity. Some high advisories of `tar` stay open, because the
+  build tools do not work with the `tar` release that fixes them. The
+  installers do not hold `tar`.
 
 ## 0.9.0 "Interlock" (2026-12-05)
 
