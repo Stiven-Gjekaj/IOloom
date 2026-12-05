@@ -1,26 +1,19 @@
 /**
  * Single stepping on the simulator (upstream issue 557, IOloom #11), through the real app:
- * the Debugger button builds the firmware, starts the AVR simulator and opens the debug
- * session. Then Pause, Step and Resume drive the firmware over FC 0x4e.
- *
- * The build needs the Arduino AVR core. The test profile links the arduino-cli data folder of
- * SOURCE_USER_DATA (see arduino-build-project.ts), and the test skips when that folder has no
- * AVR core.
+ * the Debugger button builds the firmware as WebAssembly, starts the simulator and opens the
+ * debug session. Then Pause, Step and Resume drive the firmware over FC 0x51. The WebAssembly
+ * simulator needs no Arduino core.
  */
 import { expect, test } from '@playwright/test'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { SOURCE_USER_DATA } from './helpers/arduino-build-project'
 import { launch, quitApp } from './helpers/ethercat-project'
 import { writeStProgramProject } from './helpers/st-program-project'
 
-const AVR_CORE = join(SOURCE_USER_DATA, 'arduino', 'data', 'packages', 'arduino', 'hardware', 'avr')
 const PROJECT_NAME = 'scan_stepping'
 const PROGRAM =
   'PROGRAM main\n  VAR\n    counter : INT := 0;\n    pulse AT %QX0.0 : BOOL;\n  END_VAR\n\ncounter := counter + 1;\npulse := TRUE;\n\nEND_PROGRAM\n'
-
-test.skip(!existsSync(AVR_CORE), `no Arduino AVR core in ${AVR_CORE}`)
 
 test('Pause holds the simulator between scans, Step runs one scan, Resume runs freely', async () => {
   test.setTimeout(600000)

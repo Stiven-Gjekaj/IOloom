@@ -54,6 +54,14 @@ int32_t mb_pdu_request_len(const uint8_t *f, uint16_t n)
             return 8;                                   // [id][fc][magic:4][crc:2]
         case MB_FC_GET_LOCK_STATE:
             return 4;                                   // [id][fc][crc:2]
+        case MB_FC_PROVISION_BOARD_ID:
+            return 20;
+#ifdef HMI_TEST_READOUT
+        case MB_FC_HMI_GET_DL:
+            return 9;                                   // [id][fc][off:4][max:1][crc:2]
+        case MB_FC_HMI_GET_STATS:
+            return 4;                                   // [id][fc][crc:2]
+#endif
         case MB_FC_PLC_STEP:
             return 5;                                   // [id][fc][action:1][crc:2]
         default:
@@ -78,6 +86,10 @@ bool mb_pdu_skips_crc(uint8_t fc)
         case MB_FC_DEBUG_GET_DEVICE_ID:
         case MB_FC_DEBUG_WRITE_LICENSE:
         case MB_FC_DEBUG_READ_LICENSE:
+#ifdef HMI_TEST_READOUT
+        case MB_FC_HMI_GET_DL:
+        case MB_FC_HMI_GET_STATS:
+#endif
             return true;
         default:
             return false;
@@ -88,17 +100,21 @@ bool mb_pdu_skips_crc(uint8_t fc)
 // mb_pdu_skips_crc() on purpose: that set answers "does this frame carry a CRC",
 // this one answers "is this the editor talking", and MB_FC_PLC_SET_STATE belongs
 // to the second but not the first.
+// Range 0x41..0x4E and 0x51: every editor code, 0x4C and 0x4D included, is answered on the editor's id and refused on the server's.
 bool mb_pdu_is_editor_fc(uint8_t fc)
 {
-    // The whole debug range, 0x41..0x4E. Reboot-to-bootloader (0x4C) and
+    // The whole debug range of the editor. Reboot-to-bootloader (0x4C) and
     // lock-state (0x4D) are part of the editor's package like every other code
     // here, so they get the same treatment on both sides of the id split: they
     // must be answerable on the editor's private id, and they must be REFUSED
-    // on the Modbus server's public one. Leaving them out of the range did both
-    // wrongs at once -- unreachable where they belong, reachable where they do
-    // not -- which is why this ends at the last editor code (PLC_STEP) and not
-    // at PLC_SET_STATE.
-    return fc >= MB_FC_DEBUG_INFO && fc <= MB_FC_PLC_STEP;
+    // on the Modbus server's public one. IOloom's single stepping (0x51) sits
+    // after the test-only HMI codes (0x4F, 0x50), so it is a separate check.
+    if (fc == MB_FC_PLC_STEP) return true;
+#ifdef HMI_TEST_READOUT
+    return fc >= MB_FC_DEBUG_INFO && fc <= MB_FC_HMI_GET_STATS;
+#else
+    return fc >= MB_FC_DEBUG_INFO && fc <= MB_FC_PROVISION_BOARD_ID;
+#endif
 }
 
 void process_mbpacket()
@@ -270,6 +286,24 @@ void process_mbpacket()
             // while it waits for the user to clear a programming lock.
             getLockState();
         break;
+
+        case MB_FC_PROVISION_BOARD_ID:
+            debugProvisionBoardId(&mb_frame[2]);
+        break;
+
+#ifdef HMI_TEST_READOUT
+        case MB_FC_HMI_GET_DL:
+        {
+            uint32_t offset = (uint32_t)mb_frame[2] << 24 | (uint32_t)mb_frame[3] << 16 |
+                              (uint32_t)mb_frame[4] << 8 | (uint32_t)mb_frame[5];
+            hmiGetDisplayList(offset, mb_frame[6]);
+        }
+        break;
+
+        case MB_FC_HMI_GET_STATS:
+            hmiGetStats();
+        break;
+#endif
 
         case MB_FC_PLC_STEP:
             // PDU: [FC:1][action:u8]  (0 = PAUSE, 1 = STEP, 2 = RESUME)

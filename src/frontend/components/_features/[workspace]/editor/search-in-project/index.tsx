@@ -92,7 +92,7 @@ export default function SearchInProject({ onClose }: SearchInProjectModalProps) 
   const {
     project: { data, meta },
     searchQuery,
-    searchActions: { setSearchQuery, setSearchResults, setSensitiveCase, setRegularExpression },
+    searchActions: { setSearchQuery, setSearchResults, setSensitiveCase, setRegularExpression, requestReveal },
   } = useOpenPLCStore()
 
   useEffect(() => {
@@ -210,6 +210,7 @@ export default function SearchInProject({ onClose }: SearchInProjectModalProps) 
       matches: result.matches,
       searchCounts: result.matches.length,
     })
+    requestReveal()
     onClose()
   }
 
@@ -231,6 +232,8 @@ export default function SearchInProject({ onClose }: SearchInProjectModalProps) 
       matches,
       searchCounts: matches.length,
     })
+    // The bottom panel opens on a reveal request only, as for an ordinary search.
+    requestReveal()
     onClose()
   }
 

@@ -1,5 +1,5 @@
 /**
- * Single-stepping wire-protocol codec tests (FC 0x4e).
+ * Single-stepping wire-protocol codec tests (FC 0x51).
  *
  * These bytes are the contract between the editor and the baremetal runtime's
  * `plcStep()` handler in modbus_debug.cpp, so the layouts are asserted byte for
@@ -9,23 +9,23 @@
 import { buildPlcStepRequest, parsePlcStepResponse } from '../modbus-pdu'
 import { ModbusDebugResponse, ModbusFunctionCode, PlcRuntimeState, PlcStepAction } from '../../simulator/types'
 
-describe('single-stepping command builder (FC 0x4e)', () => {
+describe('single-stepping command builder (FC 0x51)', () => {
   it('builds PAUSE, STEP and RESUME as [FC][action]', () => {
-    expect(Array.from(buildPlcStepRequest(PlcStepAction.PAUSE))).toEqual([0x4e, 0x00])
-    expect(Array.from(buildPlcStepRequest(PlcStepAction.STEP))).toEqual([0x4e, 0x01])
-    expect(Array.from(buildPlcStepRequest(PlcStepAction.RESUME))).toEqual([0x4e, 0x02])
+    expect(Array.from(buildPlcStepRequest(PlcStepAction.PAUSE))).toEqual([0x51, 0x00])
+    expect(Array.from(buildPlcStepRequest(PlcStepAction.STEP))).toEqual([0x51, 0x01])
+    expect(Array.from(buildPlcStepRequest(PlcStepAction.RESUME))).toEqual([0x51, 0x02])
   })
 
-  it('claims 0x4e, clear of every other function code', () => {
-    expect(ModbusFunctionCode.PLC_STEP).toBe(0x4e)
+  it('claims 0x51, clear of every other function code', () => {
+    expect(ModbusFunctionCode.PLC_STEP).toBe(0x51)
     const codes = Object.values(ModbusFunctionCode).filter((value): value is number => typeof value === 'number')
-    expect(codes.filter((code) => code === 0x4e)).toHaveLength(1)
+    expect(codes.filter((code) => code === 0x51)).toHaveLength(1)
   })
 
-  it('claims 0x88 for STEP_REFUSED, clear of every other status code', () => {
-    expect(ModbusDebugResponse.STEP_REFUSED).toBe(0x88)
+  it('claims 0x89 for STEP_REFUSED, clear of every other status code', () => {
+    expect(ModbusDebugResponse.STEP_REFUSED).toBe(0x89)
     const codes = Object.values(ModbusDebugResponse).filter((value): value is number => typeof value === 'number')
-    expect(codes.filter((code) => code === 0x88)).toHaveLength(1)
+    expect(codes.filter((code) => code === 0x89)).toHaveLength(1)
   })
 })
 
@@ -65,7 +65,7 @@ describe('parsePlcStepResponse', () => {
   })
 
   it('reads the Modbus exception form as firmware without single stepping', () => {
-    const result = parsePlcStepResponse(new Uint8Array([0x4e | 0x80, 0x01]))
+    const result = parsePlcStepResponse(new Uint8Array([0x51 | 0x80, 0x01]))
     expect(result).toMatchObject({ success: false, unsupported: true })
   })
 
@@ -78,6 +78,6 @@ describe('parsePlcStepResponse', () => {
 
   it('rejects a reply that is too short', () => {
     expect(parsePlcStepResponse(new Uint8Array([]))).toMatchObject({ success: false })
-    expect(parsePlcStepResponse(new Uint8Array([0x4e, 0x7e, 3]))).toMatchObject({ success: false })
+    expect(parsePlcStepResponse(new Uint8Array([0x51, 0x7e, 3]))).toMatchObject({ success: false })
   })
 })

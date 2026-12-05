@@ -30,6 +30,8 @@ describe('ProjectService.readRawProjectFiles on an OpenPLC Editor v3 folder', ()
     expect(result.success).toBe(true)
     expect(result.data?.pendingPlcopenSource).toBe('<project/>')
     expect(result.data?.projectJson).toBe('')
+    // The renderer reads the HMI screens of each project; an import has none.
+    expect(result.data?.hmiFiles).toEqual([])
     expect(existsSync(join(dir, 'project.json'))).toBe(false)
     expect(existsSync(join(dir, 'devices'))).toBe(false)
   })

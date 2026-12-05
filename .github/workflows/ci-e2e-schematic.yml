@@ -28,6 +28,19 @@ jobs:
       - name: Install strucpp
         run: npm run setup:strucpp
 
+      - name: Install the HMI widget libraries
+        run: npm run setup:hmi-widgets
+
+      # --ignore-scripts also skips the postinstall that fetches the pinned Python runtime the simulator runs.
+      - name: Cache the Python runtime
+        uses: actions/cache@v4
+        with:
+          path: vendor/python-runtime
+          key: python-runtime-${{ hashFiles('python-runtime.json') }}
+
+      - name: Install the Python runtime
+        run: npm run setup:python
+
       # --ignore-scripts also skips electron's own postinstall, which downloads
       # the binary `_electron.launch` runs.
       - name: Install the Electron binary
@@ -87,7 +100,7 @@ jobs:
           echo "591b92ba65018a77c32ab9e606abf27bd810cb1f7761d972a85689531c51e20f  $RUNNER_TEMP/tc6_xml_v201.xsd" | sha256sum --check
 
       - name: Run the schematic and PLCopen specs
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test schematic- plcopen-
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test schematic- plcopen- scan-stepping-simulator
         env:
           NODE_ENV: production
           OPENPLC_E2E_SOURCE_USER_DATA: ${{ runner.temp }}/editor-profile

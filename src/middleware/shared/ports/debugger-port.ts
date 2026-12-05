@@ -31,7 +31,7 @@
 import type { PlcControlResult, PlcStepResult } from '../../../backend/shared/debug/types'
 import type { DebugSetResult, DebugVariableResult, Md5VerifyResult, Unsubscribe } from './types'
 
-/** The FC 0x4e acknowledgement. The hooks take it from this port, not from the protocol module. */
+/** The FC 0x51 acknowledgement. The hooks take it from this port, not from the protocol module. */
 export type { PlcStepResult }
 
 export interface DebuggerPort {
@@ -106,7 +106,7 @@ export interface DebuggerPort {
   setPlcState?(state: 'RUNNING' | 'STOPPED'): Promise<PlcControlResult>
 
   /**
-   * Hold the PLC between scans, run one scan, or resume (Modbus FC 0x4e).
+   * Hold the PLC between scans, run one scan, or resume (Modbus FC 0x51).
    *
    * Command only, like `setPlcState`: the device status poll reports the
    * settled state, PAUSED while held. `refused` means the action is not valid
