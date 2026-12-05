@@ -7,6 +7,7 @@ import {
   connectionProblem,
   copyItems,
   moveElements,
+  neighbour,
   nextStepName,
   pasteItems,
   removeItems,
@@ -140,5 +141,29 @@ describe('SFC chart edits', () => {
     ])
     expect(pasted.links.filter((l) => ids.includes(l.source) && ids.includes(l.target))).toHaveLength(2)
     expect(nextStepName(pasted)).toBe('Step1')
+  })
+
+  it('moves the selection along the links with up and down, and along the row with left and right', () => {
+    const b = new ChartBuilder('Keys')
+    const s0 = b.step('S0', { initial: true })
+    const div = b.branch('selection-divergence')
+    const ta = b.transition('a')
+    const tb = b.transition('b')
+    b.link(s0, div).link(div, ta, 'out-0').link(div, tb, 'out-1')
+    const chart = moveElements(
+      b.build(),
+      new Map([
+        [ta, { x: 0, y: 200 }],
+        [tb, { x: SFC_COLUMN, y: 200 }],
+      ]),
+    )
+
+    expect(neighbour(chart, s0, 'down')).toBe(div)
+    expect(neighbour(chart, div, 'down')).toBe(ta)
+    expect(neighbour(chart, ta, 'up')).toBe(div)
+    expect(neighbour(chart, ta, 'right')).toBe(tb)
+    expect(neighbour(chart, tb, 'left')).toBe(ta)
+    expect(neighbour(chart, tb, 'right')).toBeUndefined()
+    expect(neighbour(chart, s0, 'up')).toBeUndefined()
   })
 })

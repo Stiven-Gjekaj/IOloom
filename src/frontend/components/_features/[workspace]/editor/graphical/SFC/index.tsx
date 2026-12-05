@@ -26,10 +26,12 @@ import {
   connectionProblem,
   copyItems,
   moveElements,
+  neighbour,
   pasteItems,
   removeItems,
   SFC_BRANCH_KINDS,
   type SfcClip,
+  type SfcDirection,
   type SfcElementKind,
   type SfcElementPatch,
   updateElement,
@@ -45,6 +47,13 @@ const CLIPBOARD_TYPE = 'sfc:elements'
 const PRO_OPTIONS = { hideAttribution: true }
 const SNAP_GRID: [number, number] = [10, 10]
 const DEFAULT_EDGE_OPTIONS = { type: 'smoothstep', pathOptions: { borderRadius: 0 } }
+
+const ARROW_DIRECTIONS: Record<string, SfcDirection | undefined> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+}
 
 const toolbarButton =
   'h-7 rounded border border-neutral-300 px-2 text-xs text-neutral-800 hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800'
@@ -94,6 +103,7 @@ export default function SfcEditor() {
   const [edges, setEdges] = useState<Edge[]>([])
   const [instance, setInstance] = useState<ReactFlowInstance | null>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
+  const propertiesRef = useRef<HTMLElement>(null)
 
   // The chart in the project is the source of truth. The local nodes only hold a drag in progress.
   useEffect(() => {
@@ -274,6 +284,28 @@ export default function SfcEditor() {
     return chart.elements.find((element) => element.id === id)
   }, [chart, selectedNodes])
 
+  // The keys of the ladder editor: the arrows move the selection, and Enter goes to the first field.
+  const onViewportKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if ((event.target as HTMLElement).closest('input, textarea, select') || !chart) return
+      const direction = ARROW_DIRECTIONS[event.key]
+      if (direction && selectedNodes.size === 1) {
+        const next = neighbour(chart, [...selectedNodes][0], direction)
+        event.preventDefault()
+        if (next) select([next])
+        return
+      }
+      if (event.key === 'Enter' && selectedElement && !readOnly) {
+        const field = propertiesRef.current?.querySelector<HTMLElement>('input, textarea, select')
+        if (field) {
+          event.preventDefault()
+          field.focus()
+        }
+      }
+    },
+    [chart, selectedNodes, selectedElement, readOnly, select],
+  )
+
   const onUpdate = useCallback(
     (id: string, patch: SfcElementPatch) => {
       if (chart) commit(updateElement(chart, id, patch))
@@ -340,7 +372,13 @@ export default function SfcEditor() {
         <span className='ml-2 text-[11px] text-neutral-500'>{t('hint')}</span>
       </div>
       <div className='flex min-h-0 flex-1'>
-        <div ref={viewportRef} className='min-w-0 flex-1' tabIndex={-1}>
+        <div
+          ref={viewportRef}
+          className='min-w-0 flex-1'
+          tabIndex={-1}
+          data-testid='sfc-viewport'
+          onKeyDown={onViewportKeyDown}
+        >
           <ReactFlowPanel
             background
             controls
@@ -365,10 +403,13 @@ export default function SfcEditor() {
               fitView: true,
               fitViewOptions: { maxZoom: 1 },
               proOptions: PRO_OPTIONS,
+              // The arrow keys move the selection (see onViewportKeyDown), not the elements.
+              disableKeyboardA11y: true,
             }}
           />
         </div>
         <aside
+          ref={propertiesRef}
           className='w-64 shrink-0 overflow-y-auto border-l border-neutral-200 p-2 dark:border-neutral-800'
           aria-label={t('properties')}
         >

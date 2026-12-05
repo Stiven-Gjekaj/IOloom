@@ -89,6 +89,23 @@ describe('the SFC editor', () => {
     expect(chart().elements[1]).toMatchObject({ type: 'transition', condition: 'X0 AND NOT LS1' })
   })
 
+  it('moves the selection with the arrow keys, and goes to the first field with Enter', () => {
+    renderEditor()
+    selectElement('step-init')
+    fireEvent.click(screen.getByRole('button', { name: 'Add a transition after the selected element' }))
+    const transition = chart().elements[1]
+    const selected = () => mockReactFlow.viewport.nodes?.filter((node) => node.selected).map((node) => node.id)
+    expect(selected()).toEqual([transition.id])
+
+    fireEvent.keyDown(screen.getByTestId('sfc-viewport'), { key: 'ArrowUp' })
+    expect(selected()).toEqual(['step-init'])
+    fireEvent.keyDown(screen.getByTestId('sfc-viewport'), { key: 'ArrowDown' })
+    expect(selected()).toEqual([transition.id])
+
+    fireEvent.keyDown(screen.getByTestId('sfc-viewport'), { key: 'Enter' })
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Condition (ST)' }))
+  })
+
   it('deletes the elements that React Flow deletes', () => {
     renderEditor()
     selectElement('step-init')

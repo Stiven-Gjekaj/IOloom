@@ -257,3 +257,34 @@ export const SFC_BRANCH_KINDS: readonly SfcBranchType[] = [
   'simultaneous-divergence',
   'simultaneous-convergence',
 ]
+
+export type SfcDirection = 'up' | 'down' | 'left' | 'right'
+
+/**
+ * The element that an arrow key selects. Down follows the first link out of
+ * the element, and up the first link into it. Left and right go to the
+ * nearest element in that direction, on about the same row.
+ */
+export function neighbour(chart: SfcChart, id: string, direction: SfcDirection): string | undefined {
+  const element = chart.elements.find((e) => e.id === id)
+  if (!element) return undefined
+  if (direction === 'down') {
+    const link = chart.links
+      .filter((l) => l.source === id)
+      .sort((a, b) => a.sourceHandle.localeCompare(b.sourceHandle))[0]
+    return link?.target
+  }
+  if (direction === 'up') {
+    const link = chart.links
+      .filter((l) => l.target === id)
+      .sort((a, b) => a.targetHandle.localeCompare(b.targetHandle))[0]
+    return link?.source
+  }
+  const sign = direction === 'right' ? 1 : -1
+  const candidates = chart.elements
+    .filter((e) => e.id !== id && Math.abs(e.position.y - element.position.y) <= SFC_ROW / 2)
+    .map((e) => ({ id: e.id, dx: (e.position.x - element.position.x) * sign }))
+    .filter((c) => c.dx > 0)
+    .sort((a, b) => a.dx - b.dx)
+  return candidates[0]?.id
+}
