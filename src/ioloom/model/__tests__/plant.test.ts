@@ -13,6 +13,7 @@ import {
   runningDevices,
   stepTank,
   switchContact,
+  transmitterRaw,
 } from '../plant'
 import { emptySchematic, type Schematic, type SymbolCopy, type Tank } from '../schematic'
 import { addSignal, linkChannel, linkFieldDevice } from '../signals'
@@ -173,6 +174,28 @@ describe('the level switches', () => {
     }
     expect(plantInputs(lsl, new Map([[tank.id, 100]]), []).get('Low')).toBe('TRUE')
     expect(plantInputs(lsl, new Map([[tank.id, 500]]), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the transmitter', () => {
+  it('gives its raw value between the value at 0 % and the value at 100 %', () => {
+    expect(transmitterRaw({ deviceId: 'd', max: 1000 }, 25)).toBe(250)
+    // 4 mA to 20 mA, as a module gives them in 0 to 27648.
+    const live = { deviceId: 'd', min: 5530, max: 27648 }
+    expect(transmitterRaw(live, 0)).toBe(5530)
+    expect(transmitterRaw(live, 50)).toBe(16589)
+    expect(transmitterRaw(live, 100)).toBe(27648)
+  })
+
+  it('reads below the live zero when its wire is broken, and not as an empty tank', () => {
+    const { s, tank } = plant()
+    const live: Schematic = {
+      ...s,
+      tanks: [{ ...tank, transmitter: { deviceId: tank.transmitter!.deviceId, min: 5530, max: 27648 } }],
+    }
+    expect(plantInputs(live, new Map([[tank.id, 0]]), []).get('Level')).toBe('5530')
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: tank.transmitter!.deviceId }]
+    expect(Number(plantInputs(live, new Map([[tank.id, 0]]), tripped).get('Level'))).toBeLessThan(5530)
   })
 })
 

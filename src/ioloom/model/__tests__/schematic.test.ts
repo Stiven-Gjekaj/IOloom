@@ -69,7 +69,7 @@ function sample(): Schematic {
           { deviceId: 'd1', at: 80 },
           { deviceId: 'd1', at: 10, below: true, contact: 'NC' },
         ],
-        transmitter: { deviceId: 'd1', max: 1000 },
+        transmitter: { deviceId: 'd1', min: 200, max: 1000 },
       },
     ],
   }
@@ -108,6 +108,13 @@ describe('the schematic files', () => {
     expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: ['d1'], drainDeviceIds: ['d2'] })
     files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: old })
     expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: [], drainDeviceIds: [] })
+  })
+
+  it('names a transmitter whose value at 0 % is not less than its value at 100 %', () => {
+    const files = toFiles(sample())
+    const tank = { ...sample().tanks[0], transmitter: { deviceId: 'd1', min: 1000, max: 1000 } }
+    files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank })
+    expect(() => fromFiles(files)).toThrow(/tank\.transmitter: the value at 0 %/)
   })
 
   it('names a tank file that is not valid', () => {

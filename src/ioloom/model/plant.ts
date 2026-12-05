@@ -3,7 +3,7 @@
 // does to the signals. This file has no dependency on Node, Electron, or React.
 import { channelWiring } from './checks'
 import { ids } from './ops'
-import type { Demand, LevelSwitch, Schematic, Signal, Tank } from './schematic'
+import type { Demand, LevelSwitch, Schematic, Signal, Tank, Transmitter } from './schematic'
 
 /** A fault that the teacher or the student puts into the plant. */
 export type Fault =
@@ -118,6 +118,12 @@ export function switchContact(sw: LevelSwitch, percent: number): boolean {
   return sw.contact === 'NC' ? !operated : operated
 }
 
+/** The raw value of a transmitter at a level, in percent. */
+export function transmitterRaw(tr: Transmitter, percent: number): number {
+  const min = tr.min ?? 0
+  return min + (percent / 100) * (tr.max - min)
+}
+
 const falseOf = (g: Signal): string => (g.dataType === 'BOOL' ? 'FALSE' : '0')
 
 /**
@@ -137,7 +143,7 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
       }
     }
     if (t.transmitter) {
-      const raw = (percent / 100) * t.transmitter.max
+      const raw = transmitterRaw(t.transmitter, percent)
       for (const g of inputsOf(t.transmitter.deviceId)) {
         if (g.dataType === 'INT') out.set(g.name, String(Math.round(raw)))
         if (g.dataType === 'REAL') out.set(g.name, String(Math.round(raw * 100) / 100))

@@ -109,6 +109,15 @@ export interface LevelSwitch {
   contact?: 'NO' | 'NC'
 }
 
+/** A level transmitter of a tank, with its raw values at 0 % and at 100 %. */
+export interface Transmitter {
+  deviceId: string
+  /** The raw value at 0 %. With no value, 0. */
+  min?: number
+  /** The raw value at 100 %. */
+  max: number
+}
+
 /** One step of a demand: from this time on, the flow out of the tank. */
 export interface DemandStep {
   /** The time from the start of the plant, in seconds. */
@@ -151,8 +160,12 @@ export interface Tank {
   demand?: Demand
   /** The level switches. */
   switches: LevelSwitch[]
-  /** The level transmitter: its signal goes from 0 at an empty tank to max at a full tank. */
-  transmitter?: { deviceId: string; max: number }
+  /**
+   * The level transmitter: its signal goes from min (0 with no value) at an empty tank to max at a
+   * full tank. A live zero, for example 4 mA, is a min above 0: then a broken wire, which gives 0,
+   * reads below the live zero and not as an empty tank.
+   */
+  transmitter?: Transmitter
 }
 
 export interface Schematic {
@@ -255,7 +268,10 @@ const tankSchema = z.preprocess(
         contact: z.union([z.literal('NO'), z.literal('NC')]).optional(),
       }),
     ),
-    transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
+    transmitter: z
+      .object({ deviceId: id, min: finite.nonnegative().optional(), max: finite.positive() })
+      .refine((x) => (x.min ?? 0) < x.max, { message: 'the value at 0 % must be less than the value at 100 %.' })
+      .optional(),
   }),
 )
 
