@@ -31,6 +31,8 @@ export interface SchematicMainDeps {
   getWindow: () => BrowserWindow | null | undefined
   /** The font of the PDF export. The main process has the fonts of the upstream print. */
   pdfFont?: () => Uint8Array
+  /** A power cycle of the simulator. Gives false when the simulator does not run. */
+  powerCycleSimulator?: () => boolean
 }
 
 /** Registers the handlers. A second call replaces them. */
@@ -42,6 +44,7 @@ export function registerSchematicIpc(deps: SchematicMainDeps): void {
       await writeSchematicFolder(projectPath as string, files as Record<string, string>)
     },
     [SCHEMATIC_CHANNELS.pdfFont]: () => Promise.resolve(deps.pdfFont?.()),
+    [SCHEMATIC_CHANNELS.powerCycle]: () => Promise.resolve(deps.powerCycleSimulator?.() ?? false),
     [SCHEMATIC_CHANNELS.saveExport]: async (_e, defaultName, kind, data) => {
       if (
         typeof defaultName !== 'string' ||

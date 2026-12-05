@@ -3577,6 +3577,14 @@ class MainProcessBridge implements MainIpcModule {
     this.simulatorModule.stop()
   }
 
+  /**
+   * IOloom: a power cycle of the emulator. The session stays open: the firmware starts again and
+   * answers the debug protocol on the same link. Gives false when the emulator does not run.
+   */
+  powerCycleSimulator(): boolean {
+    return this.simulatorModule.powerCycle()
+  }
+
   /** Close the session if it is the simulator's. No-op for any other target. */
   private closeSimulatorSession(): void {
     if (this.deviceSession.getLink()?.transport !== 'simulator') return

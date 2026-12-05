@@ -25,6 +25,11 @@ export interface SchematicHost {
   program?: ProgramHost
   /** The debugger, to force the signals while a debug session runs. A window with no debugger has none. */
   live?: LiveHost
+  /**
+   * A power cycle of the simulated PLC: it stops and starts again, and only the RETAIN variables
+   * keep their values. Gives false when the simulator does not run. A window with no simulator has none.
+   */
+  powerCycle?: () => Promise<boolean>
 }
 
 /** What the signal table needs from the program. The seams give it. */
