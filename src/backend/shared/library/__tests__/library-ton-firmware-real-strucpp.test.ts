@@ -31,15 +31,6 @@ function bundledLibraries(): unknown[] {
   return BUNDLED_LIBRARIES.map((file) => loadStrucpp().loadStlibFromString(readFileSync(join(libsDir, file), 'utf-8')))
 }
 
-/** Reads the name and the version of a loaded archive. */
-function archiveRef(archive: unknown): { name: string; version: string } {
-  const manifest = (archive as { manifest?: { name?: unknown; version?: unknown } }).manifest
-  if (typeof manifest?.name !== 'string' || typeof manifest.version !== 'string') {
-    throw new Error('archive has no name or version')
-  }
-  return { name: manifest.name, version: manifest.version }
-}
-
 const STUB_PROGRAM = 'PROGRAM main\n  VAR LocalVar : INT; END_VAR\n  LocalVar := 3;\nEND_PROGRAM\n'
 
 // A block that holds a TON instance, as in the issue.
@@ -100,7 +91,7 @@ function buildInstalledUserLibrary(): unknown {
       { name: 'main', kind: 'PROGRAM' },
     ],
     { name: 'timer_lib', version: '1.0.0', namespace: 'timer_lib', extra: {} },
-    { dependencyArchives: dependencies, dependencyRefs: dependencies.map(archiveRef) },
+    { dependencyArchives: dependencies },
   )
   expect(res.errors).toEqual([])
   expect(res.success).toBe(true)
@@ -152,6 +143,7 @@ describe('a user library that uses TON, against the real strucpp (upstream #1345
       strucppFiles: Object.fromEntries(result.files.map((file) => [file.name, file.content])),
       cBlocks: { header: '// Empty file\n', code: null },
       definesH: '// defines\n',
+      programMd5H: '// md5\n',
       firmwareSkeleton: {},
     })
 
