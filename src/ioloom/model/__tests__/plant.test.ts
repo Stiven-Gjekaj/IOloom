@@ -12,6 +12,7 @@ import {
   removeFault,
   runningDevices,
   stepTank,
+  switchContact,
 } from '../plant'
 import { emptySchematic, type Schematic, type SymbolCopy, type Tank } from '../schematic'
 import { addSignal, linkChannel, linkFieldDevice } from '../signals'
@@ -149,6 +150,29 @@ describe('the tank', () => {
     expect(plantInputs(s, new Map([[tank.id, 800]]), []).get('High')).toBe('TRUE')
     // With no level yet, the tank is at its initial level.
     expect(plantInputs(s, new Map(), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the level switches', () => {
+  it('operates at or above its level, or below it, and gives the value of its contact', () => {
+    const high = { deviceId: 'd', at: 80 }
+    expect([switchContact(high, 79), switchContact(high, 80)]).toEqual([false, true])
+    const lsl = { deviceId: 'd', at: 20, below: true }
+    expect([switchContact(lsl, 19), switchContact(lsl, 20)]).toEqual([true, false])
+    const nc = { deviceId: 'd', at: 80, contact: 'NC' } as const
+    expect([switchContact(nc, 79), switchContact(nc, 80)]).toEqual([true, false])
+    const lslNc = { deviceId: 'd', at: 20, below: true, contact: 'NC' } as const
+    expect([switchContact(lslNc, 19), switchContact(lslNc, 20)]).toEqual([false, true])
+  })
+
+  it('gives the value of a low level switch to its input signal', () => {
+    const { s, tank } = plant()
+    const lsl: Schematic = {
+      ...s,
+      tanks: [{ ...tank, switches: [{ ...tank.switches[0], below: true }, tank.switches[1]] }],
+    }
+    expect(plantInputs(lsl, new Map([[tank.id, 100]]), []).get('Low')).toBe('TRUE')
+    expect(plantInputs(lsl, new Map([[tank.id, 500]]), []).get('Low')).toBe('FALSE')
   })
 })
 

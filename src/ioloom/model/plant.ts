@@ -3,7 +3,7 @@
 // does to the signals. This file has no dependency on Node, Electron, or React.
 import { channelWiring } from './checks'
 import { ids } from './ops'
-import type { Demand, Schematic, Signal, Tank } from './schematic'
+import type { Demand, LevelSwitch, Schematic, Signal, Tank } from './schematic'
 
 /** A fault that the teacher or the student puts into the plant. */
 export type Fault =
@@ -112,6 +112,12 @@ export function stepTank(t: Tank, level: number, fills: number, drains: number, 
 /** The level of a tank in percent of its capacity. */
 export const levelPercent = (t: Tank, level: number): number => (t.capacity > 0 ? (level / t.capacity) * 100 : 0)
 
+/** The value of the contact of a level switch at a level, in percent. */
+export function switchContact(sw: LevelSwitch, percent: number): boolean {
+  const operated = sw.below ? percent < sw.at : percent >= sw.at
+  return sw.contact === 'NC' ? !operated : operated
+}
+
 const falseOf = (g: Signal): string => (g.dataType === 'BOOL' ? 'FALSE' : '0')
 
 /**
@@ -127,7 +133,7 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
     const percent = levelPercent(t, levels.get(t.id) ?? t.initial)
     for (const sw of t.switches) {
       for (const g of inputsOf(sw.deviceId)) {
-        if (g.dataType === 'BOOL') out.set(g.name, percent >= sw.at ? 'TRUE' : 'FALSE')
+        if (g.dataType === 'BOOL') out.set(g.name, switchContact(sw, percent) ? 'TRUE' : 'FALSE')
       }
     }
     if (t.transmitter) {

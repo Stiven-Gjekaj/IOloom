@@ -65,7 +65,10 @@ function sample(): Schematic {
         fillDeviceIds: ['d1'],
         drainDeviceIds: [],
         demand: { steps: [{ from: 0, flow: 5 }], repeat: 60 },
-        switches: [{ deviceId: 'd1', at: 80 }],
+        switches: [
+          { deviceId: 'd1', at: 80 },
+          { deviceId: 'd1', at: 10, below: true, contact: 'NC' },
+        ],
         transmitter: { deviceId: 'd1', max: 1000 },
       },
     ],

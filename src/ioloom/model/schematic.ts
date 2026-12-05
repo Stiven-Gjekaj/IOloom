@@ -93,11 +93,20 @@ export interface Signal {
   fieldDevice?: { deviceId: string }
 }
 
-/** A level switch of a tank: its signal is TRUE when the level is at or above the percent. */
+/**
+ * A level switch of a tank. It operates when the level is at or above the percent, or, with
+ * `below`, when the level is below the percent (a low level switch LSL). A normally open contact
+ * gives TRUE while the switch operates. A normally closed contact gives FALSE while the switch
+ * operates, and TRUE while it does not.
+ */
 export interface LevelSwitch {
   deviceId: string
   /** The level of the switch, in percent of the capacity. */
   at: number
+  /** True when the switch operates below its level. */
+  below?: boolean
+  /** The contact of the switch. With no value, the contact is normally open. */
+  contact?: 'NO' | 'NC'
 }
 
 /** One step of a demand: from this time on, the flow out of the tank. */
@@ -238,7 +247,14 @@ const tankSchema = z.preprocess(
         repeat: finite.nonnegative(),
       })
       .optional(),
-    switches: z.array(z.object({ deviceId: id, at: finite })),
+    switches: z.array(
+      z.object({
+        deviceId: id,
+        at: finite,
+        below: z.boolean().optional(),
+        contact: z.union([z.literal('NO'), z.literal('NC')]).optional(),
+      }),
+    ),
     transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
   }),
 )
