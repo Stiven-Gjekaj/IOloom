@@ -2,9 +2,15 @@
  * The loop of the live HMI preview: while a debug session runs on the simulator, it runs one cycle of the tag bridge
  * every period, one cycle at a time. A new module of the preview has other tags, so the loop plans them again.
  */
-import type { HmiProgramInstance } from '../../backend/shared/hmi/artefact/tag-resolver'
 import type { HmiPreviewTag, HmiTagValue } from '../../middleware/shared/ports/hmi-preview-types'
-import { type HmiLiveDebugger, type HmiLiveTag, planLiveTags, runLiveCycle, type TargetEndian } from './hmi-live-tags'
+import {
+  type HmiLiveDebugger,
+  type HmiLiveTag,
+  type HmiProgramInstance,
+  planLiveTags,
+  runLiveCycle,
+  type TargetEndian,
+} from './hmi-live-tags'
 
 /** How often the live preview reads and writes the PLC. */
 export const HMI_LIVE_PERIOD_MS = 200

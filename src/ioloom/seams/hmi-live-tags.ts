@@ -11,6 +11,8 @@ import { DEBUG_STRING_CAP } from '../../frontend/utils/variable-sizes'
 import type { HmiPreviewTag, HmiTagValue } from '../../middleware/shared/ports/hmi-preview-types'
 import type { DebugSetResult, DebugVariableResult } from '../../middleware/shared/ports/types'
 
+export type { HmiProgramInstance }
+
 /** `hmi_tag_type` of hmi_unit.h, as the preview reports it. */
 export const HMI_TAG_TYPE = {
   BOOL: 1,
