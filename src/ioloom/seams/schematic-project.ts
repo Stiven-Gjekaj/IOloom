@@ -48,11 +48,19 @@ export async function saveSchematic(projectPath: string): Promise<string | null>
   }
 }
 
-/** Writes the schematic into a new project folder for Save As. Gives null on success, or a message. */
-export async function saveSchematicAs(projectPath: string): Promise<string | null> {
+/**
+ * Writes the schematic into a new project folder for Save As. Gives null on success, or a message.
+ * A project with no sheet writes nothing, except when it replaces a project (upstream issue 1342):
+ * the write then removes the schematic of the old project, which the next open would load.
+ */
+export async function saveSchematicAs(
+  projectPath: string,
+  options: { replacesProject?: boolean } = {},
+): Promise<string | null> {
   const bridge = window.ioloom?.schematic
   const st = schematicStore.getState()
-  if (!bridge || st.history.present.sheets.length === 0 || !hasFolder(projectPath)) return null
+  const empty = st.history.present.sheets.length === 0
+  if (!bridge || (empty && !options.replacesProject) || !hasFolder(projectPath)) return null
   const written = st.history.present
   try {
     await bridge.save(projectPath, st.files())
