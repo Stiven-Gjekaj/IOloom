@@ -100,6 +100,30 @@ describe('the SFC editor', () => {
     expect(chart().elements.map((element) => element.id)).toEqual(['step-init'])
   })
 
+  it('shows the active step and the value of each transition condition in a debug session', () => {
+    renderEditor()
+    selectElement('step-init')
+    fireEvent.click(screen.getByRole('button', { name: 'Add a transition after the selected element' }))
+    const transition = chart().elements[1]
+
+    act(() => {
+      store.getState().workspaceActions.setDebuggerVisible(true)
+      store.setState((state) => ({
+        workspace: {
+          ...state.workspace,
+          debugBoolValues: new Map([
+            [`${POU}:Init.X`, 'TRUE'],
+            [`${POU}:_SFC_C1`, 'FALSE'],
+          ]),
+        },
+      }))
+    })
+
+    const debugOf = (id: string) => mockReactFlow.viewport.nodes?.find((node) => node.id === id)?.data.debug
+    expect(debugOf('step-init')).toEqual({ active: true })
+    expect(debugOf(transition.id)).toEqual({ condition: false })
+  })
+
   it('does not change the chart in a debug session', () => {
     act(() => store.getState().workspaceActions.setDebuggerVisible(true))
     renderEditor()

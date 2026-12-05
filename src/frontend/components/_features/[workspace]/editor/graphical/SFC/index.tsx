@@ -39,12 +39,12 @@ import { toast } from '../../../../[app]/toast/use-toast'
 import { useBoundPou, useIsGraphicalEditorActive } from '../active-context'
 import { type SfcDebugState, type SfcFlowNode, sfcNodeTypes } from './nodes'
 import { SfcProperties } from './properties'
+import { useSfcDebugStates } from './use-sfc-debug'
 
 const CLIPBOARD_TYPE = 'sfc:elements'
 const PRO_OPTIONS = { hideAttribution: true }
 const SNAP_GRID: [number, number] = [10, 10]
 const DEFAULT_EDGE_OPTIONS = { type: 'smoothstep', pathOptions: { borderRadius: 0 } }
-const NO_DEBUG: ReadonlyMap<string, SfcDebugState> = new Map()
 
 const toolbarButton =
   'h-7 rounded border border-neutral-300 px-2 text-xs text-neutral-800 hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800'
@@ -86,7 +86,7 @@ export default function SfcEditor() {
   const readOnly = isDebuggerVisible || isEditingLocked
 
   const chart = body && isSfcChart(body.value) ? body.value : undefined
-  const debugStates = NO_DEBUG
+  const debugStates = useSfcDebugStates(chart, isDebuggerVisible && isActive)
 
   const [selectedNodes, setSelectedNodes] = useState<ReadonlySet<string>>(new Set())
   const [selectedEdges, setSelectedEdges] = useState<ReadonlySet<string>>(new Set())

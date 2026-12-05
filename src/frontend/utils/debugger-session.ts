@@ -28,6 +28,7 @@ import {
   GLOBAL_CONFIG_NAME,
   type PLCInstanceMapping,
 } from './debug-variable-finder'
+import { withSfcDebugDataTypes, withSfcDebugVariables } from './sfc/debug'
 import { collapseCarriageReturns } from './terminal-output'
 
 // ---------------------------------------------------------------------------
@@ -200,6 +201,14 @@ export function buildDebugVariableTreeMap(
   projectData: { dataTypes: PLCDataType[]; pous: PLCPou[]; globalVariableLists?: PLCGlobalVariableList[] },
   systemLibraries: SystemLibrary[],
 ): DebugVariableTreeMapResult {
+  // An SFC POU compiles with the variables of its chart (the steps and the transition flags).
+  // Declare them here too, so that they get a debug address like the other variables.
+  pous = withSfcDebugVariables(pous)
+  projectData = {
+    ...projectData,
+    pous: withSfcDebugVariables(projectData.pous),
+    dataTypes: withSfcDebugDataTypes(projectData.dataTypes, projectData.pous),
+  }
   const trees: DebugTreeNode[] = []
   const treeMap = new Map<string, DebugTreeNode>()
   const warnings: string[] = []
