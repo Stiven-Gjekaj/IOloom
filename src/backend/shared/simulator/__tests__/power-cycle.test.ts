@@ -7,6 +7,11 @@
  */
 import { describe, expect, it } from '@jest/globals'
 
+import type {
+  SimulatorThreadChannel,
+  SimulatorThreadMechanism,
+} from '../../../../middleware/shared/ports/simulator-mechanisms'
+import { serveSimulatorThread, ThreadedSimulator } from '../simulator-thread'
 import { WasmSimulatorModule } from '../wasm-simulator-module'
 import { virtualTimers } from './fixtures/simulator-fixture'
 import { I32, i32, OP, type TinyFunction, tinyModule } from './fixtures/tiny-wasm'
@@ -77,5 +82,64 @@ describe('the power cycle of the WebAssembly simulator', () => {
     expect(none.retainArea()).toBeNull()
     expect(plainOf(none)).toBe(8)
     none.stop()
+  })
+})
+
+/** Threads that serve the simulator in this process, and the instances they start. */
+function inMemoryThreads(): SimulatorThreadMechanism & { instances: WasmSimulatorModule[] } {
+  const instances: WasmSimulatorModule[] = []
+  return {
+    instances,
+    spawn: () => {
+      const toMain: Array<(message: unknown) => void> = []
+      const toThread: Array<(message: unknown) => void> = []
+      let terminated = false
+      const deliver = (listeners: Array<(message: unknown) => void>, message: unknown): void => {
+        setImmediate(() => {
+          if (!terminated) for (const listener of listeners) listener(message)
+        })
+      }
+      const channel: SimulatorThreadChannel = {
+        post: (message) => deliver(toMain, message),
+        onMessage: (listener) => toThread.push(listener),
+      }
+      serveSimulatorThread(channel, () => {
+        const instance = new WasmSimulatorModule(virtualTimers())
+        instances.push(instance)
+        return instance
+      })
+      return {
+        post: (message) => deliver(toThread, message),
+        onMessage: (listener) => toMain.push(listener),
+        onFailure: () => undefined,
+        terminate: () => {
+          terminated = true
+        },
+      }
+    },
+  }
+}
+
+describe('the power cycle across the simulator thread', () => {
+  it('starts a new instance in the same thread with the RETAIN values, and the run goes on', async () => {
+    const mechanism = inMemoryThreads()
+    const simulator = new ThreadedSimulator(mechanism)
+    await simulator.loadAndRun(retainModule())
+    await expect(simulator.powerCycle()).resolves.toBe(true)
+    await expect(simulator.powerCycle()).resolves.toBe(true)
+    expect(simulator.isRunning()).toBe(true)
+    expect(mechanism.instances).toHaveLength(3)
+    expect(mechanism.instances[0].isRunning()).toBe(false)
+    expect(mechanism.instances[2].retainArea()).toEqual(new Uint8Array([3, 0, 0, 0]))
+    expect(plainOf(mechanism.instances[2])).toBe(8)
+    simulator.stop()
+  })
+
+  it('does no power cycle when the simulator does not run', async () => {
+    const simulator = new ThreadedSimulator(inMemoryThreads())
+    await expect(simulator.powerCycle()).resolves.toBe(false)
+    await simulator.loadAndRun(retainModule())
+    simulator.stop()
+    await expect(simulator.powerCycle()).resolves.toBe(false)
   })
 })

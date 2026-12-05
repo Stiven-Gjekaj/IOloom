@@ -56,6 +56,11 @@ export class PythonSimulator implements SimulatorRunner {
     this.runner.stop()
   }
 
+  /** IOloom: a power cycle of the run, which keeps only the RETAIN values. Resolves false when there is none. */
+  powerCycle(): Promise<boolean> {
+    return this.runner.powerCycle?.() ?? Promise.resolve(false)
+  }
+
   isRunning(): boolean {
     return this.runner.isRunning()
   }
