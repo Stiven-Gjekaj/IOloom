@@ -6,7 +6,8 @@ on:
   workflow_call:
 
 # The exit test of P9 (docs/roadmap.md): a .qet project opens in IOloom and in QElectroTech after
-# an export, and a DXF export opens in LibreCAD.
+# an export, and a DXF export opens in LibreCAD. The exit test of P16: the AutomationML export
+# agrees with the CAEX 3.0 schema, and IOloom reads and runs the Reference FMUs.
 jobs:
   exchange:
     name: QElectroTech and LibreCAD
@@ -56,6 +57,17 @@ jobs:
 
       - name: Open the project that QElectroTech saved in IOloom
         run: QET_SAVED="$SAMPLES/tank_fill-qelectrotech.qet" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'QElectroTech saved' --maxWorkers=1
+
+      # The exit test of P16: the AutomationML export agrees with the CAEX 3.0 schema. The schema
+      # comes from the AMLEngine2.1 repository of the AutomationML association at a fixed commit,
+      # and its hash is checked, so a change of the file upstream cannot change the test.
+      - name: Validate the AutomationML export against the CAEX schema
+        run: |
+          sudo apt-get install -y --no-install-recommends libxml2-utils
+          curl -sSfL -o "$RUNNER_TEMP/CAEX_ClassModel_V.3.0.xsd" \
+            https://raw.githubusercontent.com/AutomationML/AMLEngine2.1/6a254e2a0218ac5a4e6763044460802a7d477003/Samples/WikiSnippets/src/CAEX_ClassModel_V.3.0.xsd
+          echo "ba02dbd45fe1358421640f781e79bcb49a9da11c867b416f18a9ab392d42bf19  $RUNNER_TEMP/CAEX_ClassModel_V.3.0.xsd" | sha256sum --check
+          CAEX_XSD="$RUNNER_TEMP/CAEX_ClassModel_V.3.0.xsd" npx jest src/ioloom/exchange/__tests__/aml-schema --maxWorkers=1
 
       # The Reference FMUs of the Modelica Association at a fixed release, with its hash checked.
       # The tests read each FMU of FMI 2.0 and 3.0, and run each FMU that the runner knows.
