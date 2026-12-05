@@ -159,6 +159,29 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 - Packages: a Homebrew cask in `Stiven-Gjekaj/homebrew-tap`, a Scoop
   manifest in `Stiven-Gjekaj/scoop-bucket`, and a winget manifest.
 
+The test of each item of S1:
+
+| Item | Test |
+|---|---|
+| Read each of the 9028 elements | the symbols job of CI (`ci-symbols.yml`) |
+| Round trip of each file in `ioloom/` | `schematic.test.ts`, `schematic-folder.test.ts`, and `example-files.test.ts` (the Tank Fill example saves byte for byte as it loads) |
+| I/O list, CSV and XLSX | `io-list.test.ts`, `xlsx.test.ts`, `e2e/schematic-signals.spec.ts` |
+| PLCopen XML | `parse-plcopen-xml.test.ts`, `e2e/plcopen-exchange.spec.ts` (with the TC6 schema) |
+| One POU or data type as XML or ST | `element-exchange.test.ts`, `element-exchange-actions.test.ts` |
+| QElectroTech project | `qet-import.test.ts`, and the exchange job of CI, through QElectroTech and back |
+| DXF | `dxf-import.test.ts` (reads what the export writes), and the exchange job of CI, through LibreCAD |
+| A schematic of 50 sheets | `src/ioloom/__tests__/performance-50-sheets.test.ts` |
+
+The fault review of 2026-12-05:
+
+- Issues: no issue of this repository is open.
+- Code scanning: no alert is open.
+- Dependabot: version overrides close the one critical and the 22 high
+  alerts: `ws` and `socket.io-parser` in the packaged app, `cross-spawn`
+  and `tar` in the build tools. The audit job of CI now also checks the
+  packages of `release/app`. Moderate and low alerts stay open in build
+  tools only (`glob`, `minimatch`), and `elliptic`, which has no fix.
+
 ### P11: engineering exchange
 
 Each item needs a decision before work starts.
