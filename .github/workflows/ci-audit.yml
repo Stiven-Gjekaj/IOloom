@@ -21,3 +21,9 @@ jobs:
       # --audit-level=moderate fails the job on a moderate, high, or critical fault.
       - name: Audit the runtime dependencies
         run: npm audit --omit=dev --audit-level=moderate
+
+      # The installers also hold the native packages of release/app (serialport and socket.io-client),
+      # which have a lock file of their own.
+      - name: Audit the runtime dependencies of the packaged app
+        working-directory: release/app
+        run: npm audit --omit=dev --audit-level=moderate
