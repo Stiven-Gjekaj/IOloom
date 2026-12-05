@@ -79,9 +79,10 @@ function writeProject(): string {
 
 const cell = (page: Page, id: string): Locator => page.getByTestId(`ld-cell-${id}`)
 
-/** Clicks a contact in the debug session, and picks an item of its force menu. */
+/** Clicks the symbol of the contact in the debug session, and picks an item of its force menu. */
 async function force(page: Page, item: 'Force True' | 'Force False'): Promise<void> {
-  await cell(page, 'CONTACT_IX0_0').getByTestId('ld-name-CONTACT_IX0_0').click({ force: true })
+  // The first child of the cell is the drawing of the symbol. Its click opens the force menu.
+  await cell(page, 'CONTACT_IX0_0').locator(':scope > div').first().click()
   await page.getByText(item, { exact: true }).click({ timeout: 15000 })
 }
 
