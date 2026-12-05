@@ -103,7 +103,7 @@ export const listLoadedProjectFiles = async (directory: string): Promise<string[
  * The folder picker of Save As.
  * An empty folder is accepted as is.
  * A folder with a project is accepted after the user confirms the replacement.
- * The result then lists the loaded files of the old project in `replacedFiles`.
+ * The result then has `replacesProject`, and lists the loaded files of the old project in `replacedFiles`.
  * Any other folder is refused.
  * New Project uses `getProjectPath`, which accepts an empty folder only.
  */
@@ -143,10 +143,15 @@ const getSaveAsProjectPath = async (serviceManager: GetProjectPathProps) => {
     if (response !== 0) {
       return { success: false }
     }
-    return { success: true, path: filePath, replacedFiles: await listLoadedProjectFiles(filePath) }
+    return {
+      success: true,
+      path: filePath,
+      replacesProject: true,
+      replacedFiles: await listLoadedProjectFiles(filePath),
+    }
   }
 
-  return { success: true, path: filePath, replacedFiles: [] }
+  return { success: true, path: filePath, replacesProject: false, replacedFiles: [] }
 }
 
 /** The file of an OpenPLC Editor v3 project: the whole program as PLCopen XML. */

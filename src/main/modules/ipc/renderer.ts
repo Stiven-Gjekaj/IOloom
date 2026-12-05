@@ -145,6 +145,7 @@ const rendererProcessBridge = {
     success: boolean
     error?: { title: string; description: string }
     path?: string
+    replacesProject?: boolean
     replacedFiles?: string[]
   }> => ipcRenderer.invoke('project:save-as-path-picker'),
   readProjectFiles: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('project:read-files', projectPath),

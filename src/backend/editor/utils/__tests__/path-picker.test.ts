@@ -274,7 +274,7 @@ describe('getSaveAsProjectPath (upstream issue 1342)', () => {
   it('accepts an empty folder without a question', async () => {
     const result = await getSaveAsProjectPath({} as never)
 
-    expect(result).toEqual({ success: true, path: dir, replacedFiles: [] })
+    expect(result).toEqual({ success: true, path: dir, replacesProject: false, replacedFiles: [] })
     expect(showMessageBoxMock).not.toHaveBeenCalled()
   })
 
@@ -285,7 +285,7 @@ describe('getSaveAsProjectPath (upstream issue 1342)', () => {
     const result = await getSaveAsProjectPath({} as never)
 
     expect(showMessageBoxMock).toHaveBeenCalledTimes(1)
-    expect(result).toEqual({ success: true, path: dir, replacedFiles: [] })
+    expect(result).toEqual({ success: true, path: dir, replacesProject: true, replacedFiles: [] })
   })
 
   it('accepts the folder of an OpenPLC project with the old meta type', async () => {
