@@ -74,7 +74,7 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
       const demand = demandFlow(t.demand, now.time)
       levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, dt, demand))
     }
-    const wanted = plantInputs(s, levels, now.faults)
+    const wanted = plantInputs(s, levels, now.faults, isOn)
     const forced = new Map(now.forced)
     let message: string | null = null
     for (const [name, value] of wanted) {

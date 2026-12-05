@@ -65,6 +65,8 @@ function sample(): Schematic {
         fillDeviceIds: ['d1'],
         drainDeviceIds: [],
         demand: { steps: [{ from: 0, flow: 5 }], repeat: 60 },
+        feedbacks: [{ deviceId: 'd1', of: 'd1' }],
+        flowSwitchIds: ['d1'],
         switches: [
           { deviceId: 'd1', at: 80 },
           { deviceId: 'd1', at: 10, below: true, contact: 'NC' },
@@ -129,6 +131,8 @@ describe('the schematic files', () => {
       ...s.tanks[0],
       fillDeviceIds: ['d1', 'd-unused'],
       drainDeviceIds: ['d-unused'],
+      feedbacks: [...s.tanks[0].feedbacks!, { deviceId: 'd1', of: 'd-unused' }],
+      flowSwitchIds: ['d1', 'd-unused'],
       switches: [...s.tanks[0].switches, { deviceId: 'd-unused', at: 20 }],
     }
     expect(dropDeadSignalLinks(s).tanks).toEqual(sample().tanks)

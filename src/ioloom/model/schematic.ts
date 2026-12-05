@@ -118,6 +118,12 @@ export interface Transmitter {
   max: number
 }
 
+/** A feedback signal: the device `deviceId` gives TRUE while the plant runs the device `of`. */
+export interface Feedback {
+  deviceId: string
+  of: string
+}
+
 /** One step of a demand: from this time on, the flow out of the tank. */
 export interface DemandStep {
   /** The time from the start of the plant, in seconds. */
@@ -160,6 +166,13 @@ export interface Tank {
   demand?: Demand
   /** The level switches. */
   switches: LevelSwitch[]
+  /**
+   * The feedback signals: the input device gives TRUE while the plant runs the device `of`, for
+   * example PUMP_FEEDBACK of a pump. A tripped device gives no feedback.
+   */
+  feedbacks?: Feedback[]
+  /** The flow switches, for example FS-101: TRUE while a fill device of the tank runs. */
+  flowSwitchIds?: string[]
   /**
    * The level transmitter: its signal goes from min (0 with no value) at an empty tank to max at a
    * full tank. A live zero, for example 4 mA, is a min above 0: then a broken wire, which gives 0,
@@ -268,6 +281,8 @@ const tankSchema = z.preprocess(
         contact: z.union([z.literal('NO'), z.literal('NC')]).optional(),
       }),
     ),
+    feedbacks: z.array(z.object({ deviceId: id, of: id })).optional(),
+    flowSwitchIds: z.array(id).optional(),
     transmitter: z
       .object({ deviceId: id, min: finite.nonnegative().optional(), max: finite.positive() })
       .refine((x) => (x.min ?? 0) < x.max, { message: 'the value at 0 % must be less than the value at 100 %.' })
@@ -329,7 +344,11 @@ export function dropDeadSignalLinks(s: Schematic): Schematic {
     const switches = t.switches.filter((w) => used.has(w.deviceId))
     const fillDeviceIds = t.fillDeviceIds.filter((d) => used.has(d))
     const drainDeviceIds = t.drainDeviceIds.filter((d) => used.has(d))
+    const feedbacks = t.feedbacks?.filter((f) => used.has(f.deviceId) && used.has(f.of))
+    const flowSwitchIds = t.flowSwitchIds?.filter((d) => used.has(d))
     if (
+      feedbacks?.length === t.feedbacks?.length &&
+      flowSwitchIds?.length === t.flowSwitchIds?.length &&
       fillDeviceIds.length === t.fillDeviceIds.length &&
       drainDeviceIds.length === t.drainDeviceIds.length &&
       !dead(t.transmitter?.deviceId) &&
@@ -338,6 +357,8 @@ export function dropDeadSignalLinks(s: Schematic): Schematic {
       return t
     changed = true
     const next: Tank = { ...t, switches, fillDeviceIds, drainDeviceIds }
+    if (feedbacks) next.feedbacks = feedbacks
+    if (flowSwitchIds) next.flowSwitchIds = flowSwitchIds
     if (dead(t.transmitter?.deviceId)) delete next.transmitter
     return next
   })

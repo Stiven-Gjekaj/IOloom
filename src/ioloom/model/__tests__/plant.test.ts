@@ -287,6 +287,43 @@ describe('the devices of a tank', () => {
   })
 })
 
+describe('the feedback signals', () => {
+  // The pumps P1 and P2 fill the tank. The auxiliary contact K1 gives the feedback of P1, and the
+  // flow switch FS gives TRUE while a pump runs.
+  const sig = (name: string, direction: 'I' | 'Q', deviceId: string) =>
+    ({ id: name, name, dataType: 'BOOL', direction, comment: '', fieldDevice: { deviceId } }) as const
+  const t: Tank = {
+    ...newTank('T'),
+    fillDeviceIds: ['P1', 'P2'],
+    feedbacks: [{ deviceId: 'K1', of: 'P1' }],
+    flowSwitchIds: ['FS'],
+  }
+  const s: Schematic = {
+    ...emptySchematic(),
+    signals: [sig('RunP1', 'Q', 'P1'), sig('RunP2', 'Q', 'P2'), sig('FbP1', 'I', 'K1'), sig('FlowOk', 'I', 'FS')],
+    tanks: [t],
+  }
+  const inputs = (on: string[], faults: Fault[] = []) => plantInputs(s, new Map(), faults, (name) => on.includes(name))
+
+  it('gives TRUE while the plant runs the device, and FALSE while it does not', () => {
+    expect(inputs([]).get('FbP1')).toBe('FALSE')
+    expect(inputs(['RunP1']).get('FbP1')).toBe('TRUE')
+    expect(inputs(['RunP2']).get('FbP1')).toBe('FALSE')
+  })
+
+  it('gives the flow of a flow switch while a fill device runs', () => {
+    expect(inputs([]).get('FlowOk')).toBe('FALSE')
+    expect(inputs(['RunP2']).get('FlowOk')).toBe('TRUE')
+  })
+
+  it('gives no feedback and no flow for a tripped pump', () => {
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: 'P1' }]
+    expect(inputs(['RunP1'], tripped).get('FbP1')).toBe('FALSE')
+    expect(inputs(['RunP1'], tripped).get('FlowOk')).toBe('FALSE')
+    expect(inputs(['RunP1', 'RunP2'], tripped).get('FlowOk')).toBe('TRUE')
+  })
+})
+
 describe('the faults', () => {
   it('keeps one fault for each thing', () => {
     const a: Fault = { kind: 'stuck', signalId: 'g', value: true }

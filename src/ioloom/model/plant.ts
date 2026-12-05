@@ -144,10 +144,17 @@ const falseOf = (g: Signal): string => (g.dataType === 'BOOL' ? 'FALSE' : '0')
 
 /**
  * The values that the plant and the faults write into the input signals, by signal name. The
- * plant gives the values of the switches and the transmitters of the tanks. Then the faults win:
- * a cut wire or a tripped device gives FALSE (or 0), and a stuck sensor gives its stuck value.
+ * plant gives the values of the switches and the transmitters of the tanks, and of the feedback
+ * signals and the flow switches of the devices that the PLC drives (isOn tells which outputs are
+ * TRUE). Then the faults win: a cut wire or a tripped device gives FALSE (or 0), and a stuck
+ * sensor gives its stuck value.
  */
-export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, faults: Fault[]): Map<string, string> {
+export function plantInputs(
+  s: Schematic,
+  levels: ReadonlyMap<string, number>,
+  faults: Fault[],
+  isOn: (signalName: string) => boolean = () => false,
+): Map<string, string> {
   const out = new Map<string, string>()
   const inputsOf = (deviceId: string) =>
     s.signals.filter((g) => g.direction === 'I' && g.fieldDevice?.deviceId === deviceId)
@@ -157,6 +164,14 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
       for (const g of inputsOf(sw.deviceId)) {
         if (g.dataType === 'BOOL') out.set(g.name, switchContact(sw, percent) ? 'TRUE' : 'FALSE')
       }
+    }
+    const setBool = (deviceId: string, value: boolean) => {
+      for (const g of inputsOf(deviceId)) if (g.dataType === 'BOOL') out.set(g.name, value ? 'TRUE' : 'FALSE')
+    }
+    for (const f of t.feedbacks ?? []) setBool(f.deviceId, deviceDriven(s, f.of, isOn, faults))
+    if (t.flowSwitchIds && t.flowSwitchIds.length > 0) {
+      const flow = t.fillDeviceIds.some((d) => deviceDriven(s, d, isOn, faults))
+      for (const d of t.flowSwitchIds) setBool(d, flow)
     }
     if (t.transmitter) {
       const raw = transmitterRaw(t.transmitter, percent)

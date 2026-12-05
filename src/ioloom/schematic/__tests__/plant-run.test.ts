@@ -118,4 +118,16 @@ describe('the run of the plant', () => {
     expect(faultText(schematic, { kind: 'range', signalId: 'g2', high: true })).toBe('High is above its range')
     expect(faultText(schematic, { kind: 'range', signalId: 'g2', high: false })).toBe('High is below its range')
   })
+
+  it('forces the feedback of the valve while the PLC drives it', async () => {
+    const withFeedback: Schematic = {
+      ...schematic,
+      signals: [...schematic.signals, signal('g3', 'FillFeedback', 'I', 'K1')],
+      tanks: [{ ...tank, feedbacks: [{ deviceId: 'K1', of: 'Y1' }] }],
+    }
+    await plantTick(withFeedback, live({ FILL: 'TRUE' }), host, 0.1)
+    expect(host.force).toHaveBeenCalledWith('FillFeedback', 'TRUE')
+    await plantTick(withFeedback, live({ FILL: 'FALSE' }), host, 0.1)
+    expect(host.force).toHaveBeenLastCalledWith('FillFeedback', 'FALSE')
+  })
 })
