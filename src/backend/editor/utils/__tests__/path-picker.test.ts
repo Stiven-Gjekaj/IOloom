@@ -319,6 +319,23 @@ describe('getSaveAsProjectPath (upstream issue 1342)', () => {
     ])
   })
 
+  it('lists the single files of the replaced project that the loader reads', async () => {
+    writeProject('plc-library')
+    mkdirSync(join(dir, 'devices'), { recursive: true })
+    writeFileSync(join(dir, 'library.json'), '{}')
+    writeFileSync(join(dir, 'devices', 'configuration.json'), '{}')
+    writeFileSync(join(dir, 'devices', 'pin-mapping.json'), '{}')
+    showMessageBoxMock.mockResolvedValue({ response: 0 })
+
+    const result = await getSaveAsProjectPath({} as never)
+
+    expect([...(result.replacedFiles ?? [])].sort()).toEqual([
+      'devices/configuration.json',
+      'devices/pin-mapping.json',
+      'library.json',
+    ])
+  })
+
   it('reports a cancel and keeps the project when the user does not confirm', async () => {
     writeProject('plc-project')
     showMessageBoxMock.mockResolvedValue({ response: 1 })

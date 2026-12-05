@@ -47,6 +47,9 @@ const getProjectPath = async (serviceManager: GetProjectPathProps) => {
  */
 const LOADED_PROJECT_FOLDERS = ['pous', 'datatypes', 'devices/servers', 'devices/remote']
 
+/** The single files that the loader reads, other than project.json. */
+const LOADED_PROJECT_ROOT_FILES = ['library.json', 'devices/configuration.json', 'devices/pin-mapping.json']
+
 /** The extensions of the files that the loader reads in those folders. */
 const LOADED_PROJECT_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.py', '.cpp', '.json', '.dt']
 
@@ -83,6 +86,13 @@ export const listLoadedProjectFiles = async (directory: string): Promise<string[
       const child = `${relative}/${entry.name}`
       if (entry.isDirectory()) await walk(child)
       else if (entry.isFile() && LOADED_PROJECT_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) found.push(child)
+    }
+  }
+  for (const file of LOADED_PROJECT_ROOT_FILES) {
+    try {
+      if ((await promises.stat(join(directory, ...file.split('/')))).isFile()) found.push(file)
+    } catch {
+      // The file is not there.
     }
   }
   for (const folder of LOADED_PROJECT_FOLDERS) await walk(folder)
