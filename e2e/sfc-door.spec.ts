@@ -28,7 +28,7 @@ import { writeStProgramProject } from './helpers/st-program-project'
 const AVR_CORE = join(SOURCE_USER_DATA, 'arduino', 'data', 'packages', 'arduino', 'hardware', 'avr')
 const VARIABLES = ['X0', 'X1', 'LS1', 'LS2', 'Q_Hap', 'Q_Mbyll', 'T1_Q']
 
-/** A project whose program main is the chart, and whose X0 is watched in a debug session. */
+/** A project whose program main is the chart, for the OpenPLC Simulator. */
 function writeSfcProject(rootName: string, name: string, chart: SfcChart): { project: string; userData: string } {
   const written = writeStProgramProject(rootName, { name, program: '', enums: [] })
   const programs = join(written.project, 'pous', 'programs')
@@ -38,10 +38,6 @@ function writeSfcProject(rootName: string, name: string, chart: SfcChart): { pro
     join(programs, 'main.sfc'),
     `PROGRAM main\n  VAR\n${declarations}\n  END_VAR\n\n${JSON.stringify(chart, null, 2)}\nEND_PROGRAM\n`,
   )
-  const projectFile = join(written.project, 'project.json')
-  const json = JSON.parse(readFileSync(projectFile, 'utf8')) as { data: Record<string, unknown> }
-  json.data.debugVariables = { global: [], pous: { main: ['X0'] } }
-  writeFileSync(projectFile, JSON.stringify(json))
   const configPath = join(written.project, 'devices', 'configuration.json')
   const config = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>
   writeFileSync(configPath, JSON.stringify({ ...config, deviceBoard: 'OpenPLC Simulator' }))
@@ -114,6 +110,10 @@ test('the door exercise is drawn as SFC and runs on the simulator with the activ
     const saved = readFileSync(join(project, 'pous', 'programs', 'main.sfc'), 'utf8')
     expect(saved).toContain('"condition": "NOT X1 AND T1_Q"')
     expect(saved).toContain('"duration": "T#60s"')
+
+    // Watch X0, so that the Variables panel of the debug session lists it.
+    const x0Row = page.locator('tr').filter({ has: page.getByText('X0', { exact: true }) })
+    await x0Row.getByRole('button', { name: 'Toggle debug for this variable' }).click()
 
     // The Debugger button builds the firmware from the ST of the chart and starts the simulator.
     await page.getByRole('button', { name: 'Debugger' }).click()
