@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { useOpenPLCStore } from '../store'
+import { globalVariableListExternals } from '../utils/debug-global-variable-lists'
 import { resolveDebugKey } from '../utils/debug-variable-finder'
 
 /**
@@ -20,6 +21,13 @@ export const useDebugCompositeKey = () => {
   const variables = useOpenPLCStore(
     useCallback((s) => s.project.data.pous.find((p) => p.name === s.editor.meta.name)?.interface?.variables, []),
   )
+  const globalVariableLists = useOpenPLCStore(useCallback((s) => s.project.data.globalVariableLists, []))
+  // The compiler declares each Global Variable List as a VAR_EXTERNAL of the POU, so a
+  // member such as `GVL.Motor.Running` takes the global key (upstream issue 1340).
+  const debugVariables = useMemo(
+    () => [...(variables ?? []), ...globalVariableListExternals(globalVariableLists ?? [])],
+    [variables, globalVariableLists],
+  )
   const fbSelectedInstance = useOpenPLCStore(useCallback((s) => s.workspace.fbSelectedInstance, []))
   const fbDebugInstances = useOpenPLCStore(useCallback((s) => s.workspace.fbDebugInstances, []))
 
@@ -35,12 +43,12 @@ export const useDebugCompositeKey = () => {
   const getCompositeKey = useCallback(
     (variableName: string): string =>
       // The declared spelling, and the global key for a VAR_EXTERNAL (upstream issue 585).
-      resolveDebugKey(variables ?? [], variableName, (name) =>
+      resolveDebugKey(debugVariables, variableName, (name) =>
         fbInstanceContext
           ? `${fbInstanceContext.programName}:${fbInstanceContext.fbVariableName}.${name}`
           : `${editorName}:${name}`,
       ),
-    [fbInstanceContext, editorName, variables],
+    [fbInstanceContext, editorName, debugVariables],
   )
 
   return getCompositeKey
