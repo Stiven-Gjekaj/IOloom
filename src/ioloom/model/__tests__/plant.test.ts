@@ -3,13 +3,17 @@ import { addSheet, addWire, ids, placeSymbol } from '../ops'
 import {
   addFault,
   cutSignals,
+  demandFlow,
   deviceDriven,
   type Fault,
   levelPercent,
   newTank,
   plantInputs,
   removeFault,
+  runningDevices,
   stepTank,
+  switchContact,
+  transmitterRaw,
 } from '../plant'
 import { emptySchematic, type Schematic, type SymbolCopy, type Tank } from '../schematic'
 import { addSignal, linkChannel, linkFieldDevice } from '../signals'
@@ -111,7 +115,7 @@ function plant(): { s: Schematic; w1: string; w2: string; y1: string; tank: Tank
     initial: 0,
     fillRate: 100,
     drainRate: 50,
-    fillDeviceId: y1,
+    fillDeviceIds: [y1],
     switches: [
       { deviceId: b.s1, at: 20 },
       { deviceId: b.s2, at: 80 },
@@ -127,11 +131,13 @@ const signalId = (s: Schematic, name: string) => s.signals.find((g) => g.name ==
 describe('the tank', () => {
   it('fills, drains, and stays between empty and full', () => {
     const t = { ...newTank('T'), capacity: 100, fillRate: 10, drainRate: 4 }
-    expect(stepTank(t, 50, true, false, 0.5)).toBe(55)
-    expect(stepTank(t, 50, true, true, 1)).toBe(56)
-    expect(stepTank(t, 50, false, true, 1)).toBe(46)
-    expect(stepTank(t, 98, true, false, 1)).toBe(100)
-    expect(stepTank(t, 2, false, true, 1)).toBe(0)
+    expect(stepTank(t, 50, 1, 0, 0.5)).toBe(55)
+    expect(stepTank(t, 50, 1, 1, 1)).toBe(56)
+    expect(stepTank(t, 50, 0, 1, 1)).toBe(46)
+    expect(stepTank(t, 98, 1, 0, 1)).toBe(100)
+    expect(stepTank(t, 2, 0, 1, 1)).toBe(0)
+    // Two pumps that run give two times the flow of one pump.
+    expect(stepTank(t, 50, 2, 1, 1)).toBe(66)
     expect(levelPercent(t, 25)).toBe(25)
   })
 
@@ -145,6 +151,176 @@ describe('the tank', () => {
     expect(plantInputs(s, new Map([[tank.id, 800]]), []).get('High')).toBe('TRUE')
     // With no level yet, the tank is at its initial level.
     expect(plantInputs(s, new Map(), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the level switches', () => {
+  it('operates at or above its level, or below it, and gives the value of its contact', () => {
+    const high = { deviceId: 'd', at: 80 }
+    expect([switchContact(high, 79), switchContact(high, 80)]).toEqual([false, true])
+    const lsl = { deviceId: 'd', at: 20, below: true }
+    expect([switchContact(lsl, 19), switchContact(lsl, 20)]).toEqual([true, false])
+    const nc = { deviceId: 'd', at: 80, contact: 'NC' } as const
+    expect([switchContact(nc, 79), switchContact(nc, 80)]).toEqual([true, false])
+    const lslNc = { deviceId: 'd', at: 20, below: true, contact: 'NC' } as const
+    expect([switchContact(lslNc, 19), switchContact(lslNc, 20)]).toEqual([false, true])
+  })
+
+  it('gives the value of a low level switch to its input signal', () => {
+    const { s, tank } = plant()
+    const lsl: Schematic = {
+      ...s,
+      tanks: [{ ...tank, switches: [{ ...tank.switches[0], below: true }, tank.switches[1]] }],
+    }
+    expect(plantInputs(lsl, new Map([[tank.id, 100]]), []).get('Low')).toBe('TRUE')
+    expect(plantInputs(lsl, new Map([[tank.id, 500]]), []).get('Low')).toBe('FALSE')
+  })
+})
+
+describe('the transmitter', () => {
+  it('gives its raw value between the value at 0 % and the value at 100 %', () => {
+    expect(transmitterRaw({ deviceId: 'd', max: 1000 }, 25)).toBe(250)
+    // 4 mA to 20 mA, as a module gives them in 0 to 27648.
+    const live = { deviceId: 'd', min: 5530, max: 27648 }
+    expect(transmitterRaw(live, 0)).toBe(5530)
+    expect(transmitterRaw(live, 50)).toBe(16589)
+    expect(transmitterRaw(live, 100)).toBe(27648)
+  })
+
+  it('reads below the live zero when its wire is broken, and not as an empty tank', () => {
+    const { s, tank } = plant()
+    const live: Schematic = {
+      ...s,
+      tanks: [{ ...tank, transmitter: { deviceId: tank.transmitter!.deviceId, min: 5530, max: 27648 } }],
+    }
+    expect(plantInputs(live, new Map([[tank.id, 0]]), []).get('Level')).toBe('5530')
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: tank.transmitter!.deviceId }]
+    expect(Number(plantInputs(live, new Map([[tank.id, 0]]), tripped).get('Level'))).toBeLessThan(5530)
+  })
+})
+
+describe('the faults of an analog signal', () => {
+  it('gives the stuck value of a transmitter', () => {
+    const { s, tank } = plant()
+    const stuck: Fault = { kind: 'stuck', signalId: signalId(s, 'Level'), value: 1234.6 }
+    expect(plantInputs(s, new Map([[tank.id, 500]]), [stuck]).get('Level')).toBe('1235')
+    // A BOOL value does not go into an INT signal, and a number does not go into a BOOL signal.
+    const wrong: Fault[] = [
+      { kind: 'stuck', signalId: signalId(s, 'Level'), value: true },
+      { kind: 'stuck', signalId: signalId(s, 'High'), value: 1 },
+    ]
+    expect(plantInputs(s, new Map([[tank.id, 500]]), wrong).get('Level')).toBe('13824')
+    expect(plantInputs(s, new Map([[tank.id, 500]]), wrong).get('High')).toBe('FALSE')
+  })
+
+  it('gives a value above or below the range of a transmitter', () => {
+    const { s, tank } = plant()
+    const live: Schematic = {
+      ...s,
+      tanks: [{ ...tank, transmitter: { deviceId: tank.transmitter!.deviceId, min: 5530, max: 27648 } }],
+    }
+    const level = (f: Fault) => Number(plantInputs(live, new Map([[tank.id, 500]]), [f]).get('Level'))
+    expect(level({ kind: 'range', signalId: signalId(s, 'Level'), high: true })).toBeGreaterThan(27648)
+    const low = level({ kind: 'range', signalId: signalId(s, 'Level'), high: false })
+    expect(low).toBeLessThan(5530)
+    expect(low).toBeGreaterThan(0)
+  })
+
+  it('keeps one value fault for each signal', () => {
+    const stuck: Fault = { kind: 'stuck', signalId: 'g', value: 5 }
+    const range: Fault = { kind: 'range', signalId: 'g', high: true }
+    expect(addFault([stuck], range)).toEqual([range])
+  })
+})
+
+describe('the demand', () => {
+  const d = {
+    steps: [
+      { from: 10, flow: 5 },
+      { from: 0, flow: 2 },
+      { from: 30, flow: 0 },
+    ],
+    repeat: 0,
+  }
+
+  it('gives the flow of the last step that started', () => {
+    expect(demandFlow(undefined, 5)).toBe(0)
+    expect(demandFlow({ steps: [{ from: 5, flow: 3 }], repeat: 0 }, 4)).toBe(0)
+    expect(demandFlow(d, 0)).toBe(2)
+    expect(demandFlow(d, 9.9)).toBe(2)
+    expect(demandFlow(d, 10)).toBe(5)
+    expect(demandFlow(d, 45)).toBe(0)
+  })
+
+  it('starts the profile again after the repeat time', () => {
+    expect(demandFlow({ ...d, repeat: 20 }, 25)).toBe(2)
+    expect(demandFlow({ ...d, repeat: 20 }, 35)).toBe(5)
+  })
+
+  it('takes the water of the demand from the tank', () => {
+    const t = { ...newTank('T'), capacity: 100, fillRate: 10, drainRate: 4 }
+    expect(stepTank(t, 50, 1, 0, 1, 3)).toBe(57)
+    expect(stepTank(t, 2, 0, 0, 1, 3)).toBe(0)
+  })
+})
+
+describe('the devices of a tank', () => {
+  // The pumps P1 and P2 fill the tank, and the valve V1 empties it.
+  const out = (name: string, deviceId: string) =>
+    ({ id: name, name, dataType: 'BOOL', direction: 'Q', comment: '', fieldDevice: { deviceId } }) as const
+  const s: Schematic = {
+    ...emptySchematic(),
+    signals: [out('RunP1', 'P1'), out('RunP2', 'P2'), out('OpenV1', 'V1')],
+  }
+  const t: Tank = { ...newTank('T'), fillDeviceIds: ['P1', 'P2'], drainDeviceIds: ['V1'] }
+  const on = (names: string[]) => (name: string) => names.includes(name)
+
+  it('counts each fill device and each drain device that the PLC drives', () => {
+    expect(runningDevices(s, t, on([]), [])).toEqual({ fills: 0, drains: 0 })
+    expect(runningDevices(s, t, on(['RunP2']), [])).toEqual({ fills: 1, drains: 0 })
+    expect(runningDevices(s, t, on(['RunP1', 'RunP2', 'OpenV1']), [])).toEqual({ fills: 2, drains: 1 })
+  })
+
+  it('does not count a tripped pump', () => {
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: 'P1' }]
+    expect(runningDevices(s, t, on(['RunP1', 'RunP2']), tripped)).toEqual({ fills: 1, drains: 0 })
+  })
+})
+
+describe('the feedback signals', () => {
+  // The pumps P1 and P2 fill the tank. The auxiliary contact K1 gives the feedback of P1, and the
+  // flow switch FS gives TRUE while a pump runs.
+  const sig = (name: string, direction: 'I' | 'Q', deviceId: string) =>
+    ({ id: name, name, dataType: 'BOOL', direction, comment: '', fieldDevice: { deviceId } }) as const
+  const t: Tank = {
+    ...newTank('T'),
+    fillDeviceIds: ['P1', 'P2'],
+    feedbacks: [{ deviceId: 'K1', of: 'P1' }],
+    flowSwitchIds: ['FS'],
+  }
+  const s: Schematic = {
+    ...emptySchematic(),
+    signals: [sig('RunP1', 'Q', 'P1'), sig('RunP2', 'Q', 'P2'), sig('FbP1', 'I', 'K1'), sig('FlowOk', 'I', 'FS')],
+    tanks: [t],
+  }
+  const inputs = (on: string[], faults: Fault[] = []) => plantInputs(s, new Map(), faults, (name) => on.includes(name))
+
+  it('gives TRUE while the plant runs the device, and FALSE while it does not', () => {
+    expect(inputs([]).get('FbP1')).toBe('FALSE')
+    expect(inputs(['RunP1']).get('FbP1')).toBe('TRUE')
+    expect(inputs(['RunP2']).get('FbP1')).toBe('FALSE')
+  })
+
+  it('gives the flow of a flow switch while a fill device runs', () => {
+    expect(inputs([]).get('FlowOk')).toBe('FALSE')
+    expect(inputs(['RunP2']).get('FlowOk')).toBe('TRUE')
+  })
+
+  it('gives no feedback and no flow for a tripped pump', () => {
+    const tripped: Fault[] = [{ kind: 'tripped', deviceId: 'P1' }]
+    expect(inputs(['RunP1'], tripped).get('FbP1')).toBe('FALSE')
+    expect(inputs(['RunP1'], tripped).get('FlowOk')).toBe('FALSE')
+    expect(inputs(['RunP1', 'RunP2'], tripped).get('FlowOk')).toBe('TRUE')
   })
 })
 

@@ -27,6 +27,7 @@ export function SchematicEditorTab(): ReactElement | null {
             program: createProgramHost(store),
             live: createLiveHost(store, debuggerPort),
             ...(bridge.fmu ? { fmu: createFmuNativeHost(bridge.fmu) } : {}),
+            powerCycle: () => bridge.powerCycle(),
           }
         : null,
     [bridge, store, debuggerPort],

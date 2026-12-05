@@ -473,7 +473,13 @@ const createMainWindow = async () => {
     arduinoDependencies,
   } as unknown as MainIpcModuleConstructor)
   mainIpcModule.setupMainIpcListener()
-  registerSchematicIpc({ ipcMain, dialog, getWindow: () => mainWindow, pdfFont: () => getEmbeddedFontSet().sans })
+  registerSchematicIpc({
+    ipcMain,
+    dialog,
+    getWindow: () => mainWindow,
+    pdfFont: () => getEmbeddedFontSet().sans,
+    powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? false,
+  })
   // Each FMU runs in its own helper process, which a utility process starts. A fault of an FMU
   // stops only that FMU.
   registerFmuHostIpc({

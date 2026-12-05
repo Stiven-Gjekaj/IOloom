@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { addWire, ids } from '../../model/ops'
+import { newTank } from '../../model/plant'
 import type { Signal, SymbolCopy } from '../../model/schematic'
 import { SchematicEditor } from '../editor'
 import type { SchematicHost } from '../host'
@@ -214,7 +215,9 @@ describe('the schematic editor', () => {
         ...x,
         signals: [
           { id: 'g', name: 'High', dataType: 'BOOL', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
+          { id: 'a', name: 'Level', dataType: 'INT', direction: 'I', comment: '', fieldDevice: { deviceId: k1 } },
         ],
+        tanks: [{ ...newTank('T'), transmitter: { deviceId: k1, min: 5530, max: 27648 } }],
       })),
     )
 
@@ -242,6 +245,18 @@ describe('the schematic editor', () => {
     expect(faults.textContent).toContain('High is stuck at TRUE')
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(plantView.getState().faults).toEqual([])
+
+    // The analog signal of the transmitter sticks at a value, or goes out of its range.
+    act(() => schematicStore.getState().setPage('sheets'))
+    act(() => schematicStore.getState().select({ placements: [p1], wires: [] }))
+    fireEvent.change(screen.getByLabelText('Stuck value of Level'), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Stuck at value' }))
+    expect(plantView.getState().faults).toEqual([{ kind: 'stuck', signalId: 'a', value: 1000 }])
+    expect(screen.getByLabelText('Analog fault of Level').textContent).toContain('stuck at 1000')
+    fireEvent.click(screen.getByRole('button', { name: 'Below range' }))
+    expect(plantView.getState().faults).toEqual([{ kind: 'range', signalId: 'a', high: false }])
+    fireEvent.click(screen.getByRole('button', { name: 'No fault' }))
+    expect(plantView.getState().faults).toEqual([])
   })
 
   it('adds a tank on the Plant page, links it to devices, and shows its level', () => {
@@ -265,7 +280,49 @@ describe('the schematic editor', () => {
     const k1 = schematicStore.getState().history.present.devices[0].id
     fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: k1 } })
     fireEvent.click(screen.getByRole('button', { name: 'Add switch' }))
-    expect(tank()).toMatchObject({ fillDeviceId: k1, switches: [{ deviceId: k1, at: 50 }] })
+    expect(tank()).toMatchObject({ fillDeviceIds: [k1], switches: [{ deviceId: k1, at: 50 }] })
+    // A transmitter with a live zero: 4 mA to 20 mA in 0 to 27648.
+    fireEvent.change(screen.getByLabelText('Level transmitter'), { target: { value: k1 } })
+    const empty = screen.getByLabelText('Transmitter value at empty')
+    fireEvent.change(empty, { target: { value: '5530' } })
+    fireEvent.keyDown(empty, { key: 'Enter' })
+    expect(tank().transmitter).toEqual({ deviceId: k1, min: 5530, max: 27648 })
+    // A value at empty that is not less than the value at full does not go in.
+    fireEvent.change(empty, { target: { value: '30000' } })
+    fireEvent.blur(empty)
+    expect(tank().transmitter).toEqual({ deviceId: k1, min: 5530, max: 27648 })
+    fireEvent.change(screen.getByLabelText('Level transmitter'), { target: { value: '' } })
+    expect(tank().transmitter).toBeUndefined()
+    // The feedback of the fill device, and a flow switch.
+    fireEvent.click(screen.getByRole('button', { name: 'Add feedback' }))
+    expect(tank().feedbacks).toEqual([{ deviceId: k1, of: k1 }])
+    fireEvent.change(screen.getByLabelText('Feedback 1'), { target: { value: '' } })
+    expect(tank().feedbacks).toBeUndefined()
+    fireEvent.change(screen.getByLabelText('Flow switch'), { target: { value: k1 } })
+    expect(tank().flowSwitchIds).toEqual([k1])
+    fireEvent.change(screen.getByLabelText('Flow switch'), { target: { value: '' } })
+    expect(tank().flowSwitchIds).toBeUndefined()
+    // A low level switch with a normally closed contact.
+    fireEvent.change(screen.getByLabelText('Switch 1 operates'), { target: { value: 'below' } })
+    fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NC' } })
+    expect(tank().switches).toEqual([{ deviceId: k1, at: 50, below: true, contact: 'NC' }])
+    fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NO' } })
+    expect(tank().switches).toEqual([{ deviceId: k1, at: 50, below: true }])
+    // A second fill device, for example the second pump of a pump station.
+    fireEvent.change(screen.getByLabelText('Fill device 2'), { target: { value: k1 } })
+    expect(tank().fillDeviceIds).toEqual([k1, k1])
+    fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: '' } })
+    expect(tank().fillDeviceIds).toEqual([k1])
+
+    // A demand of 4 litres a second, which the teacher can change while the plant runs.
+    fireEvent.click(screen.getByRole('button', { name: 'Add demand step' }))
+    const flow = screen.getByLabelText('Demand step 1 flow (l/s)')
+    fireEvent.change(flow, { target: { value: '4' } })
+    fireEvent.keyDown(flow, { key: 'Enter' })
+    expect(tank().demand).toEqual({ steps: [{ from: 0, flow: 4 }], repeat: 0 })
+    expect(screen.getByTestId('demand-Tank 1').textContent).toBe('4')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove step 1' }))
+    expect(tank().demand).toBeUndefined()
 
     act(() => plantView.setState({ levels: new Map([[tank().id, 500]]), running: true }))
     expect(screen.getByRole('meter', { name: 'Level of Tank 1' }).getAttribute('aria-valuenow')).toBe('25')
@@ -273,10 +330,28 @@ describe('the schematic editor', () => {
     expect(screen.getByRole('status', { name: 'Plant state' }).textContent).toBe('The plant runs.')
     act(() => plantView.setState({ levels: new Map(), running: false }))
 
+    // A window with no simulator has no power cycle.
+    expect(screen.queryByRole('button', { name: 'Power cycle' })).toBeNull()
+
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 4; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 19; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
+  })
+
+  it('does a power cycle of the simulator from the Plant page while a debug session runs', async () => {
+    const powerCycle = jest.fn(async () => true)
+    render(<SchematicEditor host={{ ...host, powerCycle }} projectName='demo' />)
+    act(() => schematicStore.getState().setPage('plant'))
+    const button = screen.getByRole('button', { name: 'Power cycle' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    act(() => liveView.setState({ online: true, values: new Map() }))
+    expect(button.disabled).toBe(false)
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(powerCycle).toHaveBeenCalledTimes(1)
+    act(() => liveView.setState({ online: false, values: new Map() }))
   })
 })

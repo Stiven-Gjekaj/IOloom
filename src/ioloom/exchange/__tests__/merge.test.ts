@@ -19,7 +19,19 @@ describe('isEmptySchematic', () => {
     expect(
       isEmptySchematic({
         ...empty,
-        tanks: [{ id: 't', name: 'T', capacity: 1, initial: 0, fillRate: 0, drainRate: 0, switches: [] }],
+        tanks: [
+          {
+            id: 't',
+            name: 'T',
+            capacity: 1,
+            initial: 0,
+            fillRate: 0,
+            drainRate: 0,
+            fillDeviceIds: [],
+            drainDeviceIds: [],
+            switches: [],
+          },
+        ],
       }),
     ).toBe(false)
   })

@@ -66,6 +66,11 @@ export interface SchematicHost {
   live?: LiveHost
   /** The FMU helper. A window with no helper has none, and its FMUs run with the built-in models. */
   fmu?: FmuNativeHost
+  /**
+   * A power cycle of the simulated PLC: it stops and starts again, and only the RETAIN variables
+   * keep their values. Gives false when the simulator does not run. A window with no simulator has none.
+   */
+  powerCycle?: () => Promise<boolean>
 }
 
 /** What the signal table needs from the program. The seams give it. */

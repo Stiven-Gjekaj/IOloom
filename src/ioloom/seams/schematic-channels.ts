@@ -6,4 +6,5 @@ export const SCHEMATIC_CHANNELS = {
   saveExport: 'ioloom:schematic:save-export',
   pdfFont: 'ioloom:schematic:pdf-font',
   openImport: 'ioloom:schematic:open-import',
+  powerCycle: 'ioloom:simulator:power-cycle',
 } as const

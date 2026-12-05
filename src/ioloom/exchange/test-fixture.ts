@@ -115,14 +115,25 @@ export function projectFixture(): Schematic {
         initial: 10,
         fillRate: 2.25,
         drainRate: 0,
-        fillDeviceId: lamp.id,
+        fillDeviceIds: [lamp.id, button.id],
+        drainDeviceIds: [],
         switches: [
           { deviceId: button.id, at: 90 },
           { deviceId: card.id, at: 10 },
         ],
         transmitter: { deviceId: card.id, max: 27648 },
       },
-      { id: 'tank-2', name: 'Empty', capacity: 1, initial: 0, fillRate: 0, drainRate: 0, switches: [] },
+      {
+        id: 'tank-2',
+        name: 'Empty',
+        capacity: 1,
+        initial: 0,
+        fillRate: 0,
+        drainRate: 0,
+        fillDeviceIds: [],
+        drainDeviceIds: [],
+        switches: [],
+      },
     ],
   }
 }
