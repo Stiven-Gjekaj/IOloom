@@ -1,3 +1,4 @@
+import { doorChart } from '../../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
 import type { PLCProjectData, PLCPou, PLCVariable } from '../../../../middleware/shared/ports/types'
 import type { ProjectSearchOptions } from '../project-search'
 import { searchProject } from '../project-search'
@@ -78,6 +79,20 @@ describe('searchProject', () => {
     expect(matches).toHaveLength(2)
     expect(matches.map((match) => match.nodeId)).toEqual(['contact-0', 'contact-1'])
     expect(matches.every((match) => match.rungId === 'rung-1')).toBe(true)
+  })
+
+  it('finds a variable in an SFC transition condition and keeps the transition that holds it', () => {
+    const chart = doorChart('door')
+    const data = projectWith({
+      pous: [
+        { name: 'door', pouType: 'program', interface: { variables: [] }, body: { language: 'sfc', value: chart } },
+      ],
+    })
+
+    const matches = matchesOf(data, 'LS1')
+
+    expect(matches.map((match) => match.nodeId)).toEqual([chart.elements[1].id])
+    expect(matches[0].preview).toBe('X0 AND NOT LS1')
   })
 
   it('finds a variable in a python body', () => {

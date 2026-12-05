@@ -237,8 +237,9 @@ const collectPou = (collector: MatchCollector, pou: PLCPou): void => {
     }
   }
 
-  if (TEXTUAL_LANGUAGES.has(language)) {
-    if (typeof pou.body.value === 'string') collector.collectText(pou.body.value, container)
+  // An SFC body is a chart. Only the SFC body of an older version is a string.
+  if (TEXTUAL_LANGUAGES.has(language) && typeof pou.body.value === 'string') {
+    collector.collectText(pou.body.value, container)
     return
   }
   collector.collectGraphical(pou.body.value, container)
