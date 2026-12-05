@@ -839,6 +839,31 @@ describe('STRUCT types from an installed library', () => {
     expect(inner.children![0]).toMatchObject({ name: 'X', fullPath: 'INSTANCE0.OBJ.INNER.X', debugIndex: 20 })
   })
 
+  it('expands a member of a library FB whose type is a library struct', () => {
+    const libWithFb: SystemLibrary = {
+      ...userLib,
+      pous: [
+        {
+          name: 'FB_A',
+          type: 'function-block',
+          language: 'st',
+          body: '',
+          documentation: '',
+          variables: [{ name: 'O', class: 'output', type: { definition: 'derived-type', value: 'ST_A' } }],
+        },
+      ],
+    }
+    const variable = makeDerivedVariable('fb', 'FB_A')
+    const debugVars = [makeDebugVar('INSTANCE0.FB.O.X', 'INT_ENUM', 30)]
+    const ctx = makeContext({ debugVariables: debugVars, systemLibraries: [...SYSTEM_LIBS, libWithFb] })
+
+    const result = traverseVariable(variable, ctx, simpleVisitor)
+
+    const member = result.children![0]
+    expect(member.kind).toBe('complex')
+    expect(member.children![0]).toMatchObject({ name: 'X', fullPath: 'INSTANCE0.FB.O.X', debugIndex: 30 })
+  })
+
   it('prefers a project struct over a library struct with the same name', () => {
     const projectStruct = makeStructDataType('ST_A', [{ name: 'Z', type: { definition: 'base-type', value: 'BOOL' } }])
     const variable = makeUdtVariable('a', 'ST_A')

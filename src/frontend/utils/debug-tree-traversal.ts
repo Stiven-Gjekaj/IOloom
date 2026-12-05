@@ -212,7 +212,7 @@ function traverseNestedNode<T>(
         // For non-base-types, build the child path for recursive traversal
         const childFullPath = `${fullPath}.${fbVar.name.toUpperCase()}`
 
-        if (fbVar.type.definition === 'derived' || fbVar.type.definition === 'derived-type') {
+        if (fbVar.type.definition === 'derived') {
           children.push(
             traverseNestedNode(
               fbVar.name,
@@ -224,7 +224,9 @@ function traverseNestedNode<T>(
               visitor,
             ),
           )
-        } else if (fbVar.type.definition === 'user-data-type') {
+        } else if (fbVar.type.definition === 'user-data-type' || fbVar.type.definition === 'derived-type') {
+          // A library FB marks each member that is not a base type as
+          // `derived-type`, so the member can be an FB or a struct.
           // Could be FB or struct - check
           const childTypeDef = isFunctionBlock(fbVar.type.value, projectPous, systemLibraries)
             ? 'derived'
