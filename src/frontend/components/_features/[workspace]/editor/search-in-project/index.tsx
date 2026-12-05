@@ -232,6 +232,8 @@ export default function SearchInProject({ onClose }: SearchInProjectModalProps) 
       matches,
       searchCounts: matches.length,
     })
+    // The bottom panel opens on a reveal request only, as for an ordinary search.
+    requestReveal()
     onClose()
   }
 

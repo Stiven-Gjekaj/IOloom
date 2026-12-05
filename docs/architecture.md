@@ -244,7 +244,55 @@ JSON with one file for each sheet gives small git diffs. Each file has a
 - Limits: a DXF import is a drawing, not devices and wires. The export to
   QElectroTech writes no wire bends and no title block template.
 
-### 4.8 Direct addresses and BCD in the code
+### 4.8 Engineering exchange: AutomationML and FMU
+
+- AutomationML (`.aml`, IEC 62714) is one CAEX 3.0 file. The modules are
+  `src/ioloom/exchange/aml-export.ts` and `aml-import.ts`.
+  - One InstanceHierarchy holds the project element, with the groups Devices,
+    Sheets, Signals, and Plant. Each element has a role of
+    `IOloomRoleClassLib`, for example `IOloomRoleClassLib/Signal`.
+  - A placement is a child of its device. It refers to its symbol, a
+    SystemUnitClass of `IOloomSymbolLib` that holds the `.elmt` text.
+  - A signal has an ExternalInterface of the class `SignalInterface` of the
+    AutomationML interface class library. An InternalLink joins it to the
+    channel of the PLC card and to the field device. The export writes the
+    PLC address of the signal.
+  - A wire is an element with two ends. A tank has an interface for its fill
+    device, its drain device, each level switch, and its transmitter. An
+    InternalLink joins each one to its partner.
+  - The file holds the parts of the AutomationML libraries that it uses.
+  - The import reads the elements with an IOloom role. It keeps the IDs of
+    the file, so it goes only into an empty schematic. It names each element
+    with another role in a warning.
+- FMU (FMI 2.0 and 3.0, Model Exchange or Co-Simulation). The modules are
+  `src/ioloom/model/fmu.ts`, `src/ioloom/exchange/fmu-import.ts`,
+  `fmu-runner.ts`, and `src/ioloom/schematic/fmu-run.ts`.
+  - The import reads `modelDescription.xml` from the zip file: the inputs,
+    the outputs, and the parameters, and the platforms of the binaries.
+  - An FMU input reads a PLC output, and an FMU output drives a PLC input. A
+    Boolean links to BOOL, and a number to INT or REAL.
+  - Each FMU of a project is one file, `ioloom/fmu/<id>.json`, with its
+    variables and its links. The file does not hold the `.fmu` file.
+  - While a debug session runs, a timer steps each FMU and forces the PLC
+    inputs of its outputs, as the plant model does.
+  - IOloom does not load the binary of an FMU. Native code from a file can
+    stop the app or harm the computer. The runner has built-in models of
+    the Reference FMUs BouncingBall, Dahlquist, VanDerPol, Stair, and
+    Feedthrough. It steps them as their Co-Simulation does.
+- The exchange job of CI is the exit test of P16:
+  - It validates the AutomationML export against the CAEX 3.0 schema with
+    xmllint.
+  - It reads each Reference FMU of FMI 2.0 and 3.0, and runs each FMU that
+    the runner knows. Each run agrees with the result file of the FMU.
+- Limits:
+  - IOloom runs only the Reference FMUs. A plant model from OpenModelica
+    links to signals and saves with the project, but does not run.
+  - An FMU only for Scheduled Execution, for example Clocks, does not open.
+  - An AutomationML file does not hold the FMUs of the project.
+  - The import of AutomationML from another tool reads only the elements
+    with an IOloom role.
+
+### 4.9 Direct addresses and BCD in the code
 
 - A body can name a direct address, as the class writes it in Machine
   Expert: `%QX0.0 := %IX0.0 AND %IX0.1;`. A ladder contact or coil and an

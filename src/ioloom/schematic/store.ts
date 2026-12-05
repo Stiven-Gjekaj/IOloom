@@ -17,8 +17,8 @@ import {
 
 export type Tool = 'select' | 'wire' | 'place'
 
-/** The page of the editor: the sheets, the signal table, or the plant. */
-export type Page = 'sheets' | 'signals' | 'plant'
+/** The page of the editor: the sheets, the signal table, the plant, or the FMUs. */
+export type Page = 'sheets' | 'signals' | 'plant' | 'fmu'
 
 export interface Selection {
   placements: string[]
