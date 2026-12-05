@@ -17,6 +17,7 @@
  * — shared returns content strings, editor reads/writes around it.
  */
 
+import { createInitialSfcChart } from '../../../middleware/shared/sfc/schema'
 import type { DeviceConfiguration, DevicePin } from '../types/PLC/devices'
 import type { PLCPou, PLCProject } from '../types/PLC/open-plc'
 import { getDefaultSchemaValues } from '../utils/default-zod-schema-values'
@@ -122,6 +123,8 @@ function definePou(language: CreateProjectFileInput['language']): PLCPou {
                 rung: { comment: '', edges: [], nodes: [] },
               },
             }
+          case 'sfc':
+            return { language, value: createInitialSfcChart('main') }
           default:
             return { language, value: '' }
         }
