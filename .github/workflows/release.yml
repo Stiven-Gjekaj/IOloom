@@ -26,9 +26,16 @@ env:
 
 jobs:
   # =============================================================================
+  # The FMU helper - one build for each of the six targets of the release
+  # =============================================================================
+  fmu-host:
+    uses: ./.github/workflows/build-fmu-host.yml
+
+  # =============================================================================
   # macOS Build - Builds both x64 and arm64
   # =============================================================================
   build-macos:
+    needs: [fmu-host]
     runs-on: macos-latest
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos' }}
     env:
@@ -69,6 +76,26 @@ jobs:
 
       - name: Download binaries for x64
         run: npx ts-node scripts/download-binaries.ts --arch x64
+
+      - name: Put the FMU helper for arm64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-darwin-arm64
+          path: resources/bin/darwin/arm64
+
+      # An artifact does not keep the mode of a file.
+      - name: Make the FMU helper for arm64 executable
+        run: chmod +x resources/bin/darwin/arm64/ioloom-fmu-host
+
+      - name: Put the FMU helper for x64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-darwin-x64
+          path: resources/bin/darwin/x64
+
+      # An artifact does not keep the mode of a file.
+      - name: Make the FMU helper for x64 executable
+        run: chmod +x resources/bin/darwin/x64/ioloom-fmu-host
 
       - name: Get version and build date
         id: version
@@ -115,6 +142,17 @@ jobs:
           # Clean up
           rm $RUNNER_TEMP/certificate.p12
 
+      # The FMU helper loads the library of an FMU, which another vendor signed or nobody signed.
+      # Only the helper gets the entitlement for that, not the app. electron-builder keeps this
+      # signature: electron-builder.json names the helper in mac.signIgnore.
+      - name: Sign the FMU helper with its own entitlements
+        if: ${{ env.IOLOOM_UNSIGNED_MAC != 'true' }}
+        run: |
+          for arch in arm64 x64; do
+            codesign --force --timestamp --options runtime --entitlements assets/entitlements.fmu-host.plist \
+              --sign "Developer ID Application" "resources/bin/darwin/$arch/ioloom-fmu-host"
+          done
+
       - name: Build and package
         env:
           CI: 'true'
@@ -159,6 +197,7 @@ jobs:
     # underlying VS 2026 maxBuffer issue could trip x64 too on a
     # future runner rotation.  Pinning both today is cheaper than
     # debugging the same class of failure again in a few months.
+    needs: [fmu-host]
     runs-on: windows-2022
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
     steps:
@@ -191,6 +230,12 @@ jobs:
 
       - name: Download binaries for x64
         run: npx ts-node scripts/download-binaries.ts --arch x64
+
+      - name: Put the FMU helper for x64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-win32-x64
+          path: resources/bin/win32/x64
 
       - name: Get version and build date
         id: version
@@ -251,6 +296,7 @@ jobs:
     # the ARM64 cross-compile of `@serialport/bindings-cpp` fails.
     # When node-gyp / electron-builder ship a fix we can revert to
     # `windows-latest`.
+    needs: [fmu-host]
     runs-on: windows-2022
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
     steps:
@@ -283,6 +329,12 @@ jobs:
 
       - name: Download binaries for ARM64
         run: npx ts-node scripts/download-binaries.ts --arch arm64
+
+      - name: Put the FMU helper for arm64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-win32-arm64
+          path: resources/bin/win32/arm64
 
       - name: Get version and build date
         id: version
@@ -340,6 +392,7 @@ jobs:
   # Linux Build - x64
   # =============================================================================
   build-linux-x64:
+    needs: [fmu-host]
     runs-on: ubuntu-22.04
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
     steps:
@@ -369,6 +422,16 @@ jobs:
 
       - name: Download the arduino:avr core for x64
         run: node scripts/download-arduino-core.js --arch x64
+
+      - name: Put the FMU helper for x64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-linux-x64
+          path: resources/bin/linux/x64
+
+      # An artifact does not keep the mode of a file.
+      - name: Make the FMU helper for x64 executable
+        run: chmod +x resources/bin/linux/x64/ioloom-fmu-host
 
       - name: Get version and build date
         id: version
@@ -416,6 +479,7 @@ jobs:
   # Linux Build - ARM64
   # =============================================================================
   build-linux-arm64:
+    needs: [fmu-host]
     runs-on: ubuntu-24.04-arm
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
     steps:
@@ -445,6 +509,16 @@ jobs:
 
       - name: Download the arduino:avr core for ARM64
         run: node scripts/download-arduino-core.js --arch arm64
+
+      - name: Put the FMU helper for arm64 into resources/bin
+        uses: actions/download-artifact@v4
+        with:
+          name: fmu-host-linux-arm64
+          path: resources/bin/linux/arm64
+
+      # An artifact does not keep the mode of a file.
+      - name: Make the FMU helper for arm64 executable
+        run: chmod +x resources/bin/linux/arm64/ioloom-fmu-host
 
       - name: Get version and build date
         id: version
