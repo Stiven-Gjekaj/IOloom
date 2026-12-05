@@ -43,7 +43,7 @@ const PROJECT_ONLY = [
   'menu:file.submenu.pageSetup',
   'menu:file.submenu.preview',
   'menu:file.submenu.print',
-  'Board Package Manager...',
+  'ioloom:menu.boardPackages',
   'menu:edit.submenu.findInProject',
   'menu:edit.submenu.deletePou',
   'menu:display.submenu.switchPerspective',
@@ -273,7 +273,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s updates', (platform) =>
     const service = updates(false)
     await builderWith(service).buildMenu()
 
-    const toggle = lastMenu().get('Check for Updates Automatically')
+    const toggle = lastMenu().get('ioloom:menu.autoUpdates')
     expect(toggle).toMatchObject({ type: 'checkbox', checked: false, enabled: true })
     // @ts-expect-error: only `checked` of the MenuItem is read
     toggle?.click?.({ checked: true })
@@ -284,7 +284,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s updates', (platform) =>
     await newBuilder().buildMenu()
 
     expect(lastMenu().get('menu:file.submenu.updates')?.enabled).toBe(false)
-    expect(lastMenu().get('Check for Updates Automatically')?.enabled).toBe(false)
+    expect(lastMenu().get('ioloom:menu.autoUpdates')?.enabled).toBe(false)
   })
 })
 
@@ -301,7 +301,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s autosave', (platform) =
     const autosave = { isEnabled: jest.fn(() => true), setEnabled: jest.fn(), onChange: jest.fn() }
     await builderWith(autosave).buildMenu()
 
-    const toggle = lastMenu().get('Autosave Every 10 Minutes')
+    const toggle = lastMenu().get('ioloom:menu.autosave')
     expect(toggle).toMatchObject({ type: 'checkbox', checked: true, enabled: true })
     // @ts-expect-error: only `checked` of the MenuItem is read
     toggle?.click?.({ checked: false })
@@ -311,7 +311,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s autosave', (platform) =
   it('the toggle is off when there is no setting', async () => {
     await newBuilder().buildMenu()
 
-    expect(lastMenu().get('Autosave Every 10 Minutes')?.enabled).toBe(false)
+    expect(lastMenu().get('ioloom:menu.autosave')?.enabled).toBe(false)
   })
 })
 
@@ -324,7 +324,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s course mode', (platform
     const window: BrowserWindow = mainWindow
     await new MenuBuilder(window, undefined, undefined, courseMode).buildMenu()
 
-    const toggle = lastMenu().get('Course Mode')
+    const toggle = lastMenu().get('ioloom:menu.courseMode')
     expect(toggle).toMatchObject({ type: 'checkbox', checked: false, enabled: true })
     // @ts-expect-error: only `checked` of the MenuItem is read
     toggle?.click?.({ checked: true })
@@ -334,7 +334,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s course mode', (platform
   it('the toggle is off when there is no setting', async () => {
     await newBuilder().buildMenu()
 
-    expect(lastMenu().get('Course Mode')?.enabled).toBe(false)
+    expect(lastMenu().get('ioloom:menu.courseMode')?.enabled).toBe(false)
   })
 })
 
@@ -380,10 +380,10 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s window zoom', (platform
     await new MenuBuilder(window, undefined, undefined, undefined, uiZoom).buildMenu()
 
     const menu = lastMenu()
-    expect(menu.get('Zoom')?.enabled).toBe(true)
+    expect(menu.get('ioloom:menu.zoom')?.enabled).toBe(true)
     expect(menu.get('menu:display.submenu.zoomIn')?.accelerator).toBe('CmdOrCtrl+=')
     expect(menu.get('menu:display.submenu.zoomOut')?.accelerator).toBe('CmdOrCtrl+-')
-    expect(menu.get('Reset Zoom')?.accelerator).toBe('CmdOrCtrl+0')
+    expect(menu.get('ioloom:menu.resetZoom')?.accelerator).toBe('CmdOrCtrl+0')
     expect(menu.get('Zoom In (Plus)')).toMatchObject({ accelerator: 'CmdOrCtrl+Plus', visible: false })
 
     clickItem('menu:display.submenu.zoomIn')
@@ -391,14 +391,14 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s window zoom', (platform
     expect(uiZoom.zoomIn).toHaveBeenCalledTimes(2)
     clickItem('menu:display.submenu.zoomOut')
     expect(uiZoom.zoomOut).toHaveBeenCalledTimes(1)
-    clickItem('Reset Zoom')
+    clickItem('ioloom:menu.resetZoom')
     expect(uiZoom.reset).toHaveBeenCalledTimes(1)
   })
 
   it('the Zoom menu is off when there is no setting', async () => {
     await newBuilder().buildMenu()
 
-    expect(lastMenu().get('Zoom')?.enabled).toBe(false)
+    expect(lastMenu().get('ioloom:menu.zoom')?.enabled).toBe(false)
   })
 })
 

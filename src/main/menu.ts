@@ -99,12 +99,12 @@ export default class MenuBuilder {
     const reset = () => uiZoom?.reset()
     const hidden = { visible: false, acceleratorWorksWhenHidden: true }
     return {
-      label: 'Zoom',
+      label: i18n.t('ioloom:menu.zoom'),
       enabled: uiZoom !== undefined,
       submenu: [
         { label: i18n.t('menu:display.submenu.zoomIn'), accelerator: 'CmdOrCtrl+=', click: zoomIn },
         { label: i18n.t('menu:display.submenu.zoomOut'), accelerator: 'CmdOrCtrl+-', click: zoomOut },
-        { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', click: reset },
+        { label: i18n.t('ioloom:menu.resetZoom'), accelerator: 'CmdOrCtrl+0', click: reset },
         { label: 'Zoom In (Plus)', accelerator: 'CmdOrCtrl+Plus', click: zoomIn, ...hidden },
         { label: 'Zoom In (Number Pad)', accelerator: 'CmdOrCtrl+numadd', click: zoomIn, ...hidden },
         { label: 'Zoom Out (Number Pad)', accelerator: 'CmdOrCtrl+numsub', click: zoomOut, ...hidden },
@@ -113,11 +113,11 @@ export default class MenuBuilder {
     }
   }
 
-  /** The course mode toggle. English only, like the autosave toggle. */
+  /** The course mode toggle. */
   private courseModeItem(): MenuItemConstructorOptions {
     const courseMode = this.courseMode
     return {
-      label: 'Course Mode',
+      label: i18n.t('ioloom:menu.courseMode'),
       type: 'checkbox',
       checked: courseMode?.isEnabled() ?? false,
       enabled: courseMode !== undefined,
@@ -125,11 +125,11 @@ export default class MenuBuilder {
     }
   }
 
-  /** The autosave toggle. English only, like the update toggle: menu.json is shared with the web editor. */
+  /** The autosave toggle. Its text is in the IOloom namespace, because menu.json is shared with the web editor. */
   private autosaveItem(): MenuItemConstructorOptions {
     const autosave = this.autosave
     return {
-      label: 'Autosave Every 10 Minutes',
+      label: i18n.t('ioloom:menu.autosave'),
       type: 'checkbox',
       checked: autosave?.isEnabled() ?? false,
       enabled: autosave !== undefined,
@@ -150,9 +150,9 @@ export default class MenuBuilder {
         click: () => void updates?.checkNow(),
       },
       {
-        // English only, like "Board Package Manager...": menu.json is shared with
+        // In the IOloom namespace, like "Board Package Manager...": menu.json is shared with
         // openplc-web byte for byte, and the web has no updater.
-        label: 'Check for Updates Automatically',
+        label: i18n.t('ioloom:menu.autoUpdates'),
         type: 'checkbox',
         checked: updates?.isAutoCheckEnabled() ?? false,
         enabled: updates !== undefined,
@@ -493,7 +493,7 @@ export default class MenuBuilder {
         ...this.updateItems(),
         { type: 'separator' },
         {
-          label: 'Board Package Manager...',
+          label: i18n.t('ioloom:menu.boardPackages'),
           click: () => this.mainWindow.webContents.send('packages:open-manager'),
           enabled: this.projectOpen,
         },
@@ -808,7 +808,7 @@ export default class MenuBuilder {
           ...this.updateItems(),
           { type: 'separator' },
           {
-            label: 'Board Package Manager...',
+            label: i18n.t('ioloom:menu.boardPackages'),
             click: () => this.mainWindow.webContents.send('packages:open-manager'),
             enabled: this.projectOpen,
           },

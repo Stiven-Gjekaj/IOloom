@@ -201,7 +201,7 @@ export const FileMenu = () => {
               onCheckedChange={autosave.setEnabled}
               onSelect={(event) => event.preventDefault()}
             >
-              <span>Autosave Every 10 Minutes</span>
+              <span>{i18n.t('ioloom:menu.autosave')}</span>
               <MenuPrimitive.ItemIndicator className={ACCELERATOR}>✓</MenuPrimitive.ItemIndicator>
             </MenuPrimitive.CheckboxItem>
           )}
@@ -216,7 +216,7 @@ export const FileMenu = () => {
               onCheckedChange={handleToggleAutoCheck}
               onSelect={(event) => event.preventDefault()}
             >
-              <span>Check for Updates Automatically</span>
+              <span>{i18n.t('ioloom:menu.autoUpdates')}</span>
               <MenuPrimitive.ItemIndicator className={ACCELERATOR}>✓</MenuPrimitive.ItemIndicator>
             </MenuPrimitive.CheckboxItem>
           )}

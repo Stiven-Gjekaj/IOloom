@@ -1,6 +1,12 @@
 {
   "menu": {
-    "language": "Gjuha"
+    "language": "Gjuha",
+    "zoom": "Zmadhimi",
+    "resetZoom": "Rivendos zmadhimin",
+    "courseMode": "Mënyra e kursit",
+    "autosave": "Ruaj automatikisht çdo 10 minuta",
+    "autoUpdates": "Kontrollo automatikisht për përditësime",
+    "boardPackages": "Menaxheri i paketave të pllakave..."
   },
   "truthTable": {
     "button": "Tabela e vërtetësisë",

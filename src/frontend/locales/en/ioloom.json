@@ -1,6 +1,12 @@
 {
   "menu": {
-    "language": "Language"
+    "language": "Language",
+    "zoom": "Zoom",
+    "resetZoom": "Reset Zoom",
+    "courseMode": "Course Mode",
+    "autosave": "Autosave Every 10 Minutes",
+    "autoUpdates": "Check for Updates Automatically",
+    "boardPackages": "Board Package Manager..."
   },
   "truthTable": {
     "button": "Truth Table",

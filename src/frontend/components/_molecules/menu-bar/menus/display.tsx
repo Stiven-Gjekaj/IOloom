@@ -109,7 +109,7 @@ export const DisplayMenu = () => {
             <span className={ACCELERATOR}>{'Ctrl + -'}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Item className={ITEM} disabled={!uiZoomPort} onClick={() => uiZoomPort?.reset()}>
-            <span>Reset Zoom</span>
+            <span>{i18n.t('ioloom:menu.resetZoom')}</span>
             <span className={ACCELERATOR}>{'Ctrl + 0'}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Item className={ITEM} onClick={switchPerspective}>
@@ -154,7 +154,7 @@ export const DisplayMenu = () => {
               onCheckedChange={(checked) => courseModePort.setEnabled(checked)}
               onSelect={(event) => event.preventDefault()}
             >
-              <span>Course Mode</span>
+              <span>{i18n.t('ioloom:menu.courseMode')}</span>
               <MenuPrimitive.ItemIndicator className={ACCELERATOR}>✓</MenuPrimitive.ItemIndicator>
             </MenuPrimitive.CheckboxItem>
           )}
