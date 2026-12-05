@@ -122,7 +122,8 @@ test('the door exercise is drawn as SFC and runs on the simulator with the activ
     await expect(step(page, 'Hap')).toHaveAttribute('data-active', 'false')
 
     // Force X0 TRUE in the Variables panel: Init goes to Hap.
-    await page.getByText('X0', { exact: true }).last().click()
+    // The Variables panel writes the name in a <p>; the variable table above the chart uses a <span>.
+    await page.locator('p').filter({ hasText: /^X0$/ }).last().click()
     await page.getByText('Force True', { exact: true }).click()
     await expect(step(page, 'Hap')).toHaveAttribute('data-active', 'true', { timeout: 30000 })
     await expect(step(page, 'Init')).toHaveAttribute('data-active', 'false')
