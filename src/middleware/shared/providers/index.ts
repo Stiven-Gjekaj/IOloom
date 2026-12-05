@@ -19,6 +19,7 @@ export {
   useSimulator,
   useSystem,
   useTheme,
+  useUiZoom,
   useVersionControl,
   useWindow,
 } from './platform-context'

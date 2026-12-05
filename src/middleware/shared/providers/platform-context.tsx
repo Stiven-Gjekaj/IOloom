@@ -153,6 +153,10 @@ export function useCourseModePort() {
   return usePlatform().courseMode
 }
 
+export function useUiZoom() {
+  return usePlatform().uiZoom
+}
+
 export function useLibrary() {
   return usePlatform().library
 }

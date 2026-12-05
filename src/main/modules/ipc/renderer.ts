@@ -431,6 +431,9 @@ const rendererProcessBridge = {
   courseModeSetEnabled: (enabled: boolean) => ipcRenderer.send('course-mode:set-enabled', enabled),
   onCourseModeChanged: (callback: (enabled: unknown) => void) =>
     subscribe('course-mode:changed', (_event, enabled) => callback(enabled)),
+  uiZoomIn: () => ipcRenderer.send('ui-zoom:zoom-in'),
+  uiZoomOut: () => ipcRenderer.send('ui-zoom:zoom-out'),
+  uiZoomReset: () => ipcRenderer.send('ui-zoom:reset'),
   requestQuitApp: () => ipcRenderer.send('app:request-quit'),
   quitRequested: (callback: IpcRendererCallbacks) => {
     const unsubscribe = subscribe('app:quit-requested', callback)

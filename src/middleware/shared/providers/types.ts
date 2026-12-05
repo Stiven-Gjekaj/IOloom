@@ -22,6 +22,7 @@ import type { SimulatorPort } from '../ports/simulator-port'
 import type { StlibSourcePort } from '../ports/stlib-source-port'
 import type { SystemPort } from '../ports/system-port'
 import type { ThemePort } from '../ports/theme-port'
+import type { UiZoomPort } from '../ports/ui-zoom-port'
 import type { VersionControlPort } from '../ports/version-control-port'
 import type { WindowPort } from '../ports/window-port'
 
@@ -57,6 +58,8 @@ export interface PlatformPorts {
   autosave?: AutosavePort
   // Desktop only: the course mode setting. Absent on web, where course mode stays off.
   courseMode?: CourseModePort
+  // Desktop only: the zoom of the whole window. Absent on web, where the browser has its own zoom.
+  uiZoom?: UiZoomPort
   // Required when `capabilities.hasStLSP` is true.
   stlibSource?: StlibSourcePort
 }

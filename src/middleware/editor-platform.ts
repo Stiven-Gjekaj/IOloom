@@ -29,6 +29,7 @@ import { createEditorSimulatorAdapter } from './adapters/editor/simulator-adapte
 import { createEditorStlibSourceAdapter } from './adapters/editor/stlib-source-adapter'
 import { createEditorSystemAdapter } from './adapters/editor/system-adapter'
 import { createEditorThemeAdapter } from './adapters/editor/theme-adapter'
+import { createEditorUiZoomAdapter } from './adapters/editor/ui-zoom-adapter'
 import { createEditorVersionControlAdapter } from './adapters/editor/version-control-adapter'
 import { createEditorWindowAdapter } from './adapters/editor/window-adapter'
 import { EDITOR_CAPABILITIES } from './shared/ports/platform-capabilities'
@@ -106,6 +107,7 @@ export function createEditorPorts(store: OpenPLCStore): PlatformPorts {
     appUpdate: createEditorAppUpdateAdapter(),
     autosave: createEditorAutosaveAdapter(),
     courseMode: createEditorCourseModeAdapter(),
+    uiZoom: createEditorUiZoomAdapter(),
     // Wired unconditionally; visibility is gated by capabilities/consent/sign-in, not by the port's absence.
     ai: createEditorAIAdapter({
       // No build-time kill switch: the main process is the only route to AI endpoints, so an absent proxy already fails closed.
