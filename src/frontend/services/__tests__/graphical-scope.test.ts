@@ -382,3 +382,13 @@ describe('findDeclaredVariable (upstream issue 1232)', () => {
     expect(findDeclaredVariable(data(), 'main', '  ')).toBeUndefined()
   })
 })
+
+describe('direct addresses in a graphical box (roadmap P12)', () => {
+  it('resolves the type of a direct address with no declaration and no LSP', async () => {
+    const asked = withScopedQuery({})
+
+    expect(await resolveScopeExpressionType('main', ' %IX0.0 ')).toEqual({ status: 'resolved', type: 'BOOL' })
+    expect(await resolveScopeExpressionType('main', '%qw2')).toEqual({ status: 'resolved', type: 'WORD' })
+    expect(asked).toEqual([])
+  })
+})
