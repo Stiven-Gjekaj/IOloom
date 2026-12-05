@@ -42,17 +42,17 @@ describe('the pin map of a board in the project', () => {
   })
 
   it('lists the course boards, then each board of the pin map file with pins', () => {
-    const file = JSON.stringify({
+    const file = {
       'Board A': [{ pin: 'D2', pinType: 'digitalInput', address: '%IX0.0' }],
       'Board B': [],
       'Board C': 'not a list',
-    })
+    }
     expect(availableBoards(file).map((b) => b.name)).toEqual([RASPBERRY_PI.name, 'Board A'])
   })
 
-  it('gives only the course boards for a file that does not read', () => {
+  it('gives only the course boards for a pin map that is not an object', () => {
     expect(availableBoards('{').map((b) => b.id)).toEqual([RASPBERRY_PI.id])
-    expect(availableBoards('[]').map((b) => b.id)).toEqual([RASPBERRY_PI.id])
+    expect(availableBoards([]).map((b) => b.id)).toEqual([RASPBERRY_PI.id])
     expect(availableBoards(undefined).map((b) => b.id)).toEqual([RASPBERRY_PI.id])
   })
 })

@@ -4,6 +4,9 @@ import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 
 import { readXlsx, writeXlsx } from '../export/xlsx'
+import { boardCheck, boardTerminalOf, setBoard } from '../hardware/board-link'
+import { boardView } from '../hardware/board-view'
+import type { BoardMap } from '../hardware/boards'
 import { type Finding, signalFindings } from '../model/checks'
 import { applyIoList, fromCsv, ioListRows, toCsv } from '../model/io-list'
 import type { Schematic, Signal, SignalDirection, SignalType } from '../model/schematic'
@@ -84,11 +87,22 @@ interface RowProps {
   program: Program | null
   host: SchematicHost
   findings: Finding[]
+  /** The board that the cards link to, if there is one. */
+  board?: BoardMap
   selected: boolean
   onSelect: () => void
 }
 
-function SignalRow({ signal: g, schematic, program, host, findings, selected, onSelect }: RowProps): ReactElement {
+function SignalRow({
+  signal: g,
+  schematic,
+  program,
+  host,
+  findings,
+  board,
+  selected,
+  onSelect,
+}: RowProps): ReactElement {
   const global = program ? globalNamed(program, g.name) : undefined
   const uses = program && global ? usesOfGlobal(program, g.name) : []
   const online = useStore(liveView, (v) => v.online)
@@ -164,6 +178,11 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
           ))}
         </select>
       </td>
+      {board && (
+        <td className='px-1 font-caption text-xs' aria-label={`Terminal of ${g.name}`}>
+          {(g.channel && boardTerminalOf(schematic, board, g.channel.deviceId, g.channel.terminal)?.terminal) ?? '-'}
+        </td>
+      )}
       <td className='px-1'>
         <select
           aria-label={`Field device of ${g.name}`}
@@ -261,7 +280,15 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
   const sheet = schematic.sheets[s.sheetIndex]
   const [selected, setSelected] = useState<string | null>(null)
   const online = useStore(liveView, (v) => v.online)
-  const findings = useMemo(() => signalFindings(schematic, program), [schematic, program])
+  const boards = useStore(boardView, (v) => v.boards)
+  const board = schematic.board ? boards.find((b) => b.id === schematic.board) : undefined
+  const findings = useMemo(
+    () => [
+      ...signalFindings(schematic, program),
+      ...(board ? boardCheck(schematic, board, (g) => signalAddress(schematic, program, g)) : []),
+    ],
+    [schematic, program, board],
+  )
   const loose = findings.filter((f) => !f.signalId)
   const missing = program ? globalsForSignals(schematic, program) : []
 
@@ -376,6 +403,22 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
           Create variables ({missing.length})
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <select
+          aria-label='Board'
+          title='The real board that the PLC I/O cards link to'
+          className={`${cellInput} w-auto`}
+          value={schematic.board ?? ''}
+          onChange={(e) => edit((x) => setBoard(x, e.target.value || null))}
+        >
+          <option value=''>No board</option>
+          {boards.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+          {schematic.board && !board && <option value={schematic.board}>{schematic.board} (not known)</option>}
+        </select>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button type='button' className={button} onClick={() => void exportList('csv')}>
           Export CSV
         </button>
@@ -399,6 +442,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
                 'Dir',
                 'Address',
                 'Channel',
+                ...(board ? ['Terminal'] : []),
                 'Field device',
                 '',
                 'Comment',
@@ -421,6 +465,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
                 program={program}
                 host={host}
                 findings={findings.filter((f) => f.signalId === g.id)}
+                board={board}
                 selected={selected === g.id}
                 onSelect={() => setSelected(g.id)}
               />

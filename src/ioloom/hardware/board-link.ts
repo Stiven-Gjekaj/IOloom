@@ -87,3 +87,10 @@ export function boardCheck(s: Schematic, board: BoardMap, addressOf: (g: Signal)
   }
   return out
 }
+
+/** Links the cards of the schematic to a board, or to no board with null. */
+export function setBoard(s: Schematic, boardId: string | null): Schematic {
+  if ((s.board ?? null) === boardId) return s
+  const { board: _old, ...rest } = s
+  return boardId === null ? rest : { ...rest, board: boardId }
+}

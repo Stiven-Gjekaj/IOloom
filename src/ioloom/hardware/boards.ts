@@ -117,19 +117,13 @@ export function boardFromPinMapping(board: string, rows: readonly PinMappingRow[
 
 /**
  * Gives the boards that the schematic can link to: the boards of IOloom, then each board of the
- * pin map file of the project that has pins. A pin map file that does not read gives no board.
+ * pin map of the project that has pins. The pin map is the content of devices/pin-mapping.json,
+ * by board name. A pin map that is not an object gives no board.
  */
-export function availableBoards(pinMappingJson: string | undefined): BoardMap[] {
+export function availableBoards(pinsByBoard: unknown): BoardMap[] {
   const out: BoardMap[] = [...COURSE_BOARDS]
-  if (!pinMappingJson) return out
-  let data: unknown
-  try {
-    data = JSON.parse(pinMappingJson)
-  } catch {
-    return out
-  }
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return out
-  for (const [board, rows] of Object.entries(data as Record<string, unknown>)) {
+  if (typeof pinsByBoard !== 'object' || pinsByBoard === null || Array.isArray(pinsByBoard)) return out
+  for (const [board, rows] of Object.entries(pinsByBoard as Record<string, unknown>)) {
     if (!Array.isArray(rows)) continue
     const valid = rows.filter(
       (r): r is PinMappingRow =>

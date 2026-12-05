@@ -6,6 +6,8 @@ import { useEffect } from 'react'
 
 import { type OpenPLCStore, type RootState, useOpenPLCStoreApi } from '../../frontend/store'
 import type { PLCBody, PLCVariable } from '../../middleware/shared/ports/types'
+import { boardView } from '../hardware/board-view'
+import { availableBoards } from '../hardware/boards'
 import { renameSignalNamed, signalRenames } from '../model/signals'
 import { globalNamed, globalRenames, type Program, renameGlobal } from '../program/program'
 import { programView } from '../schematic/program-view'
@@ -82,6 +84,7 @@ export function useSignalProgramSync(): void {
     let busy = false
     const publish = (state: RootState) => {
       programView.setState({ program: state.project.meta.path ? readProgram(state) : null })
+      boardView.setState({ boards: availableBoards(state.deviceDefinitions.pinMapping.pinsByBoard) })
     }
     publish(store.getState())
 
@@ -90,7 +93,8 @@ export function useSignalProgramSync(): void {
         state.project.data !== prev.project.data ||
         state.ladderFlows !== prev.ladderFlows ||
         state.fbdFlows !== prev.fbdFlows ||
-        state.project.meta.path !== prev.project.meta.path
+        state.project.meta.path !== prev.project.meta.path ||
+        state.deviceDefinitions.pinMapping.pinsByBoard !== prev.deviceDefinitions.pinMapping.pinsByBoard
       )
         publish(state)
       if (busy || state.project.meta.path !== prev.project.meta.path) return
