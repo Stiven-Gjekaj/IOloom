@@ -16,6 +16,7 @@ import { pouUri, splitExpression } from '../../../../../services/st-lsp'
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../../../../../store'
 import { applyAcceptedHunks, computeHunks } from '../../../../../utils/ai-diff-review'
 import { memberChainBefore } from '../../../../../utils/cpp/member-chain'
+import { debugInlineNames } from '../../../../../utils/debug-inline-names'
 import {
   callParametersSnippet,
   findFunctionBlockOfInstance,
@@ -467,23 +468,11 @@ const MonacoEditor = (props: monacoEditorProps): ReturnType<typeof PrimitiveEdit
       ? `${fbInstanceContext.programName}:${fbInstanceContext.fbVariableName}.`
       : `${name}:`
 
-    const varNames: string[] = []
-    for (const key of debugBoolValues.keys()) {
-      if (key.startsWith(prefix)) varNames.push(key.slice(prefix.length))
-    }
-    for (const key of debugNonBoolValues.keys()) {
-      if (key.startsWith(prefix)) varNames.push(key.slice(prefix.length))
-    }
-    if (varNames.length === 0) return null
+    // The names of the POU, and the direct addresses of the code (roadmap P12).
+    const exprPatterns = debugInlineNames([...debugBoolValues.keys(), ...debugNonBoolValues.keys()], prefix)
+    if (exprPatterns.length === 0) return null
 
-    varNames.sort((a, b) => b.length - a.length)
-
-    const exprPatterns = varNames.map((expr) => {
-      const escaped = expr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      return { expr, pattern: new RegExp(`\\b${escaped}(?![\\w.\\[])`, 'gi') }
-    })
-
-    const positions: Array<{ expr: string; line: number; startCol: number; endCol: number }> = []
+    const positions: Array<{ key: string; line: number; startCol: number; endCol: number }> = []
     let blockCommentState: BlockCommentState = false
 
     for (let lineNumber = 1; lineNumber <= model.getLineCount(); lineNumber++) {
@@ -491,7 +480,7 @@ const MonacoEditor = (props: monacoEditorProps): ReturnType<typeof PrimitiveEdit
       blockCommentState = result.state
       const claimed: Array<[number, number]> = []
 
-      for (const { expr, pattern } of exprPatterns) {
+      for (const { key, pattern } of exprPatterns) {
         pattern.lastIndex = 0
         let match: RegExpExecArray | null
         while ((match = pattern.exec(result.stripped)) !== null) {
@@ -499,24 +488,24 @@ const MonacoEditor = (props: monacoEditorProps): ReturnType<typeof PrimitiveEdit
           const endCol = startCol + match[0].length
           if (claimed.some(([s, e]) => startCol < e && endCol > s)) continue
           claimed.push([startCol, endCol])
-          positions.push({ expr, line: lineNumber, startCol, endCol })
+          positions.push({ key, line: lineNumber, startCol, endCol })
           break
         }
       }
     }
 
-    return { prefix, positions }
+    return { positions }
   }, [isActive, isDebuggerVisible, debugVarKeySet, language, name, fbInstanceContext, editorMounted, modelVersion])
 
   useEffect(() => {
     if (!debugVarPositions || !editorRef.current) return
 
-    const { prefix, positions } = debugVarPositions
-    const decorations: monaco.editor.IModelDeltaDecoration[] = positions.map(({ expr, line, startCol, endCol }) => ({
+    const { positions } = debugVarPositions
+    const decorations: monaco.editor.IModelDeltaDecoration[] = positions.map(({ key, line, startCol, endCol }) => ({
       range: new monaco.Range(line, startCol, line, endCol),
       options: {
         after: {
-          content: ` = ${debugBoolValues.get(prefix + expr) ?? debugNonBoolValues.get(prefix + expr) ?? '?'} `,
+          content: ` = ${debugBoolValues.get(key) ?? debugNonBoolValues.get(key) ?? '?'} `,
           inlineClassName: 'debug-inline-value',
         },
       },
