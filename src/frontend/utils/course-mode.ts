@@ -1,8 +1,11 @@
 /**
  * Course mode (roadmap Q1): the editor hides the features that the automation course
  * does not use. These are the cloud (the Autonomy Edge account, cloud projects, version
- * control and the AI assistant, which runs through the account), board packages, Modbus,
- * EtherCAT, OPC UA and S7.
+ * control and the AI assistant, which runs through the account), board packages, the Modbus
+ * servers, EtherCAT, OPC UA and S7.
+ *
+ * Course mode keeps the Modbus TCP remote devices (roadmap P15): the simulator is then the Modbus
+ * TCP client of a remote I/O device of the class, for example a Schneider M251.
  *
  * Course mode hides screens only. A project keeps the settings it has, and the build
  * reads the real target capabilities, so the project builds the same way in both modes.
@@ -36,7 +39,6 @@ export function courseModeTargetCapabilities(
   if (!courseMode) return capabilities
   return {
     ...capabilities,
-    modbusTcpRemote: false,
     ethercat: false,
     modbusTcpServer: false,
     modbusRtuServer: false,
