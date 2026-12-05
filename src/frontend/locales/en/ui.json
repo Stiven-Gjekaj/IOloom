@@ -110,5 +110,54 @@
     "documentation": "Documentation",
     "debug": "Debug",
     "add": "Add variable"
+  },
+  "ladderModal": {
+    "contactTitle": "Edit Contact Values",
+    "coilTitle": "Edit Coil Values",
+    "modifier": "Modifier",
+    "preview": "Preview",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "contact": {
+      "default": "default",
+      "negated": "negated",
+      "risingEdge": "rising Edge",
+      "fallingEdge": "falling Edge",
+      "negatedRisingEdge": "negated Rising Edge",
+      "negatedFallingEdge": "negated Falling Edge"
+    },
+    "coil": {
+      "default": "default",
+      "negated": "negated",
+      "risingEdge": "rising Edge",
+      "fallingEdge": "falling Edge",
+      "set": "set",
+      "reset": "reset"
+    }
+  },
+  "ladderMenu": {
+    "contact": {
+      "default": "Normally open",
+      "negated": "Negated",
+      "risingEdge": "Rising edge",
+      "fallingEdge": "Falling edge"
+    },
+    "coil": {
+      "default": "Normal",
+      "negated": "Negated",
+      "set": "Set",
+      "reset": "Reset",
+      "risingEdge": "Rising edge",
+      "fallingEdge": "Falling edge"
+    }
+  },
+  "rung": {
+    "duplicate": "Duplicate rung",
+    "editComment": "Edit comment",
+    "delete": "Delete rung",
+    "commentPlaceholder": "Rung comment",
+    "addComment": "Add comment",
+    "end": "End",
+    "create": "Create new rung"
   }
 }

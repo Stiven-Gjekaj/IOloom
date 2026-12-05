@@ -110,5 +110,54 @@
     "documentation": "Përshkrimi",
     "debug": "Korrigjo",
     "add": "Shto variabël"
+  },
+  "ladderModal": {
+    "contactTitle": "Ndrysho vlerat e kontaktit",
+    "coilTitle": "Ndrysho vlerat e bobinës",
+    "modifier": "Lloji",
+    "preview": "Parapamje",
+    "cancel": "Anulo",
+    "confirm": "Konfirmo",
+    "contact": {
+      "default": "Normalisht i hapur (NO)",
+      "negated": "Normalisht i mbyllur (NC)",
+      "risingEdge": "Fronti në rritje (P)",
+      "fallingEdge": "Fronti në rënie (N)",
+      "negatedRisingEdge": "I mohuar, fronti në rritje",
+      "negatedFallingEdge": "I mohuar, fronti në rënie"
+    },
+    "coil": {
+      "default": "Normale",
+      "negated": "E mohuar",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie",
+      "set": "Vendosje (S)",
+      "reset": "Rivendosje (R)"
+    }
+  },
+  "ladderMenu": {
+    "contact": {
+      "default": "Normalisht i hapur",
+      "negated": "Normalisht i mbyllur",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie"
+    },
+    "coil": {
+      "default": "Normale",
+      "negated": "E mohuar",
+      "set": "Vendosje",
+      "reset": "Rivendosje",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie"
+    }
+  },
+  "rung": {
+    "duplicate": "Dyfisho shkallaren",
+    "editComment": "Ndrysho komentin",
+    "delete": "Fshi shkallaren",
+    "commentPlaceholder": "Komenti i shkallares",
+    "addComment": "Shto koment",
+    "end": "Fund",
+    "create": "Krijo shkallare të re"
   }
 }

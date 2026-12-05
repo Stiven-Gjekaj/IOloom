@@ -1,4 +1,5 @@
 import { LADDER_STYLE, LADDER_TYPOGRAPHY } from '@root/middleware/shared/utils/ladder-layout'
+import { useTranslation } from 'react-i18next'
 
 import { PlusIcon } from '../../../../../assets/icons/interface/Plus'
 import { useIsEditingLocked } from '../../../../../hooks/use-editing-lock'
@@ -15,6 +16,7 @@ type EndRungProps = {
 
 /** The End rung: it closes the rails, and carries Create new rung as a full-width block on its wire. */
 export const EndRung = ({ railX, onCreate }: EndRungProps) => {
+  const { t } = useTranslation('ui')
   const isEditingLocked = useIsEditingLocked()
   const palette = useLadderThemePalette()
   const { gutter, gapBlk } = LADDER_STYLE
@@ -22,7 +24,7 @@ export const EndRung = ({ railX, onCreate }: EndRungProps) => {
 
   return (
     <div aria-label='Create new rung' className='relative w-full select-none' style={{ height: END_RUNG_HEIGHT }}>
-      <RungGutter label='End' selected={false} wireTop={wireY} />
+      <RungGutter label={t('rung.end')} selected={false} wireTop={wireY} />
       <div
         className='absolute'
         style={{ left: gutter, top: wireY, width: railX, height: 1, background: palette.wire }}
@@ -45,7 +47,7 @@ export const EndRung = ({ railX, onCreate }: EndRungProps) => {
         }}
       >
         <PlusIcon size='sm' className='stroke-current' />
-        <span>Create new rung</span>
+        <span>{t('rung.create')}</span>
       </button>
     </div>
   )
