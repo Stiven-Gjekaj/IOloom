@@ -65,11 +65,11 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 | P8 | Language fixes and quality of life | Each listed issue has a test that passes. | 0.8.0 | 3 | 36 |
 | P9 | Schematic exchange and reports | A `.qet` project opens in IOloom and in QElectroTech after an export. A DXF export opens in LibreCAD. | 0.9.0 | 5 | 41 |
 | P10 | Stability and packages | No fault of high severity is open. A release candidate holds for two weeks of real course work. | 1.0.0 | 4 | 45 |
-| P11 | Upstream 4.4.0 | Each CI job passes on the merge. An HMI screen with a button and a lamp runs on the simulator. | 1.1.0 | 3 | 48 |
-| P12 | Language gaps for class | The ST program POU_2 of the class compiles with no change. A ladder contact on `%IX0.0` runs on the simulator. | 1.2.0 | 2 | 50 |
-| P13 | SFC | The door exercise of the class (SFC_Ushtrimi1) is drawn as SFC, runs on the simulator with the active step shown, and goes through PLCopen XML and back as SFC. | 1.3.0 | 8 | 58 |
-| P14 | Course tools | A student does seminars 5 to 8 and the traffic light in the Albanian interface. The truth table of seminar 7, exercise 1 agrees with the program. | 1.4.0 | 5 | 63 |
-| P15 | Real hardware for courses | The traffic light runs on a real board and reads an input of the class M251 over Modbus TCP. | 1.5.0 | 4 | 67 |
+| P11 | Upstream 4.4.0 | Each CI job passes on the merge. An HMI screen with a button and a lamp runs on the simulator. The four screens of project 1C run on the simulator, with the alarms of the program in the alarm list. | 1.1.0 | 4 | 49 |
+| P12 | Language gaps for class | The ST program POU_2 of the class compiles with no change. A ladder contact on `%IX0.0` runs on the simulator. | 1.2.0 | 2 | 51 |
+| P13 | SFC | The door exercise of the class (SFC_Ushtrimi1) is drawn as SFC, runs on the simulator with the active step shown, and goes through PLCopen XML and back as SFC. | 1.3.0 | 8 | 59 |
+| P14 | Course tools | A student does seminars 5 to 8 and the traffic light in the Albanian interface. The truth table of seminar 7, exercise 1 agrees with the program. The pump station of project 1C runs on the plant model with two pumps, a varying demand, feedback, and each fault of its alarm list, and its counters keep their values after a power cycle of the simulator. | 1.4.0 | 8 | 67 |
+| P15 | Real hardware for courses | The traffic light runs on a real board and reads an input of the class M251 over Modbus TCP. | 1.5.0 | 4 | 71 |
 | P16 | Engineering exchange | Each format has a round-trip test. | 1.x | open | |
 
 ### P0: spikes
@@ -209,6 +209,16 @@ variables, traffic lights, analog scaling, IL, and ST. Each seminar exercise
 of seminars 1 and 3 to 8 passed as a test on the IOloom compiler. These
 phases close the rest.
 
+The final project of the course has three levels, each a pump station with
+the tank TK-101: 1A (basic, one pump, level switches, a 60 s alarm), 1B
+(medium, two pumps that change after 10 starts, the transmitter LT-101 at
+4 to 20 mA, three alarms with a reset, start and hour counters), and 1C
+(advanced, as 1B with LSHH, a flow switch, pump feedback, five alarms, a
+FAULT state, and an HMI with four screens). The control logic of all three
+levels passed as tests on the IOloom compiler on 2026-12-05. The gaps are in
+the HMI (P11) and in the plant model and the simulator (P14). Each item that
+a project needs names the project.
+
 ### P11: upstream 4.4.0
 
 OpenPLC Editor 4.4.0 adds operator screens (HMI) that are designed in the
@@ -222,6 +232,17 @@ builds on the new code.
 - Check course mode against the new screens: it hides only what a course
   does not use.
 - A course example: the traffic light with an HMI screen.
+- Check the widgets that project 1C needs on the simulator: a tank with the
+  level in percent, a pump with its status, a numeric input that keeps a
+  value between its limits (SP_LOW from 10 % to 70 %, SP_HIGH from 20 % to
+  95 %, FLOW_VERIFICATION_TIME), a button for RESET, and buttons that go
+  from one screen to another.
+- The alarm list of 4.4.0 reads its alarms from a source and a service.
+  Make sure that it shows the alarms of the program (BOOL variables such as
+  ALM_01 to ALM_05) and their status on the simulator, and not only on
+  Runtime v4. If it cannot, add a way to do this. Project 1C needs it.
+- The course mode keeps the HMI designer visible, because project 1C asks
+  for an HMI.
 
 ### P12: language gaps for class
 
@@ -269,6 +290,38 @@ SFC. So IOloom draws SFC, and turns each chart into ST before it compiles.
   addresses of the slides (`E 0.1`, `A 4.0`, `I:1/0`) to IEC addresses.
 - The import of a real PLCopen XML export from Machine Expert, with a test
   file from the class.
+
+The plant model and the simulator, for the pump station of the final
+project (1A, 1B, 1C):
+
+- More than one fill device on a tank. Projects 1B and 1C fill TK-101 with
+  the pumps P-101A and P-101B. Today a tank has one fill device and one
+  drain device.
+- A demand that no PLC output drives. In 1B and 1C other processes take
+  water, and the flow changes with time. Let the teacher set a drain flow,
+  or a profile of drain flows, that runs while the plant runs, and change
+  it in a debug session.
+- A level switch that is TRUE below its level, and a switch with a
+  normally closed contact. LSL of 1A, 1B, and 1C operates below its level.
+  Today each switch is TRUE at or above its level.
+- A transmitter with a live zero: a raw value at 0 % and a raw value at
+  100 %, for example 4 mA and 20 mA. Today the raw value starts at 0, so a
+  broken wire looks like an empty tank. Projects 1A, 1B, and 1C scale
+  LT-101, and the sensor fault ALM-03 of 1B finds a value below 4 mA.
+- Faults of analog signals: a value that is stuck, and a value out of the
+  range. Today the stuck fault takes only BOOL signals. Project 1B needs
+  this for ALM-03.
+- Feedback signals: an input that is TRUE while the plant runs a device,
+  such as PUMP_FEEDBACK of a pump, and a flow switch that is TRUE while a
+  fill device runs, such as FS-101 (FLOW_OK). A tripped pump then gives no
+  feedback and no flow. Project 1C needs this for ALM-04 and ALM-05. Today
+  the plant gives only the switches and the transmitter of a tank.
+- A power cycle of the simulator: a command that stops and starts the
+  simulated PLC. The variables that are not retained go back to their
+  initial values, and the RETAIN variables keep their values. Projects 1A,
+  1B, and 1C must start in STOPPED after a power loss, and 1C must keep its
+  start counters and run hours. Today the simulator uses the weak retain
+  fallback, so a RETAIN variable starts at its initial value.
 
 ### P15: real hardware for courses
 
