@@ -2,7 +2,7 @@
 // process that holds the helpers. The preload script imports this file, so it imports nothing of
 // Node: a preload in a sandbox has no Node modules.
 import type { FmuSetup } from '../model/fmu'
-import type { FmuGet, FmuSet, FmuStartResult,FmuTickResult } from '../schematic/host'
+import type { FmuGet, FmuSet, FmuStartResult, FmuTickResult } from '../schematic/host'
 
 export const FMU_HOST_CHANNELS = {
   store: 'ioloom:fmu:store',
