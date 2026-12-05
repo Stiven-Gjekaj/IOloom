@@ -92,8 +92,8 @@ describe('generateSfcSt', () => {
     const result = generateSfcSt(doorChart())
 
     expect(result.issues).toEqual([])
-    expect(result.body).toContain('_SFC_T1 := Init.X AND (X0 AND NOT LS1);')
-    expect(result.body).toContain('_SFC_T2 := Hap.X AND (NOT X1 AND T1_Q);')
+    expect(result.body).toContain('_SFC_C1 := X0 AND NOT LS1;\n_SFC_T1 := Init.X AND _SFC_C1;')
+    expect(result.body).toContain('_SFC_C2 := NOT X1 AND T1_Q;\n_SFC_T2 := Hap.X AND _SFC_C2;')
     expect(result.body).toContain('IF _SFC_T1 THEN\n  Init.X := FALSE;\nEND_IF;')
     expect(result.body).toContain(
       'IF _SFC_T3 THEN\n  Init.X := TRUE;\n  Init.T := T#0s;\n  _SFC_Init_T(IN := FALSE);\n  _SFC_Init_T(IN := TRUE, PT := T#24d);\nEND_IF;',
@@ -122,6 +122,7 @@ describe('generateSfcSt', () => {
     const hap = chart.elements.find((element) => element.type === 'step' && element.name === 'Hap')
 
     expect(sfcElementAtLine(result, lineOf(result.body, '_SFC_T2 :='))).toBe(t2.id)
+    expect(sfcElementAtLine(result, lineOf(result.body, '_SFC_C2 :='))).toBe(t2.id)
     expect(sfcElementAtLine(result, lineOf(result.body, 'T1_Q :='))).toBe(hap?.id)
     expect(result.lineElements).toHaveLength(result.body.split('\n').length)
   })

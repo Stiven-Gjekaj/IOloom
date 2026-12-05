@@ -11,6 +11,8 @@ export interface SfcResolvedTransition {
   id: string
   /** The name of the BOOL that holds "the transition fires in this scan". */
   variable: string
+  /** The name of the BOOL that holds the value of the condition in this scan. */
+  conditionVariable: string
   condition: string
   /** The ids of the steps that must all be active. */
   from: string[]
@@ -39,6 +41,11 @@ export function isSfcIdentifier(text: string): boolean {
 /** The name of the BOOL of the transition with the index (from 0) in the chart. */
 export function sfcTransitionVariable(index: number): string {
   return `_SFC_T${index + 1}`
+}
+
+/** The name of the BOOL of the condition of the transition with the index (from 0) in the chart. */
+export function sfcConditionVariable(index: number): string {
+  return `_SFC_C${index + 1}`
 }
 
 /**
@@ -176,6 +183,7 @@ export function analyzeSfcChart(chart: SfcChart): SfcAnalysis {
     return {
       id: transition.id,
       variable: sfcTransitionVariable(index),
+      conditionVariable: sfcConditionVariable(index),
       condition: transition.condition,
       from: [...new Set(stepsBefore(transition.id, 'in', transition.id, new Set([transition.id])))],
       to: [...new Set(stepsAfter(transition.id, 'out', transition.id, new Set([transition.id])))],

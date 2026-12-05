@@ -92,17 +92,16 @@ export function generateSfcSt(chart: SfcChart): SfcStResult {
     emit(`IF ${step.name}.X THEN ${step.name}.T := ${stepTimer(step)}.ET; END_IF;`, step.id)
   }
 
-  emit('(* SFC: the transitions that fire in this scan. *)')
+  emit('(* SFC: the condition of each transition, and the transitions that fire in this scan. *)')
   for (const transition of analysis.transitions) {
-    variables.push({
-      name: transition.variable,
-      type: { definition: 'base-type', value: 'BOOL' },
-      elementId: transition.id,
-    })
+    for (const name of [transition.conditionVariable, transition.variable]) {
+      variables.push({ name, type: { definition: 'base-type', value: 'BOOL' }, elementId: transition.id })
+    }
+    const condition = transition.condition.trim() === '' ? 'FALSE' : transition.condition.trim()
+    emit(`${transition.conditionVariable} := ${condition};`, transition.id)
     const active = transition.from.map((id) => `${stepsById.get(id)?.name ?? id}.X`)
     const blocked = transition.higherPriority.map((id) => `NOT ${transitionsById.get(id)?.variable ?? id}`)
-    const condition = transition.condition.trim() === '' ? 'FALSE' : `(${transition.condition.trim()})`
-    const terms = [...(active.length > 0 ? active : ['FALSE']), condition, ...blocked]
+    const terms = [...(active.length > 0 ? active : ['FALSE']), transition.conditionVariable, ...blocked]
     emit(`${transition.variable} := ${terms.join(' AND ')};`, transition.id)
   }
 

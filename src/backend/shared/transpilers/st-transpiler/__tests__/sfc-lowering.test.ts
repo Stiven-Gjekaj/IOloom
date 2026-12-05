@@ -28,7 +28,7 @@ describe('an SFC POU in the transpiler', () => {
     const pou = ir.pous[0]
 
     expect(pou.body.language).toBe('st')
-    expect(pou.body.value).toContain('_SFC_T1 := Init.X AND (X0 AND NOT LS1);')
+    expect(pou.body.value).toContain('_SFC_T1 := Init.X AND _SFC_C1;')
     expect(pou.interface.variables.map((v) => v.name)).toEqual(
       expect.arrayContaining(['Init', 'Hap', 'Mbyll', '_SFC_T1', '_SFC_Init_T', '_SFC_D1']),
     )
