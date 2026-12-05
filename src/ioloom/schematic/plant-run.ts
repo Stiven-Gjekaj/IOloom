@@ -65,7 +65,9 @@ let cycles = 0
  */
 export async function powerCycle(run: () => Promise<boolean>): Promise<void> {
   if (!(await run())) {
-    plantView.setState({ message: 'The simulator does not run, so it cannot do a power cycle.' })
+    plantView.setState({
+      message: 'The simulator did no power cycle. It does not run, or the program has Python blocks.',
+    })
     return
   }
   cycles++

@@ -162,7 +162,9 @@ describe('the run of the plant', () => {
 
   it('tells when the simulator does not run', async () => {
     await powerCycle(async () => false)
-    expect(plantView.getState().message).toBe('The simulator does not run, so it cannot do a power cycle.')
+    expect(plantView.getState().message).toBe(
+      'The simulator did no power cycle. It does not run, or the program has Python blocks.',
+    )
   })
 
   it('adds the time of the ticks that came while a slow force ran', async () => {

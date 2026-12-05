@@ -409,7 +409,7 @@ const createMainWindow = async () => {
     dialog,
     getWindow: () => mainWindow,
     pdfFont: () => getEmbeddedFontSet().sans,
-    powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? false,
+    powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? Promise.resolve(false),
   })
   registerSymbolLibraryIpc({
     ipcMain,
