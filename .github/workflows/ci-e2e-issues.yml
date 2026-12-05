@@ -89,7 +89,7 @@ jobs:
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test
           interface-pou export-pdf-non-latin fb-call-parameters fbd-auto-connect find-unused
-          initial-value-dialog example-projects course-mode
+          initial-value-dialog example-projects course-mode hmi-data-widgets
         env:
           NODE_ENV: production
 
