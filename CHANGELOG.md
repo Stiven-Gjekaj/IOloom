@@ -5,6 +5,17 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- QElectroTech projects: the schematic editor exports the schematic as a
+  `.qet` project, and imports a `.qet` project as new sheets. The import
+  reads the projects of QElectroTech 0.80 and later.
+- DXF: the schematic editor exports the sheet as a DXF drawing for LibreCAD
+  and other CAD tools, and imports a DXF drawing onto a new sheet.
+- The PDF of the schematic starts with a table of contents.
+- Reports of the schematic as PDF, CSV, or XLSX: the parts list, the terminal
+  plan, the wire list, the cable list, and the I/O cross-reference.
+
 ## 0.8.0 "Hysteresis" (2026-12-05)
 
 The language fixes and the quality of life items of phase P8 (issues #12 to
