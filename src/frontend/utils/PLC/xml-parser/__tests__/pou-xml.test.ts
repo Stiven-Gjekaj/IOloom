@@ -112,24 +112,38 @@ describe('parsePousXml', () => {
     })
   })
 
-  it('keeps an SFC POU as ST, with its interface and with its SFC body in a comment', () => {
+  it('reads an SFC POU as SFC, with its interface', () => {
     const { pous, warnings } = parsePousXml({
       '@name': 'sfc1',
       '@pouType': 'functionBlock',
       interface: { inputVars: { variable: [{ '@name': 'Go', type: { BOOL: '' } }] } },
       documentation: '',
-      body: { SFC: { step: [{ '@name': 'Init', '@initialStep': 'true' }], comment: { $: 'a *) b' } } },
+      body: { SFC: { step: [{ '@localId': '1', '@name': 'Init', '@initialStep': 'true' }] } },
     })
     expect(pous).toHaveLength(1)
-    expect(pous[0]).toMatchObject({ name: 'sfc1', pouType: 'function-block', body: { language: 'st' } })
+    expect(pous[0]).toMatchObject({ name: 'sfc1', pouType: 'function-block', body: { language: 'sfc' } })
+    expect(pous[0].interface?.variables.map((v) => v.name)).toEqual(['Go'])
+    expect(pous[0].body.value).toMatchObject({ elements: [{ type: 'step', name: 'Init', initial: true }] })
+    expect(warnings).toEqual([])
+  })
+
+  it('keeps a body of an unknown language as ST, with the body in a comment', () => {
+    const { pous, warnings } = parsePousXml({
+      '@name': 'odd1',
+      '@pouType': 'functionBlock',
+      interface: { inputVars: { variable: [{ '@name': 'Go', type: { BOOL: '' } }] } },
+      documentation: '',
+      body: { Other: { item: [{ '@name': 'Init' }], comment: { $: 'a *) b' } } },
+    })
+    expect(pous[0]).toMatchObject({ name: 'odd1', pouType: 'function-block', body: { language: 'st' } })
     expect(pous[0].interface?.variables.map((v) => v.name)).toEqual(['Go'])
     const text = pous[0].body.value as string
-    expect(text.startsWith('(* This body was SFC in the imported file.')).toBe(true)
-    expect(text).toContain('<step name="Init" initialStep="true"')
+    expect(text.startsWith('(* This body was Other in the imported file.')).toBe(true)
+    expect(text).toContain('<item name="Init"')
     // The comment ends only at its own end mark.
     expect(text.indexOf('*)')).toBe(text.length - 2)
     expect(warnings).toEqual([
-      'POU "sfc1": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment',
+      'POU "odd1": no recognized body language found, so the POU came in as ST with its body in a comment',
     ])
   })
 

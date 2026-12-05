@@ -4,6 +4,7 @@ import type { PLCPou, PLCVariable, PouType, VariableClass } from '../../../../mi
 import { lookupBaseTypeByXmlElement } from '../../iec-types-registry'
 import { parseFbdXml } from './language/fbd-xml'
 import { LadderParseContext, parseLadderXml } from './language/ladder-xml'
+import { parseSfcXml } from './language/sfc-xml'
 import { extractXhtmlText, parseDocumentationXml, parseVariableXml } from './variable-xml'
 import { asArray, asRecord, asString } from './xml-node'
 
@@ -79,8 +80,8 @@ export function parsePouHeadersXml(pouXml: unknown): PouHeader[] {
   })
 }
 
-// Reverse of `oldEditorParsePousToXML`. ST/IL/LD/FBD bodies all parse in
-// full. Another body (SFC) comes in as an ST comment, with a non-fatal warning.
+// Reverse of `oldEditorParsePousToXML`. ST/IL/LD/FBD/SFC bodies all parse in
+// full. Another body comes in as an ST comment, with a non-fatal warning.
 export function parsePousXml(
   pouXml: unknown,
   ladderContext?: LadderParseContext,
@@ -147,9 +148,21 @@ export function parsePousXml(
       })
       continue
     }
-    // IOloom has no editor for SFC (and no reader for another body). The POU still comes in, with
-    // its interface, as an ST POU whose body is a comment that holds the original XML. Then no POU
-    // is lost, and the user can rewrite the body from the comment.
+    if (body.SFC !== undefined) {
+      const { body: chart, warnings: sfcWarnings } = parseSfcXml(name, body.SFC, entry.actions, entry.transitions)
+      warnings.push(...sfcWarnings)
+      pous.push({
+        name,
+        pouType: type,
+        interface: pouInterface,
+        body: { language: 'sfc', value: chart },
+        documentation,
+      })
+      continue
+    }
+    // IOloom has no reader for another body. The POU still comes in, with its interface, as an ST
+    // POU whose body is a comment that holds the original XML. Then no POU is lost, and the user
+    // can rewrite the body from the comment.
     const language = Object.keys(body).find((key) => !key.startsWith('@'))
     pous.push({
       name,
@@ -159,9 +172,7 @@ export function parsePousXml(
       documentation,
     })
     warnings.push(
-      language === 'SFC'
-        ? `POU "${name}": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment`
-        : `POU "${name}": no recognized body language found, so the POU came in as ST with its body in a comment`,
+      `POU "${name}": no recognized body language found, so the POU came in as ST with its body in a comment`,
     )
   }
 
