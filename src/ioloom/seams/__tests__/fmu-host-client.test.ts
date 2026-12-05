@@ -72,6 +72,9 @@ const bytes = (file: string): Uint8Array => new Uint8Array(readFileSync(file))
   'runs each Reference FMU with a binary for this computer in the helper, with the result of the FMU',
   async () => {
     const ran: string[] = []
+    // The release of the Reference FMUs has no binaries for some computers, for example Windows on
+    // ARM. There the crash test still runs the helper.
+    let available = 0
     for (const version of ['2.0', '3.0'] as const) {
       for (const name of readdirSync(join(referenceFmus!, version)).filter((f) => f.endsWith('.fmu'))) {
         const data = bytes(join(referenceFmus!, version, name))
@@ -81,8 +84,10 @@ const bytes = (file: string): Uint8Array => new Uint8Array(readFileSync(file))
         if (!fmu || !fmu.interfaces.includes('CoSimulation') || fmu.modelIdentifier === 'Roberts') continue
         const zip = await JSZip.loadAsync(data)
         const csvFile = zip.file(`extra/org.fmi-standard.fmi-ls-ref/${fmu.modelIdentifier}_out.csv`)
+        if (!csvFile) continue
         const files = await extractFmu(data, fmu.modelIdentifier)
-        if (!csvFile || !files) continue
+        if (!files) continue
+        available++
         const [header, ...rows] = (await csvFile.async('string'))
           .trim()
           .split(/\r?\n/)
@@ -118,8 +123,14 @@ const bytes = (file: string): Uint8Array => new Uint8Array(readFileSync(file))
         ran.push(`${version}/${fmu.modelIdentifier}`)
       }
     }
-    console.log(`Ran in the helper: ${ran.join(', ')}`)
-    expect(ran.length).toBeGreaterThan(4)
+    console.log(`Ran in the helper: ${ran.join(', ') || 'none, because no FMU has a binary for this computer'}`)
+    expect(ran).toHaveLength(available)
+    if (
+      binaryFolders(process.platform, process.arch).some((f) =>
+        ['x86_64-linux', 'aarch64-linux', 'aarch64-darwin', 'x86_64-windows'].includes(f),
+      )
+    )
+      expect(ran.length).toBeGreaterThan(4)
   },
   120_000,
 )
