@@ -1,6 +1,15 @@
 import { emptySchematic, type Schematic, type Signal, type Tank } from '../../model/schematic'
 import type { LiveHost, LiveValue, LiveViewState } from '../live'
-import { addFault, clearFaults, faultText, plantTick, plantView, removeFault, resetLevels } from '../plant-run'
+import {
+  addFault,
+  clearFaults,
+  faultText,
+  plantTick,
+  powerCycle,
+  plantView,
+  removeFault,
+  resetLevels,
+} from '../plant-run'
 
 const signal = (id: string, name: string, direction: 'I' | 'Q', deviceId: string): Signal => ({
   id,
@@ -129,5 +138,30 @@ describe('the run of the plant', () => {
     expect(host.force).toHaveBeenCalledWith('FillFeedback', 'TRUE')
     await plantTick(withFeedback, live({ FILL: 'FALSE' }), host, 0.1)
     expect(host.force).toHaveBeenLastCalledWith('FillFeedback', 'FALSE')
+  })
+
+  it('forces its values again after a power cycle of the simulator', async () => {
+    await plantTick(schematic, live({}), host, 1)
+    expect(host.force).toHaveBeenCalledTimes(1)
+    await powerCycle(async () => true)
+    expect(plantView.getState().forced.size).toBe(0)
+    await plantTick(schematic, live({}), host, 1)
+    expect(host.force).toHaveBeenCalledTimes(2)
+    expect(plantView.getState().levels.get('t')).toBe(40)
+  })
+
+  it('forgets the forces of a tick that a power cycle stops', async () => {
+    let finish: (v: string | null) => void = () => {}
+    host.force.mockImplementationOnce(() => new Promise<string | null>((r) => (finish = r)))
+    const tick = plantTick(schematic, live({}), host, 1)
+    await powerCycle(async () => true)
+    finish(null)
+    await tick
+    expect(plantView.getState().forced.size).toBe(0)
+  })
+
+  it('tells when the simulator does not run', async () => {
+    await powerCycle(async () => false)
+    expect(plantView.getState().message).toBe('The simulator does not run, so it cannot do a power cycle.')
   })
 })

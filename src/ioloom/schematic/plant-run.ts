@@ -48,6 +48,22 @@ export const clearFaults = (): void => plantView.setState({ faults: [] })
 export const resetLevels = (): void => plantView.setState({ levels: new Map(), time: 0 })
 
 let busy = false
+/** The number of power cycles of the simulator. A tick that sees a new power cycle forgets its forces. */
+let cycles = 0
+
+/**
+ * A power cycle of the simulated PLC. The firmware starts again with no forces, so the plant
+ * forgets what it forced, and forces its values again on the next tick. The tanks keep their
+ * levels: the plant has no power cycle.
+ */
+export async function powerCycle(run: () => Promise<boolean>): Promise<void> {
+  if (!(await run())) {
+    plantView.setState({ message: 'The simulator does not run, so it cannot do a power cycle.' })
+    return
+  }
+  cycles++
+  plantView.setState({ forced: new Map(), message: null })
+}
 
 /**
  * One step of the plant: dt seconds. With no debug session, the plant stops and forgets what it
@@ -63,6 +79,7 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
   if (s.tanks.length === 0 && now.faults.length === 0 && now.forced.size === 0) return
   if (busy) return
   busy = true
+  const cycle = cycles
   try {
     const isOn = (name: string) => {
       const v = live.values.get(liveKey(name))
@@ -89,7 +106,14 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
       if (error) message = error
       else forced.delete(name)
     }
-    plantView.setState({ levels, time: now.time + dt, running: true, forced, message })
+    // After a power cycle during this tick, the forces of the tick can be gone.
+    plantView.setState({
+      levels,
+      time: now.time + dt,
+      running: true,
+      forced: cycle === cycles ? forced : new Map(),
+      message,
+    })
   } finally {
     busy = false
   }
