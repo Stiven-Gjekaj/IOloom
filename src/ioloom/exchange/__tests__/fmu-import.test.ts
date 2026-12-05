@@ -90,6 +90,11 @@ describe('readModelDescription', () => {
     )
     expect(() => readModelDescription('<fmiModelDescription fmiVersion="2.0"/>')).toThrow('not for Model Exchange')
     expect(() => readModelDescription('<other/>')).toThrow('no <fmiModelDescription>')
+    expect(() =>
+      readModelDescription(
+        '<fmiModelDescription fmiVersion="3.0"><ScheduledExecution modelIdentifier="C"/></fmiModelDescription>',
+      ),
+    ).toThrow('only for Scheduled Execution')
   })
 })
 

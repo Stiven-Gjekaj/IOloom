@@ -80,7 +80,10 @@ export function readModelDescription(xml: string): ModelDescription {
     interfaces.push(kind)
     modelIdentifier ||= str(rec(e)['@modelIdentifier'])
   }
-  if (interfaces.length === 0) throw new Error('The FMU is not for Model Exchange or Co-Simulation.')
+  if (interfaces.length === 0) {
+    const scheduled = root.ScheduledExecution !== undefined ? ' It is only for Scheduled Execution.' : ''
+    throw new Error(`The FMU is not for Model Exchange or Co-Simulation.${scheduled}`)
+  }
 
   // The unit of each declared type.
   const units = new Map<string, string>()
