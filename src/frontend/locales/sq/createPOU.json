@@ -1,0 +1,13 @@
+{
+  "title": "Krijo një POU të ri",
+  "errors": {
+    "name": "Emri i POU-së nevojitet",
+    "type": "Tipi i POU-së nevojitet",
+    "language": "Gjuha nevojitet"
+  },
+  "labels": {
+    "name": "Emri i POU-së",
+    "type": "Tipi i POU-së",
+    "language": "Gjuha"
+  }
+}

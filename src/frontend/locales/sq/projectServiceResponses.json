@@ -1,0 +1,87 @@
+{
+  "createProject": {
+    "success": {
+      "created": {
+        "status": 201,
+        "title": "Projekti u krijua",
+        "description": "Projekti u krijua me sukses! \nTani mund të shtosh një POU në projekt për të punuar në IOloom"
+      }
+    },
+    "errors": {
+      "canceled": {
+        "status": 400,
+        "title": "Veprimi u anulua",
+        "description": "Përdoruesi e anuloi veprimin."
+      },
+      "directoryNotEmpty": {
+        "status": 409,
+        "title": "Dosja nuk është bosh",
+        "description": "Dosja e zgjedhur nuk është bosh. Nuk mund ta përdorësh për një projekt të ri!"
+      },
+      "internalError": {
+        "status": 500,
+        "title": "Skedari nuk u krijua",
+        "description": "Skedarët e projektit të ri nuk u krijuan"
+      }
+    }
+  },
+  "openProject": {
+    "success": {
+      "status": 200,
+      "title": "Skedari u hap",
+      "description": "Projekti u hap me sukses"
+    },
+    "errors": {
+      "canceled": {
+        "status": 400,
+        "title": "Veprimi u anulua",
+        "description": "Përdoruesi e anuloi veprimin."
+      },
+      "readFile": {
+        "status": 500,
+        "title": "Skedari nuk u lexua!",
+        "description": "Skedari nuk u lexua."
+      },
+      "readProject": {
+        "status": 500,
+        "title": "Projekti nuk u lexua",
+        "description": "Projekti nuk u lexua. Kontrollo dosjen e projektit."
+      },
+      "directoryNotFound": {
+        "status": 404,
+        "title": "Dosja nuk u gjet",
+        "description": "Dosja e zgjedhur nuk ekziston."
+      },
+      "invalidProjectDirectory": {
+        "status": 500,
+        "title": "Dosje projekti e pavlefshme",
+        "description": "Dosja e zgjedhur nuk është një dosje e vlefshme projekti OpenPLC."
+      },
+      "invalidProject": {
+        "status": 500,
+        "title": "Projekt i pavlefshëm",
+        "description": "Projekti i zgjedhur nuk është një projekt i vlefshëm OpenPLC."
+      }
+    }
+  },
+  "saveProject": {
+    "success": {
+      "successToSaveFile": {
+        "status": 200,
+        "message": "Projekti u ruajt me sukses"
+      }
+    },
+    "errors": {
+      "failedToSaveFile": {
+        "status": 500,
+        "title": "Skedari nuk u ruajt",
+        "description": "Projekti nuk u ruajt"
+      },
+      "missingParams": {
+        "status": 409,
+        "title": "Mungojnë parametrat",
+        "description": "Mungojnë parametrat"
+      }
+    }
+  }
+}
