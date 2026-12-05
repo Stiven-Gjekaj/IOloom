@@ -95,6 +95,26 @@ describe('the schematic and the project', () => {
     expect(schematicStore.getState().projectPath).toBe('/new')
   })
 
+  it('writes nothing for Save As of a project with no sheet into an empty folder', async () => {
+    const bridge = fakeBridge()
+    setBridge(bridge)
+    expect(await saveSchematicAs('/new')).toBeNull()
+    expect(bridge.save).not.toHaveBeenCalled()
+  })
+
+  it('writes an empty schematic when Save As replaces a project, so the old schematic goes', async () => {
+    // Upstream issue 1342. The write removes each old sheet, symbol and tank file, and the
+    // next open would load them into this project.
+    const bridge = fakeBridge()
+    setBridge(bridge)
+    expect(await saveSchematicAs('/projects/old', { replacesProject: true })).toBeNull()
+    expect(bridge.save).toHaveBeenCalledTimes(1)
+    const [path, files] = bridge.save.mock.calls[0] as [string, Record<string, string>]
+    expect(path).toBe('/projects/old')
+    expect(JSON.parse(files[ROOT_FILE] ?? '{}')).toMatchObject({ sheets: [] })
+    expect(Object.keys(files).some((name) => name.startsWith('sheets/'))).toBe(false)
+  })
+
   it('loads the schematic of an opened project, and marks the project unsaved after a change', async () => {
     const bridge = fakeBridge({})
     setBridge(bridge)

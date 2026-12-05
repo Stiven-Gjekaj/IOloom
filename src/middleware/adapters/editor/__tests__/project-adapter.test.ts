@@ -143,6 +143,9 @@ beforeEach(() => {
     deletePouFile: jest.fn().mockResolvedValue({ success: true }),
     renamePouFile: jest.fn().mockResolvedValue(mockPouResponse),
     pathPicker: jest.fn().mockResolvedValue({ success: true, path: '/picked/path' }),
+    saveAsPathPicker: jest
+      .fn()
+      .mockResolvedValue({ success: true, path: '/picked/project', replacedFiles: ['pous/programs/main.st'] }),
     openPathPicker: jest.fn().mockResolvedValue({ success: true, path: '/picked/path' }),
     retrieveRecent: jest.fn().mockResolvedValue(mockRecentProjects),
     removeProjectFromRecent: jest.fn().mockResolvedValue({ success: true }),
@@ -682,6 +685,16 @@ describe('createEditorProjectAdapter', () => {
 
       expect(window.bridge.pathPicker).toHaveBeenCalledTimes(1)
       expect(result).toEqual({ success: true, path: '/picked/path' })
+    })
+  })
+
+  describe('pickSaveAsPath', () => {
+    it('delegates to window.bridge.saveAsPathPicker, not to the New Project picker', async () => {
+      const result = await adapter.pickSaveAsPath?.()
+
+      expect(window.bridge.saveAsPathPicker).toHaveBeenCalledTimes(1)
+      expect(window.bridge.pathPicker).not.toHaveBeenCalled()
+      expect(result).toEqual({ success: true, path: '/picked/project', replacedFiles: ['pous/programs/main.st'] })
     })
   })
 

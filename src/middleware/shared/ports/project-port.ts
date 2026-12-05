@@ -305,6 +305,20 @@ export interface ProjectPort {
 
   pickPath(): Promise<{ success: boolean; path?: string; error?: { title: string; description: string } }>
 
+  /**
+   * The folder picker of Save As. It accepts an empty folder, or the folder of a project
+   * after the user confirms the replacement. `replacesProject` is then true, and `replacedFiles` lists the files of the old
+   * project that the loader reads, as relative paths. Desktop only: a platform without it
+   * uses `pickPath`.
+   */
+  pickSaveAsPath?(): Promise<{
+    success: boolean
+    path?: string
+    replacesProject?: boolean
+    replacedFiles?: string[]
+    error?: { title: string; description: string }
+  }>
+
   /** Get list of recently opened projects. */
   getRecentProjects(): Promise<RecentProject[]>
 
