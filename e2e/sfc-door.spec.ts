@@ -121,9 +121,9 @@ test('the door exercise is drawn as SFC and runs on the simulator with the activ
     await expect(step(page, 'Init')).toHaveAttribute('data-active', 'true', { timeout: 480000 })
     await expect(step(page, 'Hap')).toHaveAttribute('data-active', 'false')
 
-    // Force X0 TRUE in the Variables panel: Init goes to Hap.
-    // The Variables panel writes the name in a <p>; the variable table above the chart uses a <span>.
-    await page.locator('p').filter({ hasText: /^X0$/ }).last().click()
+    // Force X0 TRUE in the Variables panel of the Debugger tab: Init goes to Hap.
+    await page.getByRole('tab', { name: 'Debugger' }).click()
+    await page.locator('.debug-panel').getByText('X0', { exact: true }).first().click()
     await page.getByText('Force True', { exact: true }).click()
     await expect(step(page, 'Hap')).toHaveAttribute('data-active', 'true', { timeout: 30000 })
     await expect(step(page, 'Init')).toHaveAttribute('data-active', 'false')
