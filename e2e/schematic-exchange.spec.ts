@@ -65,6 +65,6 @@ test('the schematic goes out as .qet and DXF, the .qet comes back, and a report 
     expect(rows[0]).toEqual(['Designation', 'Description', 'Symbol', 'Library', 'Symbols', 'Places'])
     expect(rows.map((r) => r[0])).toEqual(expect.arrayContaining(['-B1', '-B2', '-S1', '-Y1']))
   } finally {
-    await quitApp(app)
+    await quitApp(app, page)
   }
 })
