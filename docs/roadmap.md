@@ -13,8 +13,9 @@ holds it. Do not start a phase until the phase it depends on passes its exit
 test. The times are estimates for part-time work by one student. Each time
 includes 20 percent for the faults that the phase finds.
 
-P0 is complete. [docs/spikes/p0.md](spikes/p0.md) holds the results.
-P1 is next.
+P0 to P10 are complete, and 1.0.0 is out. [docs/spikes/p0.md](spikes/p0.md)
+holds the results of P0. The phases after 1.0.0 close the gaps that the
+course work found. P11 is next.
 
 ---
 
@@ -64,7 +65,12 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 | P8 | Language fixes and quality of life | Each listed issue has a test that passes. | 0.8.0 | 3 | 36 |
 | P9 | Schematic exchange and reports | A `.qet` project opens in IOloom and in QElectroTech after an export. A DXF export opens in LibreCAD. | 0.9.0 | 5 | 41 |
 | P10 | Stability and packages | No fault of high severity is open. A release candidate holds for two weeks of real course work. | 1.0.0 | 4 | 45 |
-| P11 | Engineering exchange | Each format has a round-trip test. | 1.x | open | |
+| P11 | Upstream 4.4.0 | Each CI job passes on the merge. An HMI screen with a button and a lamp runs on the simulator. | 1.1.0 | 3 | 48 |
+| P12 | Language gaps for class | The ST program POU_2 of the class compiles with no change. A ladder contact on `%IX0.0` runs on the simulator. | 1.2.0 | 2 | 50 |
+| P13 | SFC | The door exercise of the class (SFC_Ushtrimi1) is drawn as SFC, runs on the simulator with the active step shown, and goes through PLCopen XML and back as SFC. | 1.3.0 | 8 | 58 |
+| P14 | Course tools | A student does seminars 5 to 8 and the traffic light in the Albanian interface. The truth table of seminar 7, exercise 1 agrees with the program. | 1.4.0 | 5 | 63 |
+| P15 | Real hardware for courses | The traffic light runs on a real board and reads an input of the class M251 over Modbus TCP. | 1.5.0 | 4 | 67 |
+| P16 | Engineering exchange | Each format has a round-trip test. | 1.x | open | |
 
 ### P0: spikes
 
@@ -192,7 +198,106 @@ The fault review of 2026-12-05:
   packages of `release/app`. Moderate and low alerts stay open in build
   tools only (`glob`, `minimatch`), and `elliptic`, which has no fix.
 
-### P11: engineering exchange
+## After 1.0.0: the gaps for class and general use
+
+The owner compared IOloom with the seminars of the automation course and
+with the Machine Expert (SoMachine) project of the class on 2026-12-05. The
+class uses a Schneider M251 (TM251MESE) with a TM3DM24R digital module, a
+TM3AM6 analog module, and an HMISTO531 panel. About two thirds of the class
+programs work in IOloom 1.0.0: logic, TON, TOF, TP, CTU, CTD, CTUD, retained
+variables, traffic lights, analog scaling, IL, and ST. Each seminar exercise
+of seminars 1 and 3 to 8 passed as a test on the IOloom compiler. These
+phases close the rest.
+
+### P11: upstream 4.4.0
+
+OpenPLC Editor 4.4.0 adds operator screens (HMI) that are designed in the
+editor, with buttons, lamps, numeric displays, and text inputs. The class
+uses an HMI panel, so IOloom takes this release first. Each later phase then
+builds on the new code.
+
+- Merge the tag `v4.4.0` (489 commits after the last merge, about 1200
+  files). Keep each IOloom seam, and follow the rules for upstream fixes.
+- Run the full CI and each IOloom e2e test on the merge.
+- Check course mode against the new screens: it hides only what a course
+  does not use.
+- A course example: the traffic light with an HMI screen.
+
+### P12: language gaps for class
+
+- Direct addresses in the code, as the class writes them:
+  `%QX0.0 := (%IX0.0 AND %IX0.1) OR (%IX0.2 AND %IX0.3);`. IEC 61131-3
+  permits this, and CODESYS and Machine Expert accept it. The IOloom compiler
+  refuses it today.
+- Direct addresses as the operands of ladder contacts and coils, and of FBD
+  boxes.
+- BCD conversion. The compiler accepts `INT_TO_BCD`, but no library holds it,
+  so the build fails late with a C++ error. Add the BCD functions, and report
+  the late error to STruC++.
+
+### P13: SFC
+
+The class uses SFC for sequences. The SFC editor of OpenPLC Editor is an
+empty stub, also in 4.4.0, and the compiler does not read the text form of
+SFC. So IOloom draws SFC, and turns each chart into ST before it compiles.
+
+- The SFC editor: steps, the initial step, transitions with a condition in ST
+  or as a ladder rung, actions with the IEC qualifiers N, S, R, P, L, and D,
+  alternative and parallel branches, and jumps.
+- The step from a chart to ST, in the JSON to ST transpiler of the editor.
+  Each step gets a flag `<step>.X` and a time `<step>.T`, as in IEC 61131-3.
+- In a debug session, the chart shows the active steps and the condition of
+  each transition.
+- PLCopen XML: import and export SFC as SFC. Today an import keeps the SFC
+  as an ST comment.
+- Tests: the door exercise of the class (two steps, Hap and Mbyll, limit
+  switches LS1 and LS2, a 60 s timer), a parallel branch, and each qualifier.
+
+### P14: course tools
+
+- The Albanian interface. IOloom has only English text today. Each text of
+  the interface goes through i18n, so this adds a language file and a choice
+  in the settings. A person who speaks Albanian checks the terms.
+- A truth table: show the table of a rung or of a logic network, and check a
+  program against a table that the student types. Seminars 5 to 7 start each
+  exercise from a table.
+- Analog inputs on the simulator: a slider sets the raw value of an input
+  such as `%IW1`, and shows the scaled value next to it.
+- Course examples from the seminars and from the class project: the
+  exercises of seminars 5 to 8, the traffic light, the pressure sensor, and
+  the SFC door (after P13). Each example has a short sheet that maps the
+  addresses of the slides (`E 0.1`, `A 4.0`, `I:1/0`) to IEC addresses.
+- The import of a real PLCopen XML export from Machine Expert, with a test
+  file from the class.
+
+### P15: real hardware for courses
+
+Each item needs the boards first. The owner chooses them with the school.
+
+- Build, upload, and debug on two or three boards that run OpenPLC, for
+  example an Arduino Opta and a Raspberry Pi with the OpenPLC Runtime. Write
+  down what works.
+- A link from the PLC I/O cards of the schematic to the terminals of the real
+  board, so the drawing agrees with the wiring.
+- Use the class M251 as remote I/O over Modbus TCP, with IOloom as the
+  controller. The M251 has Modbus TCP, and IOloom has a Modbus master.
+- A course example for each board.
+
+Out of scope: a download into Siemens, Schneider, or Rockwell PLCs. Their
+firmware and download protocols are closed. The way to them is the PLCopen
+XML export (P7) and Modbus or OPC UA.
+
+### Items with no phase
+
+- Code signing for macOS and Windows. It costs money each year, so it waits
+  for the owner.
+- winget. It waits for the owner.
+- The OPC UA picker does not show the STRUCT types of an installed library.
+  Course mode hides OPC UA.
+- Some high advisories of `tar` stay open in the build tools until node-gyp
+  and electron-builder accept `tar` 8.
+
+### P16: engineering exchange
 
 Each item needs a decision before work starts.
 
@@ -213,14 +318,14 @@ Each item needs a decision before work starts.
 | SVG and PNG, one sheet | no | yes | P3 |
 | PDF, all sheets | no | yes | P3, title blocks in P9 |
 | I/O list (CSV, XLSX) | yes | yes | P4 |
-| PLCopen XML (TC6) | yes | yes | P7 |
+| PLCopen XML (TC6) | yes | yes | P7, SFC as SFC in P13 |
 | OpenPLC Editor v3 project | yes | no | P7 |
 | Structured Text (`.st`), one POU | yes | yes | P7 |
 | QElectroTech project (`.qet`) | yes | yes | P9 |
 | DXF | yes, as a drawing | yes | P9 |
 | Reports (PDF, CSV, XLSX) | no | yes | P9 |
-| AutomationML (`.aml`) | yes | yes | P11 |
-| FMU (FMI 2.0, 3.0) | yes | no | P11 |
+| AutomationML (`.aml`) | yes | yes | P16 |
+| FMU (FMI 2.0, 3.0) | yes | no | P16 |
 | DWG | no | no | out of scope |
 
 ---
@@ -240,7 +345,8 @@ Builds start in P1. Each release holds all six.
 - The builds carry no code signing certificate yet. macOS shows a Gatekeeper
   warning, and Windows shows a SmartScreen warning.
   [docs/releasing.md](releasing.md) says how to pass them.
-- Homebrew, Scoop, and winget follow in P10.
+- Homebrew and Scoop install each stable release from 1.0.0. winget waits
+  for the owner.
 
 ---
 
@@ -366,3 +472,7 @@ issue in this repository that names the upstream number.
    one exercise for P6.
 2. Code signing costs money: an Apple Developer ID is 99 USD each year, and a
    Windows certificate costs more. Do the releases stay unsigned?
+3. Which boards can the school buy or lend for P15?
+4. Who checks the Albanian terms of the interface in P14?
+5. Can you send a PLCopen XML export of the class project from Machine Expert
+   (Project, Export PLCopenXML) for P14? It is the test file for the import.
