@@ -1,4 +1,11 @@
-import { SFC_TIMED_QUALIFIERS, type SfcChart, type SfcElement, type SfcLink, type SfcStep } from './schema'
+import {
+  SFC_STEP_TYPE,
+  SFC_TIMED_QUALIFIERS,
+  type SfcChart,
+  type SfcElement,
+  type SfcLink,
+  type SfcStep,
+} from './schema'
 
 /** A fault in a chart. `elementId` names the element that the editor selects. */
 export interface SfcIssue {
@@ -70,6 +77,10 @@ export function analyzeSfcChart(chart: SfcChart): SfcAnalysis {
       continue
     }
     const key = step.name.toUpperCase()
+    if (key.startsWith('_SFC_') || key === SFC_STEP_TYPE) {
+      issues.push({ elementId: step.id, message: `The step name "${step.name}" is kept for the generated ST.` })
+      continue
+    }
     if (stepsByName.has(key)) {
       issues.push({ elementId: step.id, message: `Two steps have the name "${step.name}".` })
       continue

@@ -70,6 +70,7 @@ describe('analyzeSfcChart', () => {
     const dup = b.step('s0')
     const jump = b.jump('Nowhere')
     const lonely = b.transition('x')
+    const kept = b.step('_SFC_T1')
     b.chain(s0, t0, jump)
 
     const issues = analyzeSfcChart(b.build()).issues
@@ -82,6 +83,7 @@ describe('analyzeSfcChart', () => {
         { elementId: dup, message: 'Two steps have the name "s0".' },
         { elementId: jump, message: 'The jump goes to "Nowhere", which is not a step.' },
         { elementId: lonely, message: 'Nothing comes before this transition.' },
+        { elementId: kept, message: 'The step name "_SFC_T1" is kept for the generated ST.' },
       ]),
     )
   })

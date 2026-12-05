@@ -17,6 +17,9 @@ import { z } from 'zod'
  * divergence. The editor draws branch 0 at the left, as IEC 61131-3 says.
  */
 
+/** The structure type of a step: `<step>.X` is TRUE while the step is active, `<step>.T` is its time. */
+export const SFC_STEP_TYPE = 'IOLOOM_SFC_STEP'
+
 export const SFC_QUALIFIERS = ['N', 'S', 'R', 'P', 'L', 'D'] as const
 export type SfcQualifier = (typeof SFC_QUALIFIERS)[number]
 

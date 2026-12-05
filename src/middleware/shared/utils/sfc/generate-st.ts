@@ -1,8 +1,7 @@
 import { analyzeSfcChart, type SfcIssue } from './analyze'
-import type { SfcActionAssociation, SfcChart, SfcStep } from './schema'
+import { SFC_STEP_TYPE, type SfcActionAssociation, type SfcChart, type SfcStep } from './schema'
 
-/** The structure type of a step: `<step>.X` is TRUE while the step is active, `<step>.T` is its time. */
-export const SFC_STEP_TYPE = 'IOLOOM_SFC_STEP'
+export { SFC_STEP_TYPE }
 
 /** The longest time that `<step>.T` counts to. It is in the range of a 32-bit TIME in ms. */
 export const SFC_STEP_TIME_LIMIT = 'T#24d'
