@@ -164,4 +164,22 @@ describe('the run of the plant', () => {
     await powerCycle(async () => false)
     expect(plantView.getState().message).toBe('The simulator does not run, so it cannot do a power cycle.')
   })
+
+  it('adds the time of the ticks that came while a slow force ran', async () => {
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.2)
+    expect(plantView.getState().levels.get('t')).toBe(42)
+    let finish: (v: string | null) => void = () => {}
+    host.force.mockImplementationOnce(() => new Promise<string | null>((r) => (finish = r)))
+    // The level reaches the switch at 50 %, so the tick forces it. The force is slow.
+    const slow = plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.9)
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.2)
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.2)
+    finish(null)
+    await slow
+    expect(plantView.getState().levels.get('t')).toBe(51)
+    await plantTick(schematic, live({ FILL: 'TRUE' }), host, 0.1)
+    // 0.4 seconds of missed ticks and 0.1 seconds of this tick: 5 litres.
+    expect(plantView.getState().levels.get('t')).toBe(56)
+    expect(plantView.getState().time).toBeCloseTo(1.6)
+  })
 })

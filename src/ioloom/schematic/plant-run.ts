@@ -48,6 +48,13 @@ export const clearFaults = (): void => plantView.setState({ faults: [] })
 export const resetLevels = (): void => plantView.setState({ levels: new Map(), time: 0 })
 
 let busy = false
+/**
+ * The time of the ticks that came while the last tick still forced its values, in seconds. The
+ * next tick adds it, so a slow debugger does not make the plant slower than the real time.
+ */
+let missed = 0
+/** The longest step of the plant, in seconds. A long pause, for example a breakpoint, does not make one big step. */
+const MAX_STEP = 1
 /** The number of power cycles of the simulator. A tick that sees a new power cycle forgets its forces. */
 let cycles = 0
 
@@ -72,14 +79,20 @@ export async function powerCycle(run: () => Promise<boolean>): Promise<void> {
 export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHost, dt: number): Promise<void> {
   const now = plantView.getState()
   if (!live.online) {
+    missed = 0
     if (now.running || now.forced.size > 0 || now.levels.size > 0 || now.time > 0) plantView.setState(idle())
     return
   }
   // With no tank, no fault, and no force, the plant has nothing to do.
   if (s.tanks.length === 0 && now.faults.length === 0 && now.forced.size === 0) return
-  if (busy) return
+  if (busy) {
+    missed += dt
+    return
+  }
   busy = true
   const cycle = cycles
+  const step = Math.min(MAX_STEP, dt + missed)
+  missed = 0
   try {
     const isOn = (name: string) => {
       const v = live.values.get(liveKey(name))
@@ -89,7 +102,7 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     for (const t of s.tanks) {
       const { fills, drains } = runningDevices(s, t, isOn, now.faults)
       const demand = demandFlow(t.demand, now.time)
-      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, dt, demand))
+      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, step, demand))
     }
     const wanted = plantInputs(s, levels, now.faults, isOn)
     const forced = new Map(now.forced)
@@ -109,7 +122,7 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     // After a power cycle during this tick, the forces of the tick can be gone.
     plantView.setState({
       levels,
-      time: now.time + dt,
+      time: now.time + step,
       running: true,
       forced: cycle === cycles ? forced : new Map(),
       message,
