@@ -1,9 +1,4 @@
-import {
-  type LabelBox,
-  LADDER_STYLE,
-  LADDER_TYPOGRAPHY,
-  textWidthPx,
-} from '@root/middleware/shared/utils/ladder-layout'
+import { type LabelBox, LADDER_STYLE, LADDER_TYPOGRAPHY } from '@root/middleware/shared/utils/ladder-layout'
 import type { ReactNode } from 'react'
 
 import { LadderLocationText, LadderText } from './ladder-text'

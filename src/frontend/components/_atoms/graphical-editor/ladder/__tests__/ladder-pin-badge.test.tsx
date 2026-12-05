@@ -58,7 +58,8 @@ describe('the debug value of a ladder block pin variable', () => {
     const input = badgeIn(container, 'c:PV', '5')
     const output = badgeIn(container, 'c:CV', '17')
     /** The x of the pin end of a name: the anchor of its text, which ends at the pin for an input and starts there for an output. */
-    const pinX = (id: string) => `${container.querySelector(`[data-testid="ld-name-${id}"]`)?.getAttribute('x') ?? ''}px`
+    const pinX = (id: string) =>
+      `${container.querySelector(`[data-testid="ld-name-${id}"]`)?.getAttribute('x') ?? ''}px`
     expect({ input: input.anchor.style.left, output: output.anchor.style.left }).toEqual({
       input: pinX('c:PV'),
       output: pinX('c:CV'),

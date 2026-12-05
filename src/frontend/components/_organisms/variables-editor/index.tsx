@@ -1350,7 +1350,10 @@ const VariablesEditor = ({ name: propName, isActive: _isActive = true }: Variabl
           )}
         {/* Search and "basic types only" (upstream issue 620): instances crowd the table. */}
         {editorVariables.display === 'table' && (
-          <div aria-label='Variables editor table search container' className='flex h-8 w-full max-w-md items-center gap-2'>
+          <div
+            aria-label='Variables editor table search container'
+            className='flex h-8 w-full max-w-md items-center gap-2'
+          >
             <input
               type='search'
               aria-label='Search variables'

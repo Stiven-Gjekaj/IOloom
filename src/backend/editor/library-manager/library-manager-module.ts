@@ -13,9 +13,9 @@ import {
   prepareStlibUpload,
 } from '../../shared/library/prepare-library-upload'
 import { downloadPublicLibrary } from '../../shared/library/public-catalog-client'
-import { findStrucppDir, STRUCPP_LIBS } from '../../shared/library/strucpp-dir'
 import { selectBuildLibraryArchives } from '../../shared/library/select-library-archives'
 import { stlibArchiveFromText } from '../../shared/library/stlib-archive-json'
+import { findStrucppDir, STRUCPP_LIBS } from '../../shared/library/strucpp-dir'
 import { validatePathId } from '../../shared/utils/path-safety'
 import { libraryObjectFileName } from '../../shared/wasm-toolchain/library-objects'
 import { assertPathContained } from '../utils/path-containment'
