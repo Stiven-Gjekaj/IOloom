@@ -472,7 +472,13 @@ const createMainWindow = async () => {
     arduinoDependencies,
   } as unknown as MainIpcModuleConstructor)
   mainIpcModule.setupMainIpcListener()
-  registerSchematicIpc({ ipcMain, dialog, getWindow: () => mainWindow, pdfFont: () => getEmbeddedFontSet().sans })
+  registerSchematicIpc({
+    ipcMain,
+    dialog,
+    getWindow: () => mainWindow,
+    pdfFont: () => getEmbeddedFontSet().sans,
+    powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? false,
+  })
   registerSymbolLibraryIpc({
     ipcMain,
     dialog,
