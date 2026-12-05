@@ -5,6 +5,19 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.8.0 "Hysteresis" (2026-12-05)
+
+The language fixes and the quality of life items of phase P8 (issues #12 to
+#26) came in earlier releases. This release closes the phase: each issue has
+a test, and CI runs it.
+
+### New
+
+- CI runs the e2e test of each issue of phase P8 in a new job, Issue E2E.
+- A test keeps one POU service for the main process (issue #18). Before, no
+  test held this fix.
+- The roadmap lists the test of each issue of phase P8.
+
 ## 0.7.0 "Galvanometer" (2026-12-04)
 
 ### New
