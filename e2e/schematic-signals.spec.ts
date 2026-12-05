@@ -128,11 +128,11 @@ function writeProject(): void {
   writeFileSync(join(runtime, 'arduino-library-control.json'), '[]')
 }
 
-// The names of the contacts of the rung. The name is the value of the field in the node, not its text.
+// The names of the contacts of the rung, as the name label of each ladder cell shows them.
 const contactNames = async (page: Page): Promise<string[]> => {
   const out: string[] = []
   for (const c of await visible(page, '.react-flow__node-contact').all())
-    out.push(await c.locator('textarea').inputValue())
+    out.push(((await c.locator('[data-testid^="ld-name-"]').first().textContent()) ?? '').trim())
   return out.sort()
 }
 

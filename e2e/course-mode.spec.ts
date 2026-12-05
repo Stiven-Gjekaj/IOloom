@@ -4,6 +4,9 @@
  * the main process to the window, and the native Display menu follows it. The HMI stays:
  * project 1C of the course asks for an HMI.
  */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { expect, test } from '@playwright/test'
 
 import { closeApp } from './helpers/close-app'
@@ -18,11 +21,15 @@ type Bridge = {
 test('course mode hides the cloud account and the servers, keeps the HMI, and shows them again', async () => {
   test.setTimeout(120000)
   // A Runtime v4 board: it can host servers, and the editor offers the Edge account.
-  const { userData } = writeStProgramProject('openplc-e2e-course-mode', {
+  const { project, userData } = writeStProgramProject('openplc-e2e-course-mode', {
     name: 'course_mode_project',
     program: 'PROGRAM main\n  VAR\n    x : INT;\n  END_VAR\n\nx := 1;\n\nEND_PROGRAM\n',
     enums: [],
   })
+  // The project tree shows the HMI branch for a project with screens.
+  mkdirSync(join(project, 'hmi'), { recursive: true })
+  writeFileSync(join(project, 'hmi', 'Overview.st'), 'FUNCTION_BLOCK Overview EXTENDS HmiScreen\nEND_FUNCTION_BLOCK\n')
+  writeFileSync(join(project, 'hmi', 'settings.json'), JSON.stringify({ startScreen: 'Overview' }))
   const { app, page } = await launch(userData)
   const setCourseMode = (enabled: boolean) =>
     page.evaluate((value) => (window as unknown as { bridge: Bridge }).bridge.courseModeSetEnabled(value), enabled)
