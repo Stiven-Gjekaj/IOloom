@@ -29,5 +29,18 @@
       "tooManyInputs": "The diagram has {{subject}} inputs. A truth table shows at most 8 inputs.",
       "noOutputs": "The diagram writes no variable."
     }
+  },
+  "analog": {
+    "title": "Analog Inputs",
+    "slider": "Raw value of {{name}}",
+    "raw": "Raw value of {{name}} as a number",
+    "forced": "forced",
+    "release": "Release",
+    "range": "Range:",
+    "rawLow": "Lowest raw value of {{name}}",
+    "rawHigh": "Highest raw value of {{name}}",
+    "low": "Scaled value of {{name}} at the lowest raw value",
+    "high": "Scaled value of {{name}} at the highest raw value",
+    "unit": "Unit of {{name}}"
   }
 }

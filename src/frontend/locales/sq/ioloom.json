@@ -29,5 +29,18 @@
       "tooManyInputs": "Diagrama ka {{subject}} hyrje. Tabela e vërtetësisë tregon deri në 8 hyrje.",
       "noOutputs": "Diagrama nuk shkruan asnjë variabël."
     }
+  },
+  "analog": {
+    "title": "Hyrjet analoge",
+    "slider": "Vlera e papërpunuar e {{name}}",
+    "raw": "Vlera e papërpunuar e {{name}} si numër",
+    "forced": "e detyruar",
+    "release": "Liro",
+    "range": "Diapazoni:",
+    "rawLow": "Vlera më e ulët e papërpunuar e {{name}}",
+    "rawHigh": "Vlera më e lartë e papërpunuar e {{name}}",
+    "low": "Vlera e shkallëzuar e {{name}} në vlerën më të ulët",
+    "high": "Vlera e shkallëzuar e {{name}} në vlerën më të lartë",
+    "unit": "Njësia e {{name}}"
   }
 }
