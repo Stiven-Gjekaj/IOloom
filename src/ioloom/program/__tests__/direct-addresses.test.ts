@@ -4,6 +4,7 @@ import {
   directAddressVariableName,
   isDirectAddress,
   normalizeDirectAddress,
+  rewriteDirectAddressesInText,
 } from '../direct-addresses'
 
 describe('the variables behind direct addresses', () => {
@@ -63,5 +64,9 @@ describe('the variables behind direct addresses', () => {
     expect(directAddressTarget('%ix0.0', pou, globals)).toEqual({ kind: 'local', name: 'Start' })
     expect(directAddressTarget('%IX0.1', pou, globals)).toEqual({ kind: 'global', name: 'Stop' })
     expect(directAddressTarget('%IX0.2', pou, globals)).toEqual({ kind: 'hidden', name: '_IX0_2' })
+  })
+
+  it('writes a name in place of each direct address of a text, and not in a comment', () => {
+    expect(rewriteDirectAddressesInText('a := %IX0.0; (* %IX0.1 *)', () => 'NAME')).toBe('a := NAME; (* %IX0.1 *)')
   })
 })

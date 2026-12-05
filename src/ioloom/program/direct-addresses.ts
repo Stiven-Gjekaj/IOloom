@@ -5,6 +5,8 @@
 // at each address that the code uses, and writes the name of that variable in place of the address. The debugger
 // uses the same rules to find the value of an address. This file has no dependency on Node, Electron, or React.
 
+import { directAddresses } from './st-lexer'
+
 /** A complete direct address, for example %IX0.0, %QW4 or %MD10. The case of the letters is free. */
 const DIRECT_ADDRESS = /^%([IQM])([XBWDL]?)([0-9]+(?:\.[0-9]+)*)$/i
 
@@ -72,4 +74,17 @@ export function directAddressTarget(
   const global = globalVariables.find(at)
   if (global) return { kind: 'global', name: global.name }
   return { kind: 'hidden', name: directAddressVariableName(wanted) }
+}
+
+/** Writes the name that `nameFor` gives in place of each direct address of an ST or IL text. */
+export function rewriteDirectAddressesInText(text: string, nameFor: (address: string) => string): string {
+  const found = directAddresses(text)
+  if (found.length === 0) return text
+  let out = ''
+  let at = 0
+  for (const { address, offset } of found) {
+    out += text.slice(at, offset) + nameFor(address)
+    at = offset + address.length
+  }
+  return out + text.slice(at)
 }

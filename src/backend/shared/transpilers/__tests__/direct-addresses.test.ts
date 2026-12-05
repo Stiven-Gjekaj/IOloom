@@ -1,4 +1,4 @@
-import { rewriteDirectAddressesInText, withDirectAddressVariables } from '../direct-addresses'
+import { withDirectAddressVariables } from '../direct-addresses'
 import type { TranspileBody, TranspilePou, TranspileProject, TranspileVariable } from '../st-transpiler/types'
 
 const bool = { definition: 'base-type', value: 'BOOL' } as const
@@ -126,9 +126,5 @@ describe('the rewrite of direct addresses', () => {
     ])
     expect(fbdOut.body.value.rung.nodes[0].data['variable']).toEqual({ name: '_IW2 + 1' })
     expect(out.configuration.globalVariables.map((v) => v.name)).toEqual(['_IX0_0', '_QX0_0', '_IW2'])
-  })
-
-  it('rewrites a text with a function', () => {
-    expect(rewriteDirectAddressesInText('a := %IX0.0;', () => 'NAME')).toBe('a := NAME;')
   })
 })

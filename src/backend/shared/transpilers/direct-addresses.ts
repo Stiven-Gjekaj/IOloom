@@ -21,26 +21,13 @@ import {
   directAddressTarget,
   directAddressType,
   normalizeDirectAddress,
+  rewriteDirectAddressesInText,
 } from '../../../ioloom/program/direct-addresses'
-import { directAddresses } from '../../../ioloom/program/st-lexer'
 import type { TranspileBody, TranspilePou, TranspileProject, TranspileVariable } from './st-transpiler/types'
 import type { RFNode } from './st-transpiler/walker/types'
 
 /** Gives the name for an address in one POU, and records what the POU must declare to reach it. */
 type NameFor = (address: string) => string
-
-/** Writes the name of a variable in place of each direct address of an ST or IL text. */
-export function rewriteDirectAddressesInText(text: string, nameFor: NameFor): string {
-  const found = directAddresses(text)
-  if (found.length === 0) return text
-  let out = ''
-  let at = 0
-  for (const { address, offset } of found) {
-    out += text.slice(at, offset) + nameFor(address)
-    at = offset + address.length
-  }
-  return out + text.slice(at)
-}
 
 /** Declares the variables behind the direct addresses of all POUs, and names them in the bodies. */
 export function withDirectAddressVariables(project: TranspileProject): TranspileProject {
