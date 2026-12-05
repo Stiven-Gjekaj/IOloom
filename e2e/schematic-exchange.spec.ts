@@ -37,6 +37,8 @@ test('the schematic goes out as .qet and DXF, the .qet comes back, and a report 
     const sheets = page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')
     await expect(sheets).toHaveCount(1)
 
+    // The exchange and the reports are in the Exchange panel of the tool bar.
+    await page.getByText('Exchange', { exact: true }).click()
     const qet = join(root, 'tank_fill.qet')
     await stubDialogs(app, qet)
     await page.getByRole('button', { name: 'Export QET', exact: true }).click()

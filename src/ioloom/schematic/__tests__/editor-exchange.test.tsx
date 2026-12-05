@@ -40,6 +40,10 @@ beforeEach(() => {
 
 const click = async (name: string) => {
   await act(async () => {
+    const panel = screen.getByText('Exchange', { exact: true }).closest('details')!
+    panel.open = true
+  })
+  await act(async () => {
     fireEvent.click(screen.getByRole('button', { name }))
   })
 }
