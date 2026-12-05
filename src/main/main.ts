@@ -47,6 +47,7 @@ import MainProcessBridge from './modules/ipc/main'
 import { createQuitCoordinator } from './modules/lifecycle/quit-coordinator'
 import { registerPrintFonts } from './modules/print-fonts'
 import { store } from './modules/store'
+import { createUiZoomSetting } from './modules/ui-zoom'
 import { createElectronUpdateService } from './modules/updater'
 import { createVendorDocumentHandler, leavesVendorDocument } from './modules/vendor-document/serve'
 
@@ -73,6 +74,7 @@ const updateService = createElectronUpdateService({
 // One per process too: it registers its IPC handlers once.
 const autosaveSetting = createAutosaveSetting(() => mainWindow)
 const courseModeSetting = createCourseModeSetting(() => mainWindow)
+const uiZoomSetting = createUiZoomSetting(() => mainWindow)
 registerPrintFonts()
 registerExampleProjects()
 // The menu of the current window. macOS can create the window again, so the listener below reads this.
@@ -280,6 +282,9 @@ const createMainWindow = async () => {
     },
   })
 
+  // Each load of the page starts at the stored zoom, also after a reload.
+  mainWindow.webContents.on('did-finish-load', () => uiZoomSetting.apply())
+
   // Load the Url or index.html file;
   void mainWindow.loadURL(resolveHtmlPath('index.html'))
 
@@ -432,7 +437,7 @@ const createMainWindow = async () => {
   // mainWindow.webContents.send('editor:getBaseTypes', _editorService.getBaseTypes())
 
   // Handles the creation of the menu
-  const menuBuilder = new MenuBuilder(mainWindow, updateService, autosaveSetting, courseModeSetting)
+  const menuBuilder = new MenuBuilder(mainWindow, updateService, autosaveSetting, courseModeSetting, uiZoomSetting)
   void menuBuilder.buildMenu()
   activeMenuBuilder = menuBuilder
 

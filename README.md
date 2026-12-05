@@ -99,6 +99,12 @@ It does not connect to a real PLC.
 Course mode, in the Display menu, hides the features that are out of scope
 for the course. It hides screens only, so a project keeps its settings.
 
+Display > Zoom makes the whole window larger or smaller, from 50 % to 200 %.
+Use it on a classroom projector or on a small laptop screen.
+The keys are Ctrl+= (Zoom In), Ctrl+- (Zoom Out), and Ctrl+0 (Reset Zoom).
+On macOS, use Cmd in place of Ctrl.
+IOloom keeps the zoom after a restart.
+
 Out of scope:
 
 - Real PLC hardware and the download of programs to a device.

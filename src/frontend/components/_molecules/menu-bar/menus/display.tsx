@@ -1,7 +1,13 @@
 import * as MenuPrimitive from '@radix-ui/react-menubar'
 import { useEffect, useState } from 'react'
 
-import { useCapabilities, useCourseModePort, useTheme, useWindow } from '../../../../../middleware/shared/providers'
+import {
+  useCapabilities,
+  useCourseModePort,
+  useTheme,
+  useUiZoom,
+  useWindow,
+} from '../../../../../middleware/shared/providers'
 import { i18n } from '../../../../locales/i18n'
 import { DIAGNOSTICS_TAB_NAME, openDiagnosticsTab } from '../../../../services/io-diagnostics/open-tab'
 import { requestAppRefresh } from '../../../../services/refresh-app'
@@ -29,6 +35,8 @@ export const DisplayMenu = () => {
   const capabilities = useCapabilities()
   const windowPort = useWindow()
   const courseModePort = useCourseModePort()
+  // Absent on web, where the browser has its own zoom.
+  const uiZoomPort = useUiZoom()
   const courseMode = useOpenPLCStore((state) => state.workspace.courseMode)
 
   const { TRIGGER, CONTENT, ITEM, ACCELERATOR, SEPARATOR } = MenuClasses
@@ -74,11 +82,27 @@ export const DisplayMenu = () => {
             <span>{i18n.t('menu:display.submenu.clearErrors')}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Separator className={SEPARATOR} />
-          <MenuPrimitive.Item className={ITEM} disabled>
+          <MenuPrimitive.Item
+            className={ITEM}
+            disabled={!uiZoomPort}
+            onSelect={(event) => event.preventDefault()}
+            onClick={() => uiZoomPort?.zoomIn()}
+          >
             <span>{i18n.t('menu:display.submenu.zoomIn')}</span>
+            <span className={ACCELERATOR}>{'Ctrl + ='}</span>
           </MenuPrimitive.Item>
-          <MenuPrimitive.Item className={ITEM} disabled>
+          <MenuPrimitive.Item
+            className={ITEM}
+            disabled={!uiZoomPort}
+            onSelect={(event) => event.preventDefault()}
+            onClick={() => uiZoomPort?.zoomOut()}
+          >
             <span>{i18n.t('menu:display.submenu.zoomOut')}</span>
+            <span className={ACCELERATOR}>{'Ctrl + -'}</span>
+          </MenuPrimitive.Item>
+          <MenuPrimitive.Item className={ITEM} disabled={!uiZoomPort} onClick={() => uiZoomPort?.reset()}>
+            <span>Reset Zoom</span>
+            <span className={ACCELERATOR}>{'Ctrl + 0'}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Item className={ITEM} onClick={switchPerspective}>
             <span>{i18n.t('menu:display.submenu.switchPerspective')}</span>

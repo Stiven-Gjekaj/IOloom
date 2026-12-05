@@ -338,6 +338,45 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s course mode', (platform
   })
 })
 
+describe.each(['darwin', 'win32', 'linux'] as const)('%s window zoom', (platform) => {
+  beforeEach(() => setPlatform(platform))
+
+  function clickItem(label: string) {
+    const item = lastMenu().get(label)
+    if (typeof item?.click !== 'function') throw new Error(`no menu item ${label}`)
+    // @ts-expect-error: the zoom handlers ignore the item, window and event Electron passes
+    item.click()
+  }
+
+  it('the Display menu zooms the window with the usual accelerators', async () => {
+    const uiZoom = { getFactor: jest.fn(), zoomIn: jest.fn(), zoomOut: jest.fn(), reset: jest.fn(), apply: jest.fn() }
+    // @ts-expect-error: a BrowserWindow stand-in with only what MenuBuilder touches
+    const window: BrowserWindow = mainWindow
+    await new MenuBuilder(window, undefined, undefined, undefined, uiZoom).buildMenu()
+
+    const menu = lastMenu()
+    expect(menu.get('Zoom')?.enabled).toBe(true)
+    expect(menu.get('menu:display.submenu.zoomIn')?.accelerator).toBe('CmdOrCtrl+=')
+    expect(menu.get('menu:display.submenu.zoomOut')?.accelerator).toBe('CmdOrCtrl+-')
+    expect(menu.get('Reset Zoom')?.accelerator).toBe('CmdOrCtrl+0')
+    expect(menu.get('Zoom In (Plus)')).toMatchObject({ accelerator: 'CmdOrCtrl+Plus', visible: false })
+
+    clickItem('menu:display.submenu.zoomIn')
+    clickItem('Zoom In (Number Pad)')
+    expect(uiZoom.zoomIn).toHaveBeenCalledTimes(2)
+    clickItem('menu:display.submenu.zoomOut')
+    expect(uiZoom.zoomOut).toHaveBeenCalledTimes(1)
+    clickItem('Reset Zoom')
+    expect(uiZoom.reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('the Zoom menu is off when there is no setting', async () => {
+    await newBuilder().buildMenu()
+
+    expect(lastMenu().get('Zoom')?.enabled).toBe(false)
+  })
+})
+
 describe.each(['darwin', 'win32', 'linux'] as const)('%s Recent', (platform) => {
   beforeEach(() => {
     setPlatform(platform)
