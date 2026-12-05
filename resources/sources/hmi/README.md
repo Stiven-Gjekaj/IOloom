@@ -200,7 +200,7 @@ expanded whole, beyond the 32 elements the variable list shows.
 `{attribute 'hmi_requires' := '<capability>'}` on a widget names a boolean of the target's capabilities: the designer's
 palette leaves the widget out and a device build refuses it when the board lacks it (the preview does not check). The
 alarm list and event log require `hmiDataWidgets`, which a VPP declares per device (`devices[].capabilities`) and the
-plain Runtime v4 preset turns on.
+plain Runtime v4 preset and (IOloom) the OpenPLC Simulator turn on.
 
 ## Generated unit
 
@@ -249,6 +249,15 @@ list (`hmi_unit_live_detach`: no layout, drawing or input reaches it) and puts o
 it (`hmi_unit_live_attach`); new elements are numbered after the screen's elements. When another page is shown, the
 host forgets these changes and frees the made elements (`hmi_unit_live_sync`). Product builds (firmware, Runtime v4,
 the CLI) generate no factory and never link either file.
+
+IOloom: the preview also runs live on the OpenPLC Simulator. In a debug session on the simulator the designer shows
+the preview in run mode and editing stays locked. `hmi_pv_tags_live` installs a tag access (`hmi_set_tag_access`)
+whose values the page puts with `hmi_pv_tag_put`; the host lists the tags that screens wrote, and the page takes them
+with `hmi_pv_tag_write_list` and `hmi_pv_tag_get`. The editor's tag bridge (`src/ioloom/hmi/live-tags.ts`) finds the
+debug index of each tag in the debug map of the build, reads the tags every 200 ms, and writes what screens wrote with
+DEBUG_SET flag 2, which writes the value without a force. A value of a tag that a screen wrote in the same exchange is
+not put, because the PLC was read before the write reached it. Without `hmi_pv_tags_live` the unit keeps its own
+variables, as in an ordinary preview.
 
 ## Tests (in openplc-editor)
 
