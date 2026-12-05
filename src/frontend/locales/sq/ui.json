@@ -175,5 +175,10 @@
     "cancel": "Anulo",
     "ok": "OK",
     "search": "Kërko"
+  },
+  "library": {
+    "title": "Biblioteka",
+    "search": "Kërko",
+    "userPous": "POU të përdoruesit"
   }
 }

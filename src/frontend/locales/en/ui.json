@@ -175,5 +175,10 @@
     "cancel": "Cancel",
     "ok": "Ok",
     "search": "Search"
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search",
+    "userPous": "User-defined POUs"
   }
 }
