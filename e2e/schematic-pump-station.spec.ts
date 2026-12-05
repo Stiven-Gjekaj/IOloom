@@ -9,9 +9,9 @@
  * the high level switch. Starts counts the starts of Run, and it is RETAIN. A power cycle of the
  * simulator then sets Run back to FALSE, and Starts keeps its value.
  *
- * The build needs the Arduino AVR core and arduino-cli, as in schematic-live.spec.ts.
+ * The Debugger button builds the program as WebAssembly for the simulator, which needs no Arduino core.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
@@ -20,11 +20,9 @@ import { addSheet, placeSymbol } from '../src/ioloom/model/ops'
 import { newTank } from '../src/ioloom/model/plant'
 import { emptySchematic, type Schematic, type SymbolCopy, type Tank, toFiles } from '../src/ioloom/model/schematic'
 import { addSignal, linkFieldDevice } from '../src/ioloom/model/signals'
-import { SOURCE_USER_DATA } from './helpers/arduino-build-project'
 import { launch, quitApp } from './helpers/ethercat-project'
 import { writeStProgramProject } from './helpers/st-program-project'
 
-const AVR_CORE = join(SOURCE_USER_DATA, 'arduino', 'data', 'packages', 'arduino', 'hardware', 'avr')
 const NAME = 'pump_station'
 const PROGRAM = `PROGRAM main
   VAR_EXTERNAL
@@ -53,8 +51,6 @@ LastRun := Run;
 
 END_PROGRAM
 `
-
-test.skip(!existsSync(AVR_CORE), `no Arduino AVR core in ${AVR_CORE}`)
 
 // A symbol with two terminals.
 const element = (id: string): SymbolCopy => ({
