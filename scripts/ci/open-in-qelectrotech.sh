@@ -1,34 +1,47 @@
 #!/usr/bin/env bash
-# Opens a QElectroTech project in QElectroTech, and passes when the project window opens with no
-# error window. It runs in the exchange job of CI, under xvfb-run. A screenshot goes to $2.
-#   open-in-qelectrotech.sh <project.qet> <screenshot.png> <text of the window title>
+# Opens a QElectroTech project in QElectroTech, and saves it again with Save As, so that a test can
+# read what QElectroTech wrote. It runs in the exchange job of CI, under xvfb-run. It passes when
+# QElectroTech opens the project with no error window and writes the copy.
+#   open-in-qelectrotech.sh <project.qet> <copy.qet> <screenshot.png>
 set -u
 project="$1"
-shot="$2"
-title="$3"
+copy="$2"
+shot="$3"
+names() { xdotool search --onlyvisible --name '.' getwindowname %@ 2>/dev/null || true; }
 qelectrotech "$project" >qelectrotech.log 2>&1 &
 pid=$!
-names=""
 for _ in $(seq 1 90); do
-  names="$(xdotool search --onlyvisible --name '.' getwindowname %@ 2>/dev/null || true)"
-  if grep -qi -- "$title" <<<"$names"; then break; fi
+  if names | grep -qx 'QElectroTech'; then break; fi
   sleep 1
 done
-# Give the window the time to draw the diagram before the screenshot.
-sleep 5
-names="$(xdotool search --onlyvisible --name '.' getwindowname %@ 2>/dev/null || true)"
+# Give the window the time to read the project and draw the diagram.
+sleep 8
 import -window root "$shot" || true
-kill "$pid" 2>/dev/null || true
 echo "The visible windows:"
-echo "$names"
-echo "The log of QElectroTech:"
-cat qelectrotech.log
-if ! grep -qi -- "$title" <<<"$names"; then
-  echo "No window of QElectroTech names the project \"$title\"."
-  exit 1
-fi
-if grep -Eqi 'error|erreur|fail|chec|impossible' <<<"$names"; then
+names
+if names | grep -Eqi 'error|erreur|fail|chec|impossible'; then
   echo "QElectroTech shows an error window."
+  kill "$pid" 2>/dev/null || true
   exit 1
 fi
-echo "QElectroTech opened the project."
+# Save As: Ctrl+Shift+S opens the file dialog; the path goes into its name field.
+window="$(xdotool search --onlyvisible --name '^QElectroTech$' | head -1)"
+xdotool windowactivate --sync "$window" key --clearmodifiers ctrl+shift+s
+sleep 3
+import -window root "${shot%.png}-save-as.png" || true
+xdotool key --clearmodifiers ctrl+a
+xdotool type --delay 20 "$copy"
+xdotool key --clearmodifiers Return
+for _ in $(seq 1 30); do
+  if [ -s "$copy" ]; then break; fi
+  sleep 1
+done
+sleep 2
+kill "$pid" 2>/dev/null || true
+echo "The log of QElectroTech:"
+grep -v 'Driver not loaded' qelectrotech.log || true
+if [ ! -s "$copy" ]; then
+  echo "QElectroTech did not save the copy $copy."
+  exit 1
+fi
+echo "QElectroTech opened the project and saved it as $copy ($(stat -c %s "$copy") bytes)."

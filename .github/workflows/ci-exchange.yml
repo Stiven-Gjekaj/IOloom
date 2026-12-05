@@ -34,7 +34,7 @@ jobs:
       - name: Install QElectroTech, LibreCAD, and the tools of the checks
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qelectrotech librecad xvfb xdotool imagemagick poppler-utils
+          sudo apt-get install -y --no-install-recommends qelectrotech libqt5sql5-sqlite librecad xvfb xdotool imagemagick poppler-utils
           dpkg -s qelectrotech librecad | grep -E '^(Package|Version):'
 
       - name: Read projects that QElectroTech wrote
@@ -48,8 +48,11 @@ jobs:
       - name: Write the Tank Fill example as .qet and DXF
         run: EXCHANGE_SAMPLES_DIR="$SAMPLES" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'writes the Tank Fill' --maxWorkers=1
 
-      - name: Open the .qet export in QElectroTech
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-qelectrotech.sh "$SAMPLES/tank_fill.qet" "$SAMPLES/qelectrotech.png" "Tank Fill"
+      - name: Open the .qet export in QElectroTech, and save it again there
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-qelectrotech.sh "$SAMPLES/tank_fill.qet" "$SAMPLES/tank_fill-qelectrotech.qet" "$SAMPLES/qelectrotech.png"
+
+      - name: Open the project that QElectroTech saved in IOloom
+        run: QET_SAVED="$SAMPLES/tank_fill-qelectrotech.qet" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'QElectroTech saved' --maxWorkers=1
 
       - name: Open the DXF export in LibreCAD
         run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" scripts/ci/open-in-librecad.sh "$SAMPLES/tank_fill-sheet-1.dxf" "$SAMPLES/librecad.pdf"

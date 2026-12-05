@@ -6,7 +6,9 @@
 // - With EXCHANGE_SAMPLES_DIR set, it writes the Tank Fill example as `tank_fill.qet` and its
 //   sheet as `tank_fill-sheet-1.dxf`. The job then opens them in QElectroTech and LibreCAD.
 // - With QET_EXAMPLE set to a project that QElectroTech wrote, it reads that project.
-// With neither set, the tests do nothing.
+// - With QET_SAVED set to the Tank Fill export after QElectroTech saved it again, it reads it and
+//   finds each device and each wire of the example.
+// With none set, the tests do nothing.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
@@ -17,6 +19,7 @@ import { schematicToQet } from '../qet-project'
 
 const samples = process.env.EXCHANGE_SAMPLES_DIR
 const qetExample = process.env.QET_EXAMPLE
+const qetSaved = process.env.QET_SAVED
 
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
@@ -46,4 +49,13 @@ function tankFill() {
   expect(schematic.sheets.length).toBeGreaterThan(0)
   expect(schematic.sheets.flatMap((sh) => sh.placements).length).toBeGreaterThan(10)
   expect(schematic.sheets.flatMap((sh) => sh.wires).length).toBeGreaterThan(10)
+})
+;(qetSaved ? it : it.skip)('reads the Tank Fill project that QElectroTech saved, with each device and wire', () => {
+  const s = tankFill()
+  const { schematic, warnings } = qetToSchematic(readFileSync(qetSaved!, 'utf8'))
+  expect(warnings).toEqual([])
+  const designations = (x: typeof s) => x.devices.map((d) => d.designation).sort()
+  expect(designations(schematic)).toEqual(designations(s))
+  expect(schematic.sheets[0].placements).toHaveLength(s.sheets[0].placements.length)
+  expect(schematic.sheets[0].wires).toHaveLength(s.sheets[0].wires.length)
 })
