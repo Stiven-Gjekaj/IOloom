@@ -110,6 +110,16 @@ describe('the schematic files', () => {
     expect(dropDeadSignalLinks(sample())).toEqual(sample())
   })
 
+  it('keeps the board in ioloom.json, and reads a file with no board as no board', () => {
+    const s = { ...sample(), board: 'raspberry-pi-openplc' }
+    const files = toFiles(s)
+    expect(JSON.parse(files[ROOT_FILE])).toMatchObject({ board: 'raspberry-pi-openplc' })
+    expect(fromFiles(files).board).toBe('raspberry-pi-openplc')
+    const none = toFiles(sample())
+    expect(JSON.parse(none[ROOT_FILE])).not.toHaveProperty('board')
+    expect(fromFiles(none)).not.toHaveProperty('board')
+  })
+
   it('reads a project from IOloom 0.3, which has no signal file, with no signals', () => {
     const files = toFiles(sample())
     delete files[SIGNALS_FILE]

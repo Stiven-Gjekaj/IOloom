@@ -134,6 +134,8 @@ export interface Schematic {
   signals: Signal[]
   /** The tanks of the plant model. */
   tanks: Tank[]
+  /** The ID of the real board that the PLC I/O cards link to. Not set when no board is chosen. */
+  board?: string
 }
 
 const point = z.object({ x: z.number(), y: z.number() })
@@ -199,7 +201,7 @@ const tankSchema = z.object({
 })
 
 const version = z.number().int().positive()
-const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
+const rootFile = z.object({ formatVersion: version, sheets: z.array(id), board: id.optional() })
 const devicesFile = z.object({ formatVersion: version, devices: z.array(deviceSchema) })
 const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
 const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
@@ -276,7 +278,11 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 export function toFiles(s: Schematic): Record<string, string> {
   const files: Record<string, string> = {}
   const devices = usedDeviceIds(s)
-  files[ROOT_FILE] = json({ formatVersion: FORMAT_VERSION, sheets: s.sheets.map((sh) => sh.id) })
+  files[ROOT_FILE] = json({
+    formatVersion: FORMAT_VERSION,
+    sheets: s.sheets.map((sh) => sh.id),
+    ...(s.board ? { board: s.board } : {}),
+  })
   files[DEVICES_FILE] = json({ formatVersion: FORMAT_VERSION, devices: s.devices.filter((d) => devices.has(d.id)) })
   files[SIGNALS_FILE] = json({ formatVersion: FORMAT_VERSION, signals: s.signals })
   for (const sheet of s.sheets) files[sheetPath(sheet.id)] = json({ formatVersion: FORMAT_VERSION, sheet })
@@ -349,7 +355,8 @@ export function fromFiles(files: Record<string, string>): Schematic {
     .filter((p) => p.startsWith('plant/'))
     .sort()
     .map((p) => parse(tankFile, files, p).tank)
-  return { devices, sheets, symbols, signals, tanks }
+  // A project from IOloom 1.0 or before has no board.
+  return { devices, sheets, symbols, signals, tanks, ...(root.board ? { board: root.board } : {}) }
 }
 
 export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })
