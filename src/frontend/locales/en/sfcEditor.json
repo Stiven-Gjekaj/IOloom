@@ -1,0 +1,73 @@
+{
+  "elements": {
+    "step": "Step",
+    "transition": "Transition",
+    "jump": "Jump",
+    "selection-divergence": "Alternative branch",
+    "selection-convergence": "Alternative join",
+    "simultaneous-divergence": "Parallel branch",
+    "simultaneous-convergence": "Parallel join"
+  },
+  "add": {
+    "step": "Add a step after the selected element",
+    "transition": "Add a transition after the selected element",
+    "jump": "Add a jump after the selected element",
+    "selection-divergence": "Add an alternative branch after the selected step",
+    "selection-convergence": "Add the join of an alternative branch",
+    "simultaneous-divergence": "Add a parallel branch after the selected transition",
+    "simultaneous-convergence": "Add the join of a parallel branch"
+  },
+  "hint": "Select an element, then add the next one. Drag from a dot to a dot to connect.",
+  "properties": "Properties",
+  "remove": "Remove",
+  "invalidIdentifier": "Use letters, digits and single underscores. Start with a letter.",
+  "connectRefused": "These elements cannot be connected",
+  "pasteFailed": "The clipboard does not hold SFC elements",
+  "noPou": "The POU does not exist.",
+  "jumpTo": "Jump to step {{step}}",
+  "legacy": {
+    "message": "This SFC body comes from an older version and is not a chart.",
+    "start": "Replace it with a new chart"
+  },
+  "step": {
+    "title": "Step",
+    "name": "Name",
+    "nameTaken": "Another step has this name.",
+    "initial": "Initial step",
+    "actions": "Actions",
+    "qualifier": "Qualifier",
+    "actionName": "Action",
+    "actionNameHint": "BOOL variable or named action",
+    "duration": "Time",
+    "durationHint": "Write a time such as T#5s.",
+    "addAction": "Add an action"
+  },
+  "qualifiers": {
+    "N": "N: active while the step is active",
+    "S": "S: set, stays active until an R",
+    "R": "R: reset an action that S set",
+    "P": "P: active for one scan when the step starts",
+    "L": "L: active for a time, at most while the step is active",
+    "D": "D: active after a time, while the step is active"
+  },
+  "transition": {
+    "title": "Transition",
+    "condition": "Condition (ST)",
+    "empty": "Write a condition.",
+    "help": "A BOOL expression in Structured Text, for example X0 AND NOT LS1, or Hap.T >= T#5s."
+  },
+  "jump": {
+    "title": "Jump",
+    "target": "Go to step"
+  },
+  "branch": {
+    "count": "Number of branches"
+  },
+  "namedActions": {
+    "title": "Named actions",
+    "help": "A step runs the ST body of a named action through an action with its name. Select an element to edit it.",
+    "name": "Action name",
+    "body": "Action body (ST)",
+    "add": "Add a named action"
+  }
+}

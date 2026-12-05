@@ -10,12 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../../../../_a
 import { IntervalModal } from '../interval-model'
 import { NewProjectStore } from '../store'
 import { useCreateProjectSubmit } from '../use-create-project-submit'
-{
-  /** TODO: Need to be implemented - Sequential Functional Chart and Functional Block Diagram */
-}
 const BlockedLanguagesStyles = {
-  'Sequential Functional Chart':
-    'hover:bg-white dark:hover:bg-neutral-950 cursor-not-allowed pointer-events-none opacity-30',
+  'Sequential Functional Chart': '',
   'Functional Block Diagram': '',
   'Ladder Diagram': '',
   'Structured Text': '',
