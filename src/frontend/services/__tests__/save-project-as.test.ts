@@ -10,6 +10,7 @@
 
 import type { PlatformCapabilities } from '../../../middleware/shared/ports/platform-capabilities'
 import type { ProjectPort } from '../../../middleware/shared/ports/project-port'
+import * as schematicProject from '../../../ioloom/seams/schematic-project'
 import type { OpenPLCStore } from '../../store'
 import { createPouObject } from '../../store/slices/shared/utils'
 import { createTestStore } from '../../store/testing'
@@ -162,6 +163,55 @@ describe('replacing a project (upstream issue 1342)', () => {
 
     expect(written?.pouFiles?.map((file) => file.relativePath)).toContain('pous/programs/MainProgram.st')
     expect(written?.deletions).toEqual(['pous/programs/OldProgram.st'])
+  })
+
+  it('deletes the single loaded files of the replaced project that this project does not write', async () => {
+    // A PLC project writes the two device files, and no library.json. The library.json of a
+    // replaced library would turn the next open into a library, so it goes.
+    let written: { deletions?: string[] } | undefined
+    const port = makePort({
+      pickSaveAsPath: () =>
+        Promise.resolve({
+          success: true,
+          path: '/projects/old',
+          replacesProject: true,
+          replacedFiles: ['library.json', 'devices/configuration.json', 'devices/pin-mapping.json'],
+        }),
+      saveProject: (files) => {
+        written = files
+        return Promise.resolve({ success: true })
+      },
+    })
+
+    await executeSaveProjectAs(store, port, capabilities)
+
+    expect(written?.deletions).toEqual(['library.json'])
+  })
+
+  it('tells the schematic save that it replaces a project, so the old schematic goes', async () => {
+    const saveSchematicAs = jest.spyOn(schematicProject, 'saveSchematicAs').mockResolvedValue(null)
+    const port = makePort({
+      pickSaveAsPath: () =>
+        Promise.resolve({ success: true, path: '/projects/old', replacesProject: true, replacedFiles: [] }),
+    })
+
+    await executeSaveProjectAs(store, port, capabilities)
+
+    expect(saveSchematicAs).toHaveBeenCalledWith('/projects/old', { replacesProject: true })
+    saveSchematicAs.mockRestore()
+  })
+
+  it('does not tell the schematic save that it replaces a project for an empty folder', async () => {
+    const saveSchematicAs = jest.spyOn(schematicProject, 'saveSchematicAs').mockResolvedValue(null)
+    const port = makePort({
+      pickSaveAsPath: () =>
+        Promise.resolve({ success: true, path: '/new/empty', replacesProject: false, replacedFiles: [] }),
+    })
+
+    await executeSaveProjectAs(store, port, capabilities)
+
+    expect(saveSchematicAs).toHaveBeenCalledWith('/new/empty', { replacesProject: false })
+    saveSchematicAs.mockRestore()
   })
 
   it('shows the refusal of a folder with unrelated files and writes nothing', async () => {

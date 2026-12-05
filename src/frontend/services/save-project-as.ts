@@ -53,8 +53,13 @@ export async function executeSaveProjectAs(
 
   // Save As has its own picker where the platform gives one: it also accepts the
   // folder of a project, after the user confirms the replacement (upstream issue 1342).
-  const picked: { success: boolean; path?: string; replacedFiles?: string[]; error?: PickError } =
-    projectPort.pickSaveAsPath ? await projectPort.pickSaveAsPath() : await projectPort.pickPath()
+  const picked: {
+    success: boolean
+    path?: string
+    replacesProject?: boolean
+    replacedFiles?: string[]
+    error?: PickError
+  } = projectPort.pickSaveAsPath ? await projectPort.pickSaveAsPath() : await projectPort.pickPath()
   if (!picked.success || !picked.path) {
     // Cancelling is an ordinary outcome and says nothing to the user.
     if (picked.error) {
@@ -80,9 +85,11 @@ export async function executeSaveProjectAs(
   const serverFiles = toEntries(contents, 'devices/servers/')
   const remoteDeviceFiles = toEntries(contents, 'devices/remote/')
   const dataTypeFiles = toEntries(contents, 'datatypes/')
-  const writtenPaths = new Set(
-    [...pouFiles, ...serverFiles, ...remoteDeviceFiles, ...dataTypeFiles].map((entry) => entry.relativePath),
-  )
+  const singleFiles = ['devices/configuration.json', 'devices/pin-mapping.json', 'library.json']
+  const writtenPaths = new Set([
+    ...singleFiles.filter((relativePath) => contents[relativePath] !== undefined),
+    ...[...pouFiles, ...serverFiles, ...remoteDeviceFiles, ...dataTypeFiles].map((entry) => entry.relativePath),
+  ])
 
   const files = {
     projectPath: picked.path,
@@ -126,7 +133,9 @@ export async function executeSaveProjectAs(
   }
 
   // IOloom: the schematic goes into the new folder too, before the project adopts it.
-  const schematicError = await saveSchematicAs(picked.path)
+  // When it replaces a project, the schematic is written even with no sheet, so the
+  // schematic of the old project goes too.
+  const schematicError = await saveSchematicAs(picked.path, { replacesProject: picked.replacesProject === true })
   if (schematicError) {
     toast({ title: 'Schematic not saved', description: schematicError, variant: 'fail' })
   }
