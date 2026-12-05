@@ -259,6 +259,7 @@ class ProjectService {
               serverFiles: [],
               remoteDeviceFiles: [],
               dataTypeFiles: [],
+              hmiFiles: [],
               pendingPlcopenSource: v3Source,
             },
           }
