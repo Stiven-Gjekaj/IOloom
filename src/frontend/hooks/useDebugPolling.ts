@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
+import { remoteIoDebugKeys } from '../../ioloom/seams/remote-io-run'
 import { onSchematicSignalsChange, schematicDebugKeys } from '../../ioloom/seams/schematic-live'
 import type { DebugTreeNode } from '../../middleware/shared/ports/types'
 import { useCapabilities, useDebugger } from '../../middleware/shared/providers'
@@ -97,6 +98,11 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   const debugExpandedNodes = useOpenPLCStore(useCallback((s) => s.workspace.debugExpandedNodes, []))
   const debugGraphList = useOpenPLCStore(useCallback((s) => s.workspace.debugGraphList, []))
   const fbSelectedInstance = useOpenPLCStore(useCallback((s) => s.workspace.fbSelectedInstance, []))
+  // The IOloom remote I/O of the simulator polls the global variables of its outputs.
+  const remoteDevices = useOpenPLCStore(useCallback((s) => s.project.data.remoteDevices, []))
+  const globalVariables = useOpenPLCStore(
+    useCallback((s) => s.project.data.configurations.resource.globalVariables, []),
+  )
 
   const pollingIntervalRef = useRef<number | null>(null)
   const staleCheckRef = useRef<number | null>(null)
@@ -128,7 +134,17 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   useEffect(() => {
     activeIndexesRef.current = null
     visibleVarsCacheRef.current = null
-  }, [pous, editorName, editorType, debugForcedVariables, debugExpandedNodes, debugGraphList, fbSelectedInstance])
+  }, [
+    pous,
+    editorName,
+    editorType,
+    debugForcedVariables,
+    debugExpandedNodes,
+    debugGraphList,
+    fbSelectedInstance,
+    remoteDevices,
+    globalVariables,
+  ])
 
   // The IOloom schematic polls the global variables of its signals while its tab is open.
   useEffect(
@@ -171,12 +187,10 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
     // Use cached active indexes — only rebuild when invalidation triggers change
     if (!activeIndexesRef.current) {
       const state = store.getState()
-      const { activeIndexes, cacheResult } = buildActiveIndexSet(
-        state,
-        allLeaves,
-        visibleVarsCacheRef.current,
-        schematicDebugKeys(state),
-      )
+      const { activeIndexes, cacheResult } = buildActiveIndexSet(state, allLeaves, visibleVarsCacheRef.current, [
+        ...schematicDebugKeys(state),
+        ...remoteIoDebugKeys(state),
+      ])
       if (cacheResult !== visibleVarsCacheRef.current) {
         visibleVarsCacheRef.current = cacheResult
       }
