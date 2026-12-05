@@ -559,20 +559,15 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           </span>
         )}
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
-        {(['pdf', 'svg', 'png'] as const).map((k) => (
-          <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
-            Export {k.toUpperCase()}
-          </button>
-        ))}
-        {/* The exchange with other tools and the reports open as a panel, so the tool bar keeps one row. */}
+        {/* The exports, the imports, and the reports open as a panel, so the tool bar keeps one row. */}
         <details className='relative'>
           <summary className={`${button} cursor-pointer list-none`}>Exchange</summary>
           <div
             role='group'
             aria-label='Exchange and reports'
-            className='absolute right-0 z-20 mt-1 flex w-56 flex-col gap-1 rounded border border-neutral-200 bg-white p-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-950'
+            className='absolute left-0 z-50 mt-1 flex w-56 flex-col gap-1 rounded border border-neutral-200 bg-white p-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-950'
           >
-            {(['dxf', 'qet'] as const).map((k) => (
+            {(['pdf', 'svg', 'png', 'dxf', 'qet'] as const).map((k) => (
               <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
                 Export {k.toUpperCase()}
               </button>

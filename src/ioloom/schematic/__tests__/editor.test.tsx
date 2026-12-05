@@ -122,6 +122,9 @@ describe('the schematic editor', () => {
     render(<SchematicEditor host={host} projectName='demo' />)
     place(200)
     await act(async () => {
+      screen.getByText('Exchange', { exact: true }).closest('details')!.open = true
+    })
+    await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Export SVG' }))
     })
     const [name, kind, data] = (host.saveExport as jest.Mock).mock.calls[0]

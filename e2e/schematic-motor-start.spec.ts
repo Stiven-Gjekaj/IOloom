@@ -147,6 +147,7 @@ test('a motor start circuit is drawn, saved, opened again, and exported to PDF',
     await app.evaluate(({ dialog }, path) => {
       dialog.showSaveDialog = (async () => ({ canceled: false, filePath: path })) as typeof dialog.showSaveDialog
     }, pdfPath)
+    await page.getByText('Exchange', { exact: true }).click()
     await page.getByRole('button', { name: 'Export PDF', exact: true }).click()
     await expect(page.getByRole('status')).toContainText('Exported to', { timeout: 30000 })
     const pdf = await PDFDocument.load(readFileSync(pdfPath))
