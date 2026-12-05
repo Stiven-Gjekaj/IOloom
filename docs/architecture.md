@@ -257,9 +257,15 @@ JSON with one file for each sheet gives small git diffs. Each file has a
     AutomationML interface class library. An InternalLink joins it to the
     channel of the PLC card and to the field device. The export writes the
     PLC address of the signal.
-  - A wire is an element with two ends. A tank has an interface for its fill
-    device, its drain device, each level switch, and its transmitter. An
+  - A wire is an element with two ends. A tank has an interface for each
+    fill device, each drain device, each level switch, each flow switch, and
+    its transmitter. A feedback has two interfaces: `Feedback<n>` to its
+    input device and `Feedback<n>Of` to the device that it reports. An
     InternalLink joins each one to its partner.
+  - A level switch interface holds its level, and its kind (`Below`) and
+    contact (`Contact`) when they are set. The transmitter interface holds
+    its live zero (`Min`) and its full value (`Max`). The demand profile of a
+    tank is a nested attribute, with `Repeat` and one `Step<n>` for each step.
   - The file holds the parts of the AutomationML libraries that it uses.
   - The import reads the elements with an IOloom role. It keeps the IDs of
     the file, so it goes only into an empty schematic. It names each element
