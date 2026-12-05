@@ -22,6 +22,10 @@ const FLASH_SIZE_BYTES = 256 * 1024
 // the expanded space so it actually uses it.
 const SRAM_BYTES = 0xff00
 
+// The first SRAM byte after the registers and the extended I/O. A power cycle keeps the bytes
+// from here to the end, and starts the registers and the I/O again.
+const SRAM_START = 0x200
+
 // SLEEP opcode -- the firmware inserts `__asm volatile("sleep")` at the end
 // of each loop() iteration. We detect it before execution and fast-forward
 // the clock to the next timer event, avoiding millions of idle cycles.
@@ -178,10 +182,30 @@ export class SimulatorModule {
    */
   loadAndRun(hexContent: string): void {
     this.stop()
+    this.boot(parseIntelHex(hexContent, FLASH_SIZE_BYTES), null)
+  }
 
-    const progMem = parseIntelHex(hexContent, FLASH_SIZE_BYTES)
+  /**
+   * IOloom: a power cycle of the simulated PLC. The CPU and its peripherals start again from
+   * reset with the same firmware, and the SRAM keeps its bytes, as a battery keeps the SRAM of a
+   * real board. The start code of the firmware sets each variable to its initial value again;
+   * only the `.noinit` section, where the simulator HAL keeps the RETAIN values, stays. The link
+   * to the debugger (onUartByte) stays too. Gives false when the simulator does not run.
+   */
+  powerCycle(): boolean {
+    if (!this.running || !this.cpu) return false
+    const progMem = this.cpu.progMem
+    const sram = this.cpu.data.slice(SRAM_START)
+    const onUartByte = this.onUartByte
+    this.stop()
+    this.onUartByte = onUartByte
+    this.boot(progMem, sram)
+    return true
+  }
 
+  private boot(progMem: Uint16Array, sram: Uint8Array | null): void {
     this.cpu = new CPU(progMem, SRAM_BYTES)
+    if (sram) this.cpu.data.set(sram, SRAM_START)
 
     // Instantiate peripherals -- they register read/write hooks on the CPU
     this._timer0 = new AVRTimer(this.cpu, mega2560Timer0Config)
