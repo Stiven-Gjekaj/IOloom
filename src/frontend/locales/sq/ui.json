@@ -39,7 +39,8 @@
   "common": {
     "cancel": "Anulo",
     "next": "Tjetër",
-    "previous": "Prapa"
+    "previous": "Prapa",
+    "create": "Krijo"
   },
   "build": {
     "options": "Mundësitë e ndërtimit",
@@ -72,5 +73,42 @@
     "coil": "Bobinë",
     "contact": "Kontakt",
     "deleteSelected": "Fshi elementet e zgjedhura"
+  },
+  "pou": {
+    "nameLabel": "Emri i POU-së:",
+    "nameExists": "Ky emër POU ekziston",
+    "nameRule": "Emri duhet të jetë në CamelCase, PascalCase ose snake_case",
+    "languageLabel": "Gjuha:",
+    "created": "POU u krijua",
+    "createdHelp": "POU-ja u krijua"
+  },
+  "pouType": {
+    "program": "Program",
+    "function": "Funksion",
+    "functionBlock": "Bllok funksional"
+  },
+  "tree": {
+    "dataTypes": "Tipet e të dhënave",
+    "globalVariables": "Variablat globale",
+    "functions": "Funksionet",
+    "functionBlocks": "Blloqet funksionale",
+    "interfaces": "Ndërfaqet",
+    "programs": "Programet",
+    "resource": "Burimi",
+    "device": "Pajisja",
+    "servers": "Serverët",
+    "remoteDevices": "Pajisjet në distancë",
+    "hmi": "HMI"
+  },
+  "variablesTable": {
+    "name": "Emri",
+    "class": "Klasa",
+    "flags": "Cilësuesit",
+    "type": "Tipi",
+    "location": "Vendndodhja",
+    "initialValue": "Vlera fillestare",
+    "documentation": "Përshkrimi",
+    "debug": "Korrigjo",
+    "add": "Shto variabël"
   }
 }

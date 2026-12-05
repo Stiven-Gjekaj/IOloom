@@ -39,7 +39,8 @@
   "common": {
     "cancel": "Cancel",
     "next": "Next",
-    "previous": "Prev"
+    "previous": "Prev",
+    "create": "Create"
   },
   "build": {
     "options": "Build options",
@@ -72,5 +73,42 @@
     "coil": "Coil",
     "contact": "Contact",
     "deleteSelected": "Delete selected elements"
+  },
+  "pou": {
+    "nameLabel": "POU name:",
+    "nameExists": "POU name already exists",
+    "nameRule": "Name must follow CamelCase, PascalCase, or snake_case",
+    "languageLabel": "Language:",
+    "created": "Pou created successfully",
+    "createdHelp": "The POU has been created"
+  },
+  "pouType": {
+    "program": "Program",
+    "function": "Function",
+    "functionBlock": "Function Block"
+  },
+  "tree": {
+    "dataTypes": "Data Types",
+    "globalVariables": "Global Variables",
+    "functions": "Functions",
+    "functionBlocks": "Function Blocks",
+    "interfaces": "Interfaces",
+    "programs": "Programs",
+    "resource": "Resource",
+    "device": "Device",
+    "servers": "Servers",
+    "remoteDevices": "Remote Devices",
+    "hmi": "HMI"
+  },
+  "variablesTable": {
+    "name": "Name",
+    "class": "Class",
+    "flags": "Flags",
+    "type": "Type",
+    "location": "Location",
+    "initialValue": "Initial Value",
+    "documentation": "Documentation",
+    "debug": "Debug",
+    "add": "Add variable"
   }
 }
