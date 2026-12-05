@@ -472,7 +472,12 @@ issue in this repository that names the upstream number.
    one exercise for P6.
 2. Code signing costs money: an Apple Developer ID is 99 USD each year, and a
    Windows certificate costs more. Do the releases stay unsigned?
-3. Which boards can the school buy or lend for P15?
-4. Who checks the Albanian terms of the interface in P14?
-5. Can you send a PLCopen XML export of the class project from Machine Expert
-   (Project, Export PLCopenXML) for P14? It is the test file for the import.
+3. Which boards can the school buy or lend for P15? Open on 2026-12-05: the
+   owner asks the teacher. The fallback is a Raspberry Pi with the OpenPLC
+   Runtime.
+4. The Albanian terms of the interface in P14: the owner reads the word list
+   and uses the terms of the course.
+5. A PLCopen XML export of the class project from Machine Expert (Project,
+   Export PLCopenXML) for P14. Machine Expert runs only on Windows, so the
+   export comes from a lab PC when one is free. It is optional: without it,
+   the import test uses the CODESYS dialect that P7 already tests.
