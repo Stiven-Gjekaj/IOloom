@@ -19,8 +19,8 @@
  *     expression, for red/valid validation.
  */
 
-import { directAddressType, isDirectAddress } from '../../ioloom/program/direct-addresses'
 import type { PLCVariable } from '../../middleware/shared/ports/types'
+import { directAddressType, isDirectAddress } from '../../middleware/shared/utils/direct-addresses'
 import type { OpenPLCStore } from '../store'
 import type { BoundBlockPin } from '../utils/PLC/validate-variable-type'
 import {

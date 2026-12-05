@@ -17,8 +17,8 @@
  * unless the user switches tabs or FB instance selection.
  */
 
-import { directAddresses } from '../../ioloom/program/st-lexer'
 import type { FbInstanceInfo, PLCGlobalVariableList, PLCPou } from '../../middleware/shared/ports/types'
+import { directAddresses } from '../../middleware/shared/utils/direct-addresses'
 import { globalVariableListExternals } from './debug-global-variable-lists'
 import { buildGlobalCompositeKey, resolveDebugKey } from './debug-variable-finder'
 import { edgeTriggerInstanceName, edgeTriggerTypeForVariant } from './PLC/edge-trigger-instance'

@@ -7,8 +7,12 @@
  * POUs, because the variable is global.
  */
 
-import { directAddressType, isDirectAddress, normalizeDirectAddress } from '../../ioloom/program/direct-addresses'
 import type { DebugTreeNode, PLCVariable } from '../../middleware/shared/ports/types'
+import {
+  directAddressType,
+  isDirectAddress,
+  normalizeDirectAddress,
+} from '../../middleware/shared/utils/direct-addresses'
 import type { DebugVariableEntry } from './debug-parser'
 import { buildGlobalCompositeKey, buildGlobalDebugPath } from './debug-variable-finder'
 

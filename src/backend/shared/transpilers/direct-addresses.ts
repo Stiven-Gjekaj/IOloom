@@ -22,7 +22,7 @@ import {
   directAddressType,
   normalizeDirectAddress,
   rewriteDirectAddressesInText,
-} from '../../../ioloom/program/direct-addresses'
+} from '../../../middleware/shared/utils/direct-addresses'
 import type { TranspileBody, TranspilePou, TranspileProject, TranspileVariable } from './st-transpiler/types'
 import type { RFNode } from './st-transpiler/walker/types'
 

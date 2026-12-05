@@ -5,7 +5,11 @@
 
 export { type DebugVariableEntry } from './debug-parser'
 
-import { directAddressTarget, isDirectAddress, normalizeDirectAddress } from '../../ioloom/program/direct-addresses'
+import {
+  directAddressTarget,
+  isDirectAddress,
+  normalizeDirectAddress,
+} from '../../middleware/shared/utils/direct-addresses'
 import type { DebugVariableEntry } from './debug-parser'
 
 export interface PLCInstanceMapping {

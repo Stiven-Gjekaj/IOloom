@@ -1,4 +1,5 @@
 import {
+  directAddresses,
   directAddressTarget,
   directAddressType,
   directAddressVariableName,
@@ -6,6 +7,33 @@ import {
   normalizeDirectAddress,
   rewriteDirectAddressesInText,
 } from '../direct-addresses'
+
+describe('the scan of direct addresses', () => {
+  it('gives the direct addresses with their line and column', () => {
+    const text = '%QX0.0 := (%IX0.0 AND %ix0.1);\n  T1(IN := %IX0.0, PT := T#5S);\nw := %IW100 + %MD3;\n'
+    expect(directAddresses(text).map((a) => [a.address, a.offset, a.line, a.column])).toEqual([
+      ['%QX0.0', 0, 1, 1],
+      ['%IX0.0', 11, 1, 12],
+      ['%ix0.1', 22, 1, 23],
+      ['%IX0.0', 42, 2, 12],
+      ['%IW100', 68, 3, 6],
+      ['%MD3', 77, 3, 15],
+    ])
+  })
+
+  it('does not see an address in a comment, a string, or a pragma, nor an address that is not complete', () => {
+    const text = [
+      "(* %IX0.0 (* %IX0.1 *) *) msg := '%IX0.2 $' %IX0.8'; w := \"%IX0.3\";",
+      '// %IX0.4',
+      '/* %IX0.5 */ {%IX0.6} x AT %IX* : BOOL; t := T#5s;',
+    ].join('\n')
+    expect(directAddresses(text)).toEqual([])
+  })
+
+  it('reads an address as one token in IL', () => {
+    expect(directAddresses('LD %IX0.0\nST %QX0.1.2\nANDN Start').map((a) => a.address)).toEqual(['%IX0.0', '%QX0.1.2'])
+  })
+})
 
 describe('the variables behind direct addresses', () => {
   it('knows a complete direct address', () => {

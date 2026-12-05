@@ -6,13 +6,13 @@
  * document names the hidden variable, and `DIRECT_ADDRESSES_URI` declares it.
  */
 
+import type { PLCPou } from '../../../middleware/shared/ports/types'
 import {
+  directAddresses,
   directAddressType,
   directAddressVariableName,
   rewriteDirectAddressesInText,
-} from '../../../ioloom/program/direct-addresses'
-import { directAddresses } from '../../../ioloom/program/st-lexer'
-import type { PLCPou } from '../../../middleware/shared/ports/types'
+} from '../../../middleware/shared/utils/direct-addresses'
 
 /**
  * The POU document with the hidden name in place of each direct address of the body. The declarations before
