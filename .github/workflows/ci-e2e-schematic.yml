@@ -99,8 +99,8 @@ jobs:
             https://raw.githubusercontent.com/beremiz/beremiz/b857b7f7552de165a3755022aac30c6624feb412/plcopen/tc6_xml_v201.xsd
           echo "591b92ba65018a77c32ab9e606abf27bd810cb1f7761d972a85689531c51e20f  $RUNNER_TEMP/tc6_xml_v201.xsd" | sha256sum --check
 
-      - name: Run the schematic, PLCopen and SFC specs
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test schematic- plcopen- sfc-
+      - name: Run the schematic, PLCopen, single-stepping and SFC specs
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test schematic- plcopen- scan-stepping-simulator sfc-
         env:
           NODE_ENV: production
           OPENPLC_E2E_SOURCE_USER_DATA: ${{ runner.temp }}/editor-profile
