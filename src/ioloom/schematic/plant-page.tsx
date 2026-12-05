@@ -202,6 +202,18 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
   const litres = level ?? t.initial
   const percent = Math.round(levelPercent(t, litres))
   const set = (f: (x: Tank) => Tank) => setTank(t.id, f)
+  // A default value stays out of the file, so the file of a plain switch does not change.
+  const setSwitch = (i: number, change: { below?: boolean; contact?: 'NO' | 'NC' }) =>
+    set((x) => ({
+      ...x,
+      switches: x.switches.map((y, k) => {
+        if (k !== i) return y
+        const next = { ...y, ...change }
+        if (!next.below) delete next.below
+        if (next.contact !== 'NC') delete next.contact
+        return next
+      }),
+    }))
   return (
     <section
       aria-label={`Tank ${t.name}`}
@@ -293,7 +305,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           />
         )}
         <div className='flex w-full flex-col gap-1'>
-          <p className='font-caption text-[10px] font-medium'>Level switches (TRUE at or above the level)</p>
+          <p className='font-caption text-[10px] font-medium'>Level switches</p>
           {t.switches.map((sw, i) => (
             <div key={i} className='flex items-end gap-2'>
               <DeviceSelect
@@ -317,6 +329,30 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
                   set((x) => ({ ...x, switches: x.switches.map((y, k) => (k === i ? { ...y, at: v } : y)) }))
                 }
               />
+              <label className={labelText}>
+                {`Switch ${i + 1} operates`}
+                <select
+                  aria-label={`Switch ${i + 1} operates`}
+                  className={`${input} w-28`}
+                  value={sw.below ? 'below' : 'above'}
+                  onChange={(e) => setSwitch(i, { below: e.target.value === 'below' })}
+                >
+                  <option value='above'>At or above</option>
+                  <option value='below'>Below</option>
+                </select>
+              </label>
+              <label className={labelText}>
+                {`Switch ${i + 1} contact`}
+                <select
+                  aria-label={`Switch ${i + 1} contact`}
+                  className={`${input} w-36`}
+                  value={sw.contact ?? 'NO'}
+                  onChange={(e) => setSwitch(i, { contact: e.target.value === 'NC' ? 'NC' : 'NO' })}
+                >
+                  <option value='NO'>Normally open</option>
+                  <option value='NC'>Normally closed</option>
+                </select>
+              </label>
             </div>
           ))}
           <div className='flex gap-1'>

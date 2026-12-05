@@ -266,6 +266,12 @@ describe('the schematic editor', () => {
     fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: k1 } })
     fireEvent.click(screen.getByRole('button', { name: 'Add switch' }))
     expect(tank()).toMatchObject({ fillDeviceIds: [k1], switches: [{ deviceId: k1, at: 50 }] })
+    // A low level switch with a normally closed contact.
+    fireEvent.change(screen.getByLabelText('Switch 1 operates'), { target: { value: 'below' } })
+    fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NC' } })
+    expect(tank().switches).toEqual([{ deviceId: k1, at: 50, below: true, contact: 'NC' }])
+    fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NO' } })
+    expect(tank().switches).toEqual([{ deviceId: k1, at: 50, below: true }])
     // A second fill device, for example the second pump of a pump station.
     fireEvent.change(screen.getByLabelText('Fill device 2'), { target: { value: k1 } })
     expect(tank().fillDeviceIds).toEqual([k1, k1])
@@ -290,7 +296,7 @@ describe('the schematic editor', () => {
 
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 9; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 12; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
   })
