@@ -338,6 +338,31 @@ describe.each(['darwin', 'win32', 'linux'] as const)('%s course mode', (platform
   })
 })
 
+describe.each(['darwin', 'win32', 'linux'] as const)('%s language', (platform) => {
+  beforeEach(() => setPlatform(platform))
+
+  it('the Display menu shows each language by its own name and stores the choice', async () => {
+    const language = { get: jest.fn(() => 'sq' as const), set: jest.fn(), onChange: jest.fn() }
+    // @ts-expect-error: a BrowserWindow stand-in with only what MenuBuilder touches
+    const window: BrowserWindow = mainWindow
+    await new MenuBuilder(window, undefined, undefined, undefined, undefined, language).buildMenu()
+
+    const menu = lastMenu()
+    expect(menu.get('ioloom:menu.language')?.enabled).toBe(true)
+    expect(menu.get('English')).toMatchObject({ type: 'radio', checked: false })
+    expect(menu.get('Shqip')).toMatchObject({ type: 'radio', checked: true })
+    // @ts-expect-error: the handler ignores the item, window and event Electron passes
+    menu.get('English')?.click?.()
+    expect(language.set).toHaveBeenCalledWith('en')
+  })
+
+  it('the Language menu is off when there is no setting', async () => {
+    await newBuilder().buildMenu()
+
+    expect(lastMenu().get('ioloom:menu.language')?.enabled).toBe(false)
+  })
+})
+
 describe.each(['darwin', 'win32', 'linux'] as const)('%s window zoom', (platform) => {
   beforeEach(() => setPlatform(platform))
 

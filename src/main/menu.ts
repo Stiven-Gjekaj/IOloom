@@ -1,9 +1,12 @@
 import { i18n } from '@root/frontend/locales/i18n'
 import { BrowserWindow, Menu, MenuItemConstructorOptions, nativeTheme, shell } from 'electron'
 
+import { LANGUAGE_NAMES, LANGUAGES } from '../frontend/locales/languages'
+
 import { ProjectService } from '../backend/editor/services'
 import type { AutosaveSetting } from './modules/autosave'
 import type { CourseModeSetting } from './modules/course-mode'
+import type { LanguageSetting } from './modules/language'
 import { store } from './modules/store'
 import type { UiZoomSetting } from './modules/ui-zoom'
 import type { UpdateService } from './modules/updater'
@@ -26,6 +29,7 @@ export default class MenuBuilder {
   private autosave: AutosaveSetting | undefined
   private courseMode: CourseModeSetting | undefined
   private uiZoom: UiZoomSetting | undefined
+  private language: LanguageSetting | undefined
   private projectOpen = false
   /** Whether a debug session is open, which makes the editing menu items read-only. */
   private debuggerActive = false
@@ -58,6 +62,7 @@ export default class MenuBuilder {
     autosave?: AutosaveSetting,
     courseMode?: CourseModeSetting,
     uiZoom?: UiZoomSetting,
+    language?: LanguageSetting,
   ) {
     this.mainWindow = mainWindow
     this.projectService = new ProjectService(mainWindow)
@@ -65,6 +70,22 @@ export default class MenuBuilder {
     this.autosave = autosave
     this.courseMode = courseMode
     this.uiZoom = uiZoom
+    this.language = language
+  }
+
+  /** The language of the interface (roadmap P14). Each language shows its own name. */
+  private languageItem(): MenuItemConstructorOptions {
+    const language = this.language
+    return {
+      label: i18n.t('ioloom:menu.language'),
+      enabled: language !== undefined,
+      submenu: LANGUAGES.map((code) => ({
+        label: LANGUAGE_NAMES[code],
+        type: 'radio' as const,
+        checked: (language?.get() ?? 'en') === code,
+        click: () => language?.set(code),
+      })),
+    }
   }
 
   /**
@@ -611,6 +632,7 @@ export default class MenuBuilder {
           click: () => this.updateAppTheme(),
         },
         this.courseModeItem(),
+        this.languageItem(),
         ...this.developerMenuItems(),
       ],
     }
@@ -929,6 +951,7 @@ export default class MenuBuilder {
             click: () => this.updateAppTheme(),
           },
           this.courseModeItem(),
+          this.languageItem(),
           ...this.developerMenuItems(),
         ],
       },

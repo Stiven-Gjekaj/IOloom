@@ -1,3 +1,4 @@
+import { i18n } from '@root/frontend/locales/i18n'
 import { hasOpenEditSessions, releaseAllEditSessions } from '@root/backend/editor/edge-edit-sessions'
 import { isWebUrl } from '@root/backend/editor/utils/is-web-url'
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, shell } from 'electron'
@@ -35,6 +36,7 @@ import { applyHiddenWindowsMode } from './hidden-windows'
 import MenuBuilder from './menu'
 import { createAutosaveSetting } from './modules/autosave'
 import { createCourseModeSetting } from './modules/course-mode'
+import { createLanguageSetting } from './modules/language'
 import { registerExampleProjects } from './modules/examples'
 import MainProcessBridge from './modules/ipc/main'
 import { createQuitCoordinator } from './modules/lifecycle/quit-coordinator'
@@ -68,6 +70,8 @@ const updateService = createElectronUpdateService({
 const autosaveSetting = createAutosaveSetting(() => mainWindow)
 const courseModeSetting = createCourseModeSetting(() => mainWindow)
 const uiZoomSetting = createUiZoomSetting(() => mainWindow)
+const languageSetting = createLanguageSetting(() => mainWindow)
+void i18n.changeLanguage(languageSetting.get())
 registerPrintFonts()
 registerExampleProjects()
 // The menu of the current window. macOS can create the window again, so the listener below reads this.
@@ -75,6 +79,10 @@ let activeMenuBuilder: MenuBuilder | undefined
 // The native checkbox must show a change made from the in-app menu.
 autosaveSetting.onChange(() => void activeMenuBuilder?.buildMenu())
 courseModeSetting.onChange(() => void activeMenuBuilder?.buildMenu())
+// The native menu takes the new language at once.
+languageSetting.onChange((language) => {
+  void i18n.changeLanguage(language).then(() => activeMenuBuilder?.buildMenu())
+})
 const quitCoordinator = createQuitCoordinator({
   platform: process.platform,
   getWindow: () => mainWindow,
@@ -376,7 +384,14 @@ const createMainWindow = async () => {
     return { action: 'deny' }
   })
 
-  const menuBuilder = new MenuBuilder(mainWindow, updateService, autosaveSetting, courseModeSetting, uiZoomSetting)
+  const menuBuilder = new MenuBuilder(
+    mainWindow,
+    updateService,
+    autosaveSetting,
+    courseModeSetting,
+    uiZoomSetting,
+    languageSetting,
+  )
   void menuBuilder.buildMenu()
   activeMenuBuilder = menuBuilder
 
