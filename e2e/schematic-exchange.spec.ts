@@ -34,8 +34,9 @@ test('the schematic goes out as .qet and DXF, the .qet comes back, and a report 
     await page.getByLabel('Example projects').getByText('Tank Fill', { exact: true }).click({ timeout: 60000 })
     await page.getByRole('button', { name: 'Open schematic' }).click({ timeout: 30000 })
     await expect(page.getByTestId('schematic-canvas')).toBeVisible({ timeout: 30000 })
-    const sheets = page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')
-    await expect(sheets).toHaveCount(1)
+    // The tab list holds the tabs of the sheets and the Signals and Plant tabs.
+    const tabs = page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')
+    const before = await tabs.count()
 
     // The exchange and the reports are in the Exchange panel of the tool bar.
     await page.getByText('Exchange', { exact: true }).click()
@@ -55,7 +56,7 @@ test('the schematic goes out as .qet and DXF, the .qet comes back, and a report 
     await stubDialogs(app, qet)
     await page.getByRole('button', { name: 'Import QET', exact: true }).click()
     await expect(status(page)).toContainText('Imported tank_fill.qet: 1 sheet.', { timeout: 30000 })
-    await expect(sheets).toHaveCount(2)
+    await expect(tabs).toHaveCount(before + 1)
     await expect(page.locator('g[data-designation="-B4"]')).toHaveCount(1)
 
     const xlsx = join(root, 'parts.xlsx')
