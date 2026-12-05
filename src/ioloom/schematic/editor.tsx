@@ -736,7 +736,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       {s.page === 'signals' ? (
         <SignalTable host={host} projectName={projectName} />
       ) : s.page === 'plant' ? (
-        <PlantPage />
+        <PlantPage host={host} />
       ) : (
         <div className='flex min-h-0 flex-1'>
           <SchematicCanvas view={view} onView={setView} onSize={onSize} />

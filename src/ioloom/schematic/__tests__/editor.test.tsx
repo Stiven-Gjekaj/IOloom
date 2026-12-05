@@ -330,10 +330,28 @@ describe('the schematic editor', () => {
     expect(screen.getByRole('status', { name: 'Plant state' }).textContent).toBe('The plant runs.')
     act(() => plantView.setState({ levels: new Map(), running: false }))
 
+    // A window with no simulator has no power cycle.
+    expect(screen.queryByRole('button', { name: 'Power cycle' })).toBeNull()
+
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
       for (let i = 0; i < 19; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
+  })
+
+  it('does a power cycle of the simulator from the Plant page while a debug session runs', async () => {
+    const powerCycle = jest.fn(async () => true)
+    render(<SchematicEditor host={{ ...host, powerCycle }} projectName='demo' />)
+    act(() => schematicStore.getState().setPage('plant'))
+    const button = screen.getByRole('button', { name: 'Power cycle' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    act(() => liveView.setState({ online: true, values: new Map() }))
+    expect(button.disabled).toBe(false)
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(powerCycle).toHaveBeenCalledTimes(1)
+    act(() => liveView.setState({ online: false, values: new Map() }))
   })
 })

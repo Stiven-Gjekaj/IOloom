@@ -5,7 +5,9 @@ import { useStore } from 'zustand'
 
 import { demandFlow, levelPercent, newTank } from '../model/plant'
 import type { Demand, Schematic, Tank } from '../model/schematic'
-import { clearFaults, faultText, plantView, removeFault, resetLevels } from './plant-run'
+import type { SchematicHost } from './host'
+import { liveView } from './live'
+import { clearFaults, faultText, plantView, powerCycle, removeFault, resetLevels } from './plant-run'
 import { schematicStore } from './store'
 
 const button =
@@ -490,9 +492,11 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
 }
 
 /** The Plant page: the tanks and the faults. */
-export function PlantPage(): ReactElement {
+export function PlantPage({ host }: { host?: SchematicHost }): ReactElement {
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const plant = useStore(plantView)
+  const online = useStore(liveView, (v) => v.online)
+  const run = host?.powerCycle
   return (
     <div className='flex min-h-0 flex-1 flex-col text-neutral-1000 dark:text-neutral-50'>
       <div className='flex items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'>
@@ -510,6 +514,17 @@ export function PlantPage(): ReactElement {
         <button type='button' className={button} onClick={resetLevels}>
           Reset levels
         </button>
+        {run && (
+          <button
+            type='button'
+            className={button}
+            disabled={!online}
+            title='Stop and start the simulated PLC. Only the RETAIN variables keep their values.'
+            onClick={() => void powerCycle(run)}
+          >
+            Power cycle
+          </button>
+        )}
         <span role='status' aria-label='Plant state' className='ml-auto font-caption text-[10px] text-neutral-500'>
           {plant.running ? 'The plant runs.' : 'The plant runs while a debug session runs.'}
           {plant.message ? ` ${plant.message}` : ''}
