@@ -1,0 +1,63 @@
+{
+  "name": "M251",
+  "protocol": "modbus-tcp",
+  "modbusTcpConfig": {
+    "transport": "tcp",
+    "host": "192.168.0.10",
+    "port": 502,
+    "slaveId": 1,
+    "timeout": 1000,
+    "ioGroups": [
+      {
+        "id": "m251-inputs",
+        "name": "Inputs",
+        "functionCode": "1",
+        "cycleTime": 100,
+        "offset": "0",
+        "length": 1,
+        "errorHandling": "set-to-zero",
+        "ioPoints": [
+          {
+            "id": "m251-run",
+            "name": "Run",
+            "type": "BOOL",
+            "iecLocation": "%IX0.0",
+            "alias": "Run"
+          }
+        ]
+      },
+      {
+        "id": "m251-lamps",
+        "name": "Lamps",
+        "functionCode": "15",
+        "cycleTime": 100,
+        "offset": "8",
+        "length": 3,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "m251-red",
+            "name": "Red",
+            "type": "BOOL",
+            "iecLocation": "%QX0.0",
+            "alias": "Red"
+          },
+          {
+            "id": "m251-yellow",
+            "name": "Yellow",
+            "type": "BOOL",
+            "iecLocation": "%QX0.1",
+            "alias": "Yellow"
+          },
+          {
+            "id": "m251-green",
+            "name": "Green",
+            "type": "BOOL",
+            "iecLocation": "%QX0.2",
+            "alias": "Green"
+          }
+        ]
+      }
+    ]
+  }
+}
