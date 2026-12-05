@@ -41,6 +41,11 @@
       "to": "./strucpp/libs"
     },
     {
+      "from": "./resources/plc-libraries",
+      "to": "./plc-libraries",
+      "filter": ["*.stlib"]
+    },
+    {
       "from": "./vendor/hmi-widgets",
       "to": "./hmi-widgets"
     },
