@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - main
+  # A person or a session runs the whole CI on a branch before a merge:
+  # gh workflow run ci.yml --ref <branch>
+  workflow_dispatch:
 
 jobs:
   architecture:
