@@ -39,6 +39,8 @@ describe('HmiWidgetEditor', () => {
       setNumber: () => Promise.resolve(true),
       setText: () => Promise.resolve(true),
       change: () => Promise.resolve([]),
+      tags: () => Promise.resolve([]),
+      exchange: () => Promise.resolve([]),
       onStop: () => () => undefined,
       close: () => undefined,
     }

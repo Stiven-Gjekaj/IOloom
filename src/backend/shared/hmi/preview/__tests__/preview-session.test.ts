@@ -36,6 +36,8 @@ describe('parseHmiPreviewRequest', () => {
         detach: [{ element: 4, parent: 0, parentKind: 'stack' }],
         elements: [live, { ...live, parent: { added: 0 }, parentKind: 'diagram', element: 4 }],
       },
+      { id: 12, type: 'tags' },
+      { id: 13, type: 'exchange', values: [{ tag: 1, bytes: Uint8Array.of(30, 0) }] },
     ]
     for (const request of requests) expect(parseHmiPreviewRequest(request)).toEqual(request)
   })
@@ -61,6 +63,9 @@ describe('parseHmiPreviewRequest', () => {
       { id: 1, type: 'change', detach: [], elements: live },
       { id: 1, type: 'change', detach: [{ element: 1, parent: 0, parentKind: 'row' }], elements: [] },
       { id: 1, type: 'change', elements: [] },
+      { id: 1, type: 'exchange', values: [{ tag: 1, bytes: [30, 0] }] },
+      { id: 1, type: 'exchange', values: [{ tag: -1, bytes: Uint8Array.of(1) }] },
+      { id: 1, type: 'exchange' },
       { id: 1, type: 'exit' },
     ])
       expect(parseHmiPreviewRequest(value)).toBeNull()
@@ -121,6 +126,23 @@ describe('preview session', () => {
     expect((await session.frame(100, surface)).pixels).toMatchObject({ y0: 2, rows: 4 })
     await session.show(5)
     expect((await session.frame(150, surface)).page).toBe(5)
+    session.close()
+  })
+
+  it('lists the tags and exchanges their values with the module', async () => {
+    const session = createHmiPreviewSession(() => testWorker())
+    await session.load(fakeHost(), start)
+    expect((await session.tags()).map((t) => t.path)).toEqual([
+      'CONFIG0.RES0.INSTANCE0.MAIN.RUN',
+      'CONFIG0.RES0.INSTANCE0.MAIN.GREEN_S',
+    ])
+    expect(await session.exchange([{ tag: 1, bytes: Uint8Array.of(29, 0) }])).toEqual([])
+    await session.key(3)
+    const writes = await session.exchange([])
+    expect(writes.map((w) => ({ tag: w.tag, bytes: [...w.bytes] }))).toEqual([
+      { tag: 1, bytes: [30, 0] },
+      { tag: 0, bytes: [1] },
+    ])
     session.close()
   })
 

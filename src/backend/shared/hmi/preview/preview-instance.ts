@@ -10,6 +10,8 @@ import type {
   HmiPreviewBounds,
   HmiPreviewPixels,
   HmiPreviewRect,
+  HmiPreviewTag,
+  HmiTagValue,
 } from '../../../../middleware/shared/ports/hmi-preview-types'
 
 /** Pointer kinds of the core (`HMI_PTR_*` in `hmi_core.h`). */
@@ -43,6 +45,17 @@ interface HostFunctions {
   hmi_pv_live_remove: NumericFunction
   hmi_pv_live_detach: NumericFunction
   hmi_pv_live_attach: NumericFunction
+  hmi_pv_tag_count: NumericFunction
+  hmi_pv_tag_path: NumericFunction
+  hmi_pv_tag_type: NumericFunction
+  hmi_pv_tag_size: NumericFunction
+  hmi_pv_tags_live: NumericFunction
+  hmi_pv_tag_io: NumericFunction
+  hmi_pv_tag_put: NumericFunction
+  hmi_pv_tag_write_count: NumericFunction
+  hmi_pv_tag_write_list: NumericFunction
+  hmi_pv_tag_get: NumericFunction
+  hmi_pv_tag_writes_done: NumericFunction
 }
 
 /** `hmi_live_container` of hmi_preview.h. */
@@ -118,6 +131,17 @@ export class HmiPreviewInstance {
       hmi_pv_live_remove: bind('hmi_pv_live_remove'),
       hmi_pv_live_detach: bind('hmi_pv_live_detach'),
       hmi_pv_live_attach: bind('hmi_pv_live_attach'),
+      hmi_pv_tag_count: bind('hmi_pv_tag_count'),
+      hmi_pv_tag_path: bind('hmi_pv_tag_path'),
+      hmi_pv_tag_type: bind('hmi_pv_tag_type'),
+      hmi_pv_tag_size: bind('hmi_pv_tag_size'),
+      hmi_pv_tags_live: bind('hmi_pv_tags_live'),
+      hmi_pv_tag_io: bind('hmi_pv_tag_io'),
+      hmi_pv_tag_put: bind('hmi_pv_tag_put'),
+      hmi_pv_tag_write_count: bind('hmi_pv_tag_write_count'),
+      hmi_pv_tag_write_list: bind('hmi_pv_tag_write_list'),
+      hmi_pv_tag_get: bind('hmi_pv_tag_get'),
+      hmi_pv_tag_writes_done: bind('hmi_pv_tag_writes_done'),
     }
     const preview = new HmiPreviewInstance(memory, call)
     if (preview.call.hmi_pv_init(width, height) !== 0) throw new Error('The preview does not fit in memory')
@@ -243,6 +267,56 @@ export class HmiPreviewInstance {
       }
     }
     return added
+  }
+
+  /** IOloom: the tags of the unit, in `hmi_tags` order. */
+  tags(): HmiPreviewTag[] {
+    const tags: HmiPreviewTag[] = []
+    const count = this.call.hmi_pv_tag_count()
+    for (let tag = 0; tag < count; tag++)
+      tags.push({
+        tag,
+        path: this.readCString(this.call.hmi_pv_tag_path(tag)),
+        type: this.call.hmi_pv_tag_type(tag),
+        size: this.call.hmi_pv_tag_size(tag),
+      })
+    return tags
+  }
+
+  /**
+   * IOloom: makes screens read and write the tags through the page, takes the values screens wrote since the last
+   * exchange, then puts `values`, the PLC's values. The writes are taken first, so a value put cannot hide one.
+   */
+  exchange(values: readonly HmiTagValue[]): HmiTagValue[] {
+    if (this.call.hmi_pv_tags_live() !== 0) throw new Error('The live tags do not fit in memory')
+    const writes: HmiTagValue[] = []
+    const count = this.call.hmi_pv_tag_write_count()
+    const list = new Int32Array(this.memory.buffer, this.call.hmi_pv_tag_write_list(), count).slice()
+    for (const tag of list) {
+      this.call.hmi_pv_tag_get(tag)
+      writes.push({ tag, bytes: this.tagIo(this.call.hmi_pv_tag_size(tag)).slice() })
+    }
+    this.call.hmi_pv_tag_writes_done()
+    for (const { tag, bytes } of values) {
+      const size = this.call.hmi_pv_tag_size(tag)
+      if (size <= 0) throw new Error(`The preview has no tag ${tag}`)
+      const io = this.tagIo(size)
+      io.fill(0)
+      io.set(bytes.subarray(0, size))
+      this.call.hmi_pv_tag_put(tag)
+    }
+    return writes
+  }
+
+  private tagIo(size: number): Uint8Array {
+    return new Uint8Array(this.memory.buffer, this.call.hmi_pv_tag_io(), size)
+  }
+
+  private readCString(pointer: number): string {
+    if (pointer === 0) return ''
+    const bytes = new Uint8Array(this.memory.buffer, pointer)
+    const end = bytes.indexOf(0)
+    return new TextDecoder().decode(bytes.subarray(0, end < 0 ? 0 : end))
   }
 
   private writeText(value: string): void {

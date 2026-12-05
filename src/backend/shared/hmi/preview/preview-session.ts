@@ -10,6 +10,8 @@ import type {
   HmiPreviewRect,
   HmiPreviewReply,
   HmiPreviewRequestMessage,
+  HmiPreviewTag,
+  HmiTagValue,
 } from '../../../../middleware/shared/ports/hmi-preview-types'
 
 export interface HmiPreviewSessionOptions {
@@ -46,8 +48,29 @@ function parseReply(value: unknown): HmiPreviewReply | null {
   }
   const frame = parseFrame(value.frame)
   if (frame) reply.frame = frame
+  if (Array.isArray(value.tags)) {
+    const tags = value.tags.filter(isTag)
+    if (tags.length !== value.tags.length) return null
+    reply.tags = tags
+  }
+  if (Array.isArray(value.writes)) {
+    const writes = value.writes.flatMap((w): HmiTagValue[] =>
+      isRecord(w) && typeof w.tag === 'number' && ArrayBuffer.isView(w.bytes)
+        ? [{ tag: w.tag, bytes: new Uint8Array(w.bytes.buffer, w.bytes.byteOffset, w.bytes.byteLength) }]
+        : [],
+    )
+    if (writes.length !== value.writes.length) return null
+    reply.writes = writes
+  }
   return reply
 }
+
+const isTag = (value: unknown): value is HmiPreviewTag =>
+  isRecord(value) &&
+  typeof value.tag === 'number' &&
+  typeof value.path === 'string' &&
+  typeof value.type === 'number' &&
+  typeof value.size === 'number'
 
 const isRect = (value: unknown): value is HmiPreviewRect =>
   isRecord(value) &&
@@ -213,6 +236,12 @@ export function createHmiPreviewSession(
     async change(detach, elements) {
       const reply = await call({ type: 'change', detach: [...detach], elements: [...elements] })
       return reply.applied === true && reply.added?.length === elements.length ? reply.added : null
+    },
+    async tags() {
+      return (await call({ type: 'tags' })).tags ?? []
+    },
+    async exchange(values) {
+      return (await call({ type: 'exchange', values: [...values] })).writes ?? []
     },
     onStop(listener) {
       listeners.add(listener)

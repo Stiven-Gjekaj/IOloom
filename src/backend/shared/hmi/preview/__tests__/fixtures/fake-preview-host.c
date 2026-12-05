@@ -9,6 +9,8 @@
  * (call, a, b, c, d, e) for fake_live: 1 add (type, parent, kind, before, draw_before), 2 set number (element,
  * setter, value), 3 set text (element, setter), 4 remove (element), 5 detach (element, parent, kind), 6 attach (element, parent, kind, before,
  * draw_before). Any element below 100, and any live one, can be detached once and attached back once detached.
+ * Live tags: tag 0 is the BOOL `CONFIG0.RES0.INSTANCE0.MAIN.RUN`, tag 1 the INT `CONFIG0.RES0.INSTANCE0.MAIN.GREEN_S`.
+ * Key 3 is a screen that writes tag 1 := tag 1 + 1 and tag 0 := TRUE; a write before hmi_pv_tags_live is lost.
  */
 #include <stdint.h>
 
@@ -58,10 +60,58 @@ EXPORT("hmi_pv_pointer") void hmi_pv_pointer(int32_t kind, int32_t x, int32_t y)
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_write"))) int32_t wasi_fd_write(int32_t, int32_t, int32_t, int32_t);
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("proc_exit"))) void wasi_proc_exit(int32_t);
 
+static const char *const g_tag_paths[2] = {"CONFIG0.RES0.INSTANCE0.MAIN.RUN", "CONFIG0.RES0.INSTANCE0.MAIN.GREEN_S"};
+static const int32_t g_tag_types[2] = {1, 3};
+static const int32_t g_tag_sizes[2] = {1, 2};
+static uint8_t g_tag_store[2][2], g_tag_io[2];
+static int32_t g_tags_live, g_writes[2], g_write_count, g_written[2];
+
+static void tag_write(int32_t tag, const uint8_t *value) {
+    if (!g_tags_live) return;
+    for (int32_t i = 0; i < g_tag_sizes[tag]; i++) g_tag_store[tag][i] = value[i];
+    if (!g_written[tag]) {
+        g_written[tag] = 1;
+        g_writes[g_write_count++] = tag;
+    }
+}
+
+static void screen_writes(void) {
+    const int16_t next = (int16_t)(g_tag_store[1][0] | g_tag_store[1][1] << 8) + 1;
+    const uint8_t value[2] = {(uint8_t)next, (uint8_t)(next >> 8)}, on = 1;
+    tag_write(1, value);
+    tag_write(0, &on);
+}
+
+EXPORT("hmi_pv_tag_count") int32_t hmi_pv_tag_count(void) { return 2; }
+EXPORT("hmi_pv_tag_path") const char *hmi_pv_tag_path(int32_t tag) { return tag >= 0 && tag < 2 ? g_tag_paths[tag] : 0; }
+EXPORT("hmi_pv_tag_type") int32_t hmi_pv_tag_type(int32_t tag) { return tag >= 0 && tag < 2 ? g_tag_types[tag] : 0; }
+EXPORT("hmi_pv_tag_size") int32_t hmi_pv_tag_size(int32_t tag) { return tag >= 0 && tag < 2 ? g_tag_sizes[tag] : 0; }
+EXPORT("hmi_pv_tags_live") int32_t hmi_pv_tags_live(void) {
+    g_tags_live = 1;
+    return 0;
+}
+EXPORT("hmi_pv_tag_io") uint8_t *hmi_pv_tag_io(void) { return g_tags_live ? g_tag_io : 0; }
+EXPORT("hmi_pv_tag_put") int32_t hmi_pv_tag_put(int32_t tag) {
+    if (!g_tags_live || tag < 0 || tag >= 2) return -1;
+    for (int32_t i = 0; i < g_tag_sizes[tag]; i++) g_tag_store[tag][i] = g_tag_io[i];
+    return 0;
+}
+EXPORT("hmi_pv_tag_write_count") int32_t hmi_pv_tag_write_count(void) { return g_write_count; }
+EXPORT("hmi_pv_tag_write_list") const int32_t *hmi_pv_tag_write_list(void) { return g_writes; }
+EXPORT("hmi_pv_tag_get") int32_t hmi_pv_tag_get(int32_t tag) {
+    if (!g_tags_live || tag < 0 || tag >= 2) return -1;
+    for (int32_t i = 0; i < g_tag_sizes[tag]; i++) g_tag_io[i] = g_tag_store[tag][i];
+    return 0;
+}
+EXPORT("hmi_pv_tag_writes_done") void hmi_pv_tag_writes_done(void) {
+    for (int32_t i = 0; i < g_write_count; i++) g_written[g_writes[i]] = 0;
+    g_write_count = 0;
+}
 EXPORT("hmi_pv_key") void hmi_pv_key(uint32_t code) {
     g_last_key = (int32_t)code;
     if (code == 1) g_last_key = wasi_fd_write(1, 0, 0, 0);
     if (code == 2) wasi_proc_exit(1);
+    if (code == 3) screen_writes();
 }
 EXPORT("hmi_pv_bounds_count") int32_t hmi_pv_bounds_count(void) { return 2; }
 EXPORT("hmi_pv_bounds") const int32_t *hmi_pv_bounds(void) { return g_bounds; }
