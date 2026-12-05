@@ -187,9 +187,10 @@ JSON with one file for each sheet gives small git diffs. Each file has a
     resource. A block with a qualifier, for example `constant="true"`,
     becomes a global variable list, because a plain global has none.
   - An FBD in/out variable box.
-- An import loses no POU. A body that IOloom cannot edit, for example SFC,
-  comes in as an ST body that is a comment with the original XML, and a
-  warning names the POU.
+- An SFC body goes out and comes back as SFC (see 4.8).
+- An import loses no POU. A body that IOloom cannot read comes in as an ST
+  body that is a comment with the original XML, and a warning names the
+  POU.
 - A folder with a `plc.xml` and no `project.json` is an OpenPLC Editor v3
   project. File, Open imports its `plc.xml`. The first save writes the
   IOloom files next to it and does not change the v3 files.
@@ -202,7 +203,6 @@ JSON with one file for each sheet gives small git diffs. Each file has a
 - Limits: no test sends a file through a real CODESYS tool, because CODESYS
   runs only on Windows with a licence. The importer does not read an LD
   in/out variable, or the methods and actions of a CODESYS function block.
-  An SFC body does not come back as SFC.
 
 ### 4.7 Schematic exchange and reports
 
@@ -243,3 +243,50 @@ JSON with one file for each sheet gives small git diffs. Each file has a
     `dxf2pdf` command of LibreCAD.
 - Limits: a DXF import is a drawing, not devices and wires. The export to
   QElectroTech writes no wire bends and no title block template.
+
+### 4.8 SFC
+
+- An SFC POU holds a chart, in a `.sfc` file with a JSON body, as LD and FBD
+  do. The chart has the elements of the TC6 SFC body: steps, transitions,
+  jumps, selection and simultaneous divergences and convergences, and links
+  between the handles of the elements. A step has a list of actions with the
+  qualifiers N, S, R, P, L and D. The chart also holds named actions with an
+  ST body. The schema is in `src/middleware/shared/utils/sfc/schema.ts`. A
+  project of an older version can hold a string as the SFC body. It still
+  loads, and it compiles as ST.
+- The compiler does not read the IEC text form of SFC. So the transpiler
+  turns each chart into ST before it compiles
+  (`src/middleware/shared/utils/sfc/generate-st.ts`, called from
+  `src/backend/shared/transpilers/st-transpiler/sfc.ts`). The POU gets local
+  variables:
+  - each step `<step> : IOLOOM_SFC_STEP`, a structure with `X` (active) and
+    `T` (time active), as IEC 61131-3 says, and a TON for the time;
+  - `_SFC_C<n>`, the condition of transition n, and `_SFC_T<n>`, TRUE in the
+    scan where transition n fires;
+  - the flags and the timers of the actions, `_SFC_A<n>`, `_SFC_L<n>`,
+    `_SFC_D<n>` and `_SFC_P<n>`.
+- One scan updates the step times, calculates the transitions, deactivates
+  the steps before each transition that fires, activates the steps after it,
+  and then calculates the actions. A chart moves at most one step for each
+  scan. Branch 0 (the left branch) of a selection divergence has the highest
+  priority. The transition after a simultaneous convergence fires only when
+  all steps before it are active. S sets an action until an R resets it, and
+  R wins when both are active in the same scan.
+- Each line of the generated ST names the element that it comes from. A
+  compile error of the body selects that step or transition in the chart. A
+  fault of the structure of the chart, for example a jump to a step that
+  does not exist, is a compile error of the POU.
+- In a debug session the chart shows each active step and each TRUE
+  condition. The debug tree and the poller add the generated variables
+  (`src/frontend/utils/sfc/debug.ts`). Force works on the variables of the
+  POU, from the Variables panel.
+- PLCopen XML: the export writes the TC6 SFC body, with an action block for
+  each step that has actions, and the named actions in the `actions` element
+  of the POU. A link from a divergence names its branch in `formalParameter`.
+  The import reads this, and also the SFC of other tools: the branches of a
+  file without branch names go from left to right.
+- Limits: a transition condition is ST only. A ladder rung as a condition,
+  a macro step, and the qualifiers P0, SD, DS, SL and DL are not supported.
+  An import reads P1 as P. A named action does not run a last time when its step
+  ends. A chart cannot be in a function. A self-loop of one step restarts
+  its time but does not make a P action pulse again.
