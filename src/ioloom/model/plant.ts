@@ -8,7 +8,10 @@ import type { Demand, LevelSwitch, Schematic, Signal, Tank, Transmitter } from '
 /** A fault that the teacher or the student puts into the plant. */
 export type Fault =
   | { kind: 'broken-wire'; wireId: string }
-  | { kind: 'stuck'; signalId: string; value: boolean }
+  /** A sensor that gives one value: TRUE or FALSE for a BOOL signal, a number for an INT or REAL signal. */
+  | { kind: 'stuck'; signalId: string; value: boolean | number }
+  /** A transmitter whose value is above its value at 100 % (high) or below its value at 0 %. */
+  | { kind: 'range'; signalId: string; high: boolean }
   | { kind: 'tripped'; deviceId: string }
 
 /** The key of a fault. Two faults of the same thing have the same key. */
@@ -16,8 +19,10 @@ export function faultKey(f: Fault): string {
   switch (f.kind) {
     case 'broken-wire':
       return `wire|${f.wireId}`
+    // A signal has one value, so a stuck value and a value out of the range replace each other.
     case 'stuck':
-      return `stuck|${f.signalId}`
+    case 'range':
+      return `value|${f.signalId}`
     case 'tripped':
       return `tripped|${f.deviceId}`
   }
@@ -124,6 +129,17 @@ export function transmitterRaw(tr: Transmitter, percent: number): number {
   return min + (percent / 100) * (tr.max - min)
 }
 
+/**
+ * The levels, in percent, of a transmitter value out of its range: 22 mA and 2 mA of a
+ * transmitter of 4 mA to 20 mA. A module or a program finds a fault outside 3.6 mA to 21 mA.
+ */
+const OVER = 112.5
+const UNDER = -12.5
+
+/** The text of a number for an INT signal (a whole number) or a REAL signal. */
+const numberText = (g: Signal, v: number): string =>
+  String(g.dataType === 'INT' ? Math.round(v) : Math.round(v * 100) / 100)
+
 const falseOf = (g: Signal): string => (g.dataType === 'BOOL' ? 'FALSE' : '0')
 
 /**
@@ -145,8 +161,7 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
     if (t.transmitter) {
       const raw = transmitterRaw(t.transmitter, percent)
       for (const g of inputsOf(t.transmitter.deviceId)) {
-        if (g.dataType === 'INT') out.set(g.name, String(Math.round(raw)))
-        if (g.dataType === 'REAL') out.set(g.name, String(Math.round(raw * 100) / 100))
+        if (g.dataType !== 'BOOL') out.set(g.name, numberText(g, raw))
       }
     }
   }
@@ -157,9 +172,16 @@ export function plantInputs(s: Schematic, levels: ReadonlyMap<string, number>, f
     if (cut.has(g.id) || (g.fieldDevice && tripped.has(g.fieldDevice.deviceId))) out.set(g.name, falseOf(g))
   }
   for (const f of faults) {
-    if (f.kind !== 'stuck') continue
+    if (f.kind !== 'stuck' && f.kind !== 'range') continue
     const g = s.signals.find((x) => x.id === f.signalId)
-    if (g?.direction === 'I' && g.dataType === 'BOOL') out.set(g.name, f.value ? 'TRUE' : 'FALSE')
+    if (g?.direction !== 'I') continue
+    if (f.kind === 'stuck') {
+      if (g.dataType === 'BOOL' && typeof f.value === 'boolean') out.set(g.name, f.value ? 'TRUE' : 'FALSE')
+      if (g.dataType !== 'BOOL' && typeof f.value === 'number') out.set(g.name, numberText(g, f.value))
+    } else {
+      const tr = s.tanks.find((t) => t.transmitter?.deviceId === g.fieldDevice?.deviceId)?.transmitter
+      if (tr && g.dataType !== 'BOOL') out.set(g.name, numberText(g, transmitterRaw(tr, f.high ? OVER : UNDER)))
+    }
   }
   return out
 }

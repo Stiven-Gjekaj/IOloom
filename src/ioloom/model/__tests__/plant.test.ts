@@ -199,6 +199,40 @@ describe('the transmitter', () => {
   })
 })
 
+describe('the faults of an analog signal', () => {
+  it('gives the stuck value of a transmitter', () => {
+    const { s, tank } = plant()
+    const stuck: Fault = { kind: 'stuck', signalId: signalId(s, 'Level'), value: 1234.6 }
+    expect(plantInputs(s, new Map([[tank.id, 500]]), [stuck]).get('Level')).toBe('1235')
+    // A BOOL value does not go into an INT signal, and a number does not go into a BOOL signal.
+    const wrong: Fault[] = [
+      { kind: 'stuck', signalId: signalId(s, 'Level'), value: true },
+      { kind: 'stuck', signalId: signalId(s, 'High'), value: 1 },
+    ]
+    expect(plantInputs(s, new Map([[tank.id, 500]]), wrong).get('Level')).toBe('13824')
+    expect(plantInputs(s, new Map([[tank.id, 500]]), wrong).get('High')).toBe('FALSE')
+  })
+
+  it('gives a value above or below the range of a transmitter', () => {
+    const { s, tank } = plant()
+    const live: Schematic = {
+      ...s,
+      tanks: [{ ...tank, transmitter: { deviceId: tank.transmitter!.deviceId, min: 5530, max: 27648 } }],
+    }
+    const level = (f: Fault) => Number(plantInputs(live, new Map([[tank.id, 500]]), [f]).get('Level'))
+    expect(level({ kind: 'range', signalId: signalId(s, 'Level'), high: true })).toBeGreaterThan(27648)
+    const low = level({ kind: 'range', signalId: signalId(s, 'Level'), high: false })
+    expect(low).toBeLessThan(5530)
+    expect(low).toBeGreaterThan(0)
+  })
+
+  it('keeps one value fault for each signal', () => {
+    const stuck: Fault = { kind: 'stuck', signalId: 'g', value: 5 }
+    const range: Fault = { kind: 'range', signalId: 'g', high: true }
+    expect(addFault([stuck], range)).toEqual([range])
+  })
+})
+
 describe('the demand', () => {
   const d = {
     steps: [

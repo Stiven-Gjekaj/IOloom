@@ -108,8 +108,12 @@ export function faultText(s: Schematic, f: Fault): string {
       }
       return `Broken wire from ${end(w?.from.placementId)} to ${end(w?.to.placementId)}`
     }
-    case 'stuck':
-      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is stuck at ${f.value ? 'TRUE' : 'FALSE'}`
+    case 'stuck': {
+      const value = typeof f.value === 'number' ? String(f.value) : f.value ? 'TRUE' : 'FALSE'
+      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is stuck at ${value}`
+    }
+    case 'range':
+      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is ${f.high ? 'above' : 'below'} its range`
     case 'tripped':
       return `${designation(f.deviceId)} is tripped`
   }

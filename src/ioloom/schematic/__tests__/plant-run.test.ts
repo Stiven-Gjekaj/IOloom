@@ -1,6 +1,6 @@
 import { emptySchematic, type Schematic, type Signal, type Tank } from '../../model/schematic'
 import type { LiveHost, LiveValue, LiveViewState } from '../live'
-import { addFault, clearFaults, plantTick, plantView, removeFault, resetLevels } from '../plant-run'
+import { addFault, clearFaults, faultText, plantTick, plantView, removeFault, resetLevels } from '../plant-run'
 
 const signal = (id: string, name: string, direction: 'I' | 'Q', deviceId: string): Signal => ({
   id,
@@ -111,5 +111,11 @@ describe('the run of the plant', () => {
     expect(plantView.getState().levels.get('t')).toBe(29)
     resetLevels()
     expect(plantView.getState().time).toBe(0)
+  })
+
+  it('describes the faults of an analog signal', () => {
+    expect(faultText(schematic, { kind: 'stuck', signalId: 'g2', value: 12.5 })).toBe('High is stuck at 12.5')
+    expect(faultText(schematic, { kind: 'range', signalId: 'g2', high: true })).toBe('High is above its range')
+    expect(faultText(schematic, { kind: 'range', signalId: 'g2', high: false })).toBe('High is below its range')
   })
 })
