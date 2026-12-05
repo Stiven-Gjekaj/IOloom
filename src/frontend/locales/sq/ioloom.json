@@ -1,5 +1,33 @@
 {
   "menu": {
     "language": "Gjuha"
+  },
+  "truthTable": {
+    "button": "Tabela e vërtetësisë",
+    "buttonHelp": "Shfaq tabelën e vërtetësisë së kësaj diagrame dhe krahasoje me tabelën e ushtrimit",
+    "title": "Tabela e vërtetësisë",
+    "scope": "Pjesa e diagramës",
+    "allRungs": "Të gjitha shkallaret",
+    "rung": "Shkallarja {{number}}",
+    "close": "Mbyll",
+    "help": "Hyrja e parë është biti më i ulët i numrit të rreshtit. Shkruaj tabelën e ushtrimit në kolonat djathtas: kliko një qelizë për 0, 1 ose bosh. Pastaj kliko Kontrollo.",
+    "typedHelp": "Vlera që jep ushtrimi. Kliko për ta ndryshuar.",
+    "check": "Kontrollo",
+    "clear": "Pastro",
+    "agrees": "Programi përputhet me tabelën.",
+    "differs": "Programi nuk përputhet me tabelën në rreshtat {{rows}}.",
+    "row": "Rreshti",
+    "expected": "{{name}} (tabela)",
+    "onRows": "Rreshtat ku {{name}} = 1:",
+    "cellLabel": "{{name}} në rreshtin {{row}}",
+    "refusal": {
+      "notBool": "Variabla {{subject}} nuk është BOOL. Tabela e vërtetësisë tregon vetëm logjikë BOOL.",
+      "memory": "{{subject}} e ruan vlerën nga një cikël në tjetrin (kontakt vetëmbajtës, ose bobinë vendosjeje ose rivendosjeje). Tabela e vërtetësisë nuk mund ta tregojë.",
+      "edge": "Kontakti ose bobina e {{subject}} lexon një front. Tabela e vërtetësisë nuk mund ta tregojë.",
+      "block": "Blloku {{subject}} nuk është portë logjike. Tabela e vërtetësisë tregon vetëm AND, OR, XOR dhe NOT.",
+      "loop": "Diagrama ka një lak te {{subject}}.",
+      "tooManyInputs": "Diagrama ka {{subject}} hyrje. Tabela e vërtetësisë tregon deri në 8 hyrje.",
+      "noOutputs": "Diagrama nuk shkruan asnjë variabël."
+    }
   }
 }

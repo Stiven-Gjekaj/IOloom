@@ -1,5 +1,33 @@
 {
   "menu": {
     "language": "Language"
+  },
+  "truthTable": {
+    "button": "Truth Table",
+    "buttonHelp": "Show the truth table of this diagram, and check it against the table of the exercise",
+    "title": "Truth Table",
+    "scope": "Part of the diagram",
+    "allRungs": "All rungs",
+    "rung": "Rung {{number}}",
+    "close": "Close",
+    "help": "The first input is the lowest bit of the row number. Type the table of the exercise in the columns on the right: click a cell to set 0, 1, or empty. Then click Check.",
+    "typedHelp": "The value that the exercise gives. Click to change it.",
+    "check": "Check",
+    "clear": "Clear",
+    "agrees": "The program agrees with the table.",
+    "differs": "The program does not agree with the table in rows {{rows}}.",
+    "row": "Row",
+    "expected": "{{name}} (table)",
+    "onRows": "Rows where {{name}} = 1:",
+    "cellLabel": "{{name}} in row {{row}}",
+    "refusal": {
+      "notBool": "The variable {{subject}} is not BOOL. A truth table shows only BOOL logic.",
+      "memory": "{{subject}} keeps its value from one scan to the next (a self-holding contact, or a set or reset coil). A truth table cannot show it.",
+      "edge": "The contact or coil of {{subject}} reads an edge. A truth table cannot show it.",
+      "block": "The block {{subject}} is not a logic gate. A truth table shows only AND, OR, XOR, and NOT.",
+      "loop": "The diagram has a loop at {{subject}}.",
+      "tooManyInputs": "The diagram has {{subject}} inputs. A truth table shows at most 8 inputs.",
+      "noOutputs": "The diagram writes no variable."
+    }
   }
 }
