@@ -18,7 +18,7 @@ import type {
   PLCVariableType,
   VariableClass,
 } from '../../../middleware/shared/ports/types'
-import { isSfcChart, type SfcChart } from '../../../middleware/shared/sfc/schema'
+import { isSfcChart, type SfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import { lowerSfcPou, withSfcStepType } from './st-transpiler/sfc'
 import type {
   TranspileBody,

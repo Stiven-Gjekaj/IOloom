@@ -8,8 +8,8 @@ import type {
   SfcJump,
   SfcStep,
   SfcTransition,
-} from '../../../../../../../middleware/shared/sfc/schema'
-import { SFC_TIMED_QUALIFIERS } from '../../../../../../../middleware/shared/sfc/schema'
+} from '../../../../../../../middleware/shared/utils/sfc/schema'
+import { SFC_TIMED_QUALIFIERS } from '../../../../../../../middleware/shared/utils/sfc/schema'
 import { cn } from '../../../../../../utils/cn'
 import { SFC_COLUMN } from '../../../../../../utils/sfc/chart-edit'
 

@@ -1,4 +1,4 @@
-import { createInitialSfcChart } from '../../../../middleware/shared/sfc/schema'
+import { createInitialSfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 /**
  * Tests for the pure file-content authoring used by both the
  * Electron and (future) web editor backends when a new project or

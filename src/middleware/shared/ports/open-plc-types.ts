@@ -5,7 +5,7 @@
  * and are the canonical format for PLC project data in both repos.
  */
 
-import type { SfcChart } from '../sfc/schema'
+import type { SfcChart } from '../utils/sfc/schema'
 import type {
   OpcUaFieldConfig,
   OpcUaNodeConfig,

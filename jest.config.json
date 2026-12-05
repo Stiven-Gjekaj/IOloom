@@ -54,7 +54,7 @@
     "src/backend/editor/wasm-toolchain/__tests__/fixtures/",
     "src/backend/editor/package-trust/__tests__/fixtures/",
     "src/__tests__/release/helpers/",
-    "src/middleware/shared/sfc/__tests__/fixtures/"
+    "src/middleware/shared/utils/sfc/__tests__/fixtures/"
   ],
   "transformIgnorePatterns": [
     "node_modules/(?!strucpp)"

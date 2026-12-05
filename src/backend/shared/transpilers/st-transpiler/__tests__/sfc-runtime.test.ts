@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { PLCPou, PLCProjectData, PLCVariable } from '../../../../../middleware/shared/ports/types'
-import { ChartBuilder, doorChart } from '../../../../../middleware/shared/sfc/__tests__/fixtures/chart-builder'
-import type { SfcChart } from '../../../../../middleware/shared/sfc/schema'
+import { ChartBuilder, doorChart } from '../../../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
+import type { SfcChart } from '../../../../../middleware/shared/utils/sfc/schema'
 import { transpileToSt } from '..'
 import { fromPortShape } from '../../transpile-from-port'
 

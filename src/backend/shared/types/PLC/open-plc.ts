@@ -14,9 +14,9 @@ import { zodFBDFlowSchema, zodLadderFlowSchema } from '../../../../middleware/sh
 // drifted from the runtime uppercase one and caused projects to
 // fail validation on open.
 import { baseTypeSchema } from '../../../../middleware/shared/ports/plc-schemas'
-import { sfcChartSchema } from '../../../../middleware/shared/sfc/schema'
 import type { ImageTableKey } from '../../../../middleware/shared/utils/io-image/tables'
 import { IMAGE_TABLES } from '../../../../middleware/shared/utils/io-image/tables'
+import { sfcChartSchema } from '../../../../middleware/shared/utils/sfc/schema'
 
 type BaseType = z.infer<typeof baseTypeSchema>
 

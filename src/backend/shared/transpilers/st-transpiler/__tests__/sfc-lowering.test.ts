@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals'
 
 import type { PLCPou, PLCProjectData } from '../../../../../middleware/shared/ports/types'
-import { ChartBuilder, doorChart } from '../../../../../middleware/shared/sfc/__tests__/fixtures/chart-builder'
-import type { SfcChart } from '../../../../../middleware/shared/sfc/schema'
+import { ChartBuilder, doorChart } from '../../../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
+import type { SfcChart } from '../../../../../middleware/shared/utils/sfc/schema'
 import type { PLCProjectData as SchemaPLCProjectData } from '../../../types/PLC/open-plc'
 import { transpileToSt } from '..'
 import { fromPortShape } from '../../transpile-from-port'

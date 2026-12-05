@@ -1,4 +1,4 @@
-import { createInitialSfcChart } from '../../../middleware/shared/sfc/schema'
+import { createInitialSfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import {
   createDatatypeObject,
   createEditorObjectForDatatype,

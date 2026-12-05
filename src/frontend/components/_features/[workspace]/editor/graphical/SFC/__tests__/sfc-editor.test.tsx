@@ -3,7 +3,7 @@ import '../../../../../../../locales/i18n'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { Edge, Node, NodeChange } from '@xyflow/react'
 
-import { isSfcChart, type SfcChart } from '../../../../../../../../middleware/shared/sfc/schema'
+import { isSfcChart, type SfcChart } from '../../../../../../../../middleware/shared/utils/sfc/schema'
 import type { OpenPLCStore } from '../../../../../../../store'
 import { createStoreWrapper, createTestStore } from '../../../../../../../store/testing'
 import { GraphicalEditorActiveProvider } from '../../active-context'

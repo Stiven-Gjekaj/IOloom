@@ -1,5 +1,5 @@
 import type { PLCPou, PLCVariable, PouType } from '../../../middleware/shared/ports/types'
-import { isSfcChart } from '../../../middleware/shared/sfc/schema'
+import { isSfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import { parseIecStringToVariables } from '../generate-iec-string-to-variables'
 import { getLanguageFromExtension } from './pou-file-extensions'
 import { blankTrivia } from './variable-declarations'

@@ -15,7 +15,7 @@ import {
   sfcElementHandles,
   type SfcLink,
   type SfcStep,
-} from '../../../middleware/shared/sfc/schema'
+} from '../../../middleware/shared/utils/sfc/schema'
 import { newUuid } from '../new-uuid'
 
 export type SfcElementKind = SfcElement['type']

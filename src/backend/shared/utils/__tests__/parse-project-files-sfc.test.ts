@@ -1,7 +1,7 @@
 import { serializePouToText } from '../../../../frontend/utils/PLC/pou-text-serializer'
 import type { RawProjectFile } from '../../../../middleware/shared/ports/project-port'
 import type { PLCPou } from '../../../../middleware/shared/ports/types'
-import type { SfcChart } from '../../../../middleware/shared/sfc/schema'
+import type { SfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 import { PLCProjectDataSchema } from '../../types/PLC/open-plc'
 import { parseProjectFiles } from '../parse-project-files'
 

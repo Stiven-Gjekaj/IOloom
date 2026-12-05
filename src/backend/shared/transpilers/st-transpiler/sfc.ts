@@ -7,8 +7,8 @@
  * helpers, so the rest of the transpiler sees an ordinary ST POU.
  */
 
-import { generateSfcSt, SFC_STEP_TYPE, SFC_STEP_TYPE_FIELDS } from '../../../../middleware/shared/sfc/generate-st'
-import type { SfcChart } from '../../../../middleware/shared/sfc/schema'
+import { generateSfcSt, SFC_STEP_TYPE, SFC_STEP_TYPE_FIELDS } from '../../../../middleware/shared/utils/sfc/generate-st'
+import type { SfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 import type { TranspileDataType, TranspilePou } from './types'
 
 /** Give the POU the ST body and the variables of its chart. */

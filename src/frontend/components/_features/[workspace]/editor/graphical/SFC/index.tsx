@@ -11,7 +11,11 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { createInitialSfcChart, isSfcChart, type SfcChart } from '../../../../../../../middleware/shared/sfc/schema'
+import {
+  createInitialSfcChart,
+  isSfcChart,
+  type SfcChart,
+} from '../../../../../../../middleware/shared/utils/sfc/schema'
 import { useIsEditingLocked } from '../../../../../../hooks/use-editing-lock'
 import { useGraphicalFocus } from '../../../../../../hooks/use-graphical-focus'
 import { usePouSnapshot } from '../../../../../../hooks/use-pou-snapshot'
@@ -299,12 +303,10 @@ export default function SfcEditor() {
           disabled={readOnly}
           onClick={() => {
             captureAndPush(pouName)
-            store
-              .getState()
-              .projectActions.updatePou({
-                name: pouName,
-                content: { language: 'sfc', value: createInitialSfcChart(pouName) },
-              })
+            store.getState().projectActions.updatePou({
+              name: pouName,
+              content: { language: 'sfc', value: createInitialSfcChart(pouName) },
+            })
             store.getState().sharedWorkspaceActions.handleFileAndWorkspaceSavedState(pouName)
           }}
         >

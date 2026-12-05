@@ -1,6 +1,6 @@
-import { analyzeSfcChart } from '../../../../middleware/shared/sfc/analyze'
-import { ChartBuilder, doorChart } from '../../../../middleware/shared/sfc/__tests__/fixtures/chart-builder'
-import { createInitialSfcChart, type SfcChart, type SfcStep } from '../../../../middleware/shared/sfc/schema'
+import { analyzeSfcChart } from '../../../../middleware/shared/utils/sfc/analyze'
+import { ChartBuilder, doorChart } from '../../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
+import { createInitialSfcChart, type SfcChart, type SfcStep } from '../../../../middleware/shared/utils/sfc/schema'
 import {
   addElement,
   connect,

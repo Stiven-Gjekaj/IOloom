@@ -1,5 +1,5 @@
 import type { PLCDataType } from '../../../../middleware/shared/ports/types'
-import { createInitialSfcChart } from '../../../../middleware/shared/sfc/schema'
+import { createInitialSfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 import type { EditorModel } from '../editor'
 import type { PouDTO } from '../project'
 

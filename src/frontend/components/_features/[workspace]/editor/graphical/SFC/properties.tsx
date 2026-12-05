@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isSfcIdentifier } from '../../../../../../../middleware/shared/sfc/analyze'
+import { isSfcIdentifier } from '../../../../../../../middleware/shared/utils/sfc/analyze'
 import {
   SFC_MAX_BRANCHES,
   SFC_MIN_BRANCHES,
@@ -11,7 +11,7 @@ import {
   type SfcChart,
   type SfcElement,
   type SfcQualifier,
-} from '../../../../../../../middleware/shared/sfc/schema'
+} from '../../../../../../../middleware/shared/utils/sfc/schema'
 import { newUuid } from '../../../../../../utils/new-uuid'
 import type { SfcElementPatch } from '../../../../../../utils/sfc/chart-edit'
 
