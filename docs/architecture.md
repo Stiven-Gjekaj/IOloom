@@ -272,21 +272,53 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   - An FMU input reads a PLC output, and an FMU output drives a PLC input. A
     Boolean links to BOOL, and a number to INT or REAL.
   - Each FMU of a project is one file, `ioloom/fmu/<id>.json`, with its
-    variables and its links. The file does not hold the `.fmu` file.
+    variables and its links. The import also keeps a copy of the FMU,
+    `ioloom/fmu/<id>.fmu`. A save removes the copy of an FMU that the project
+    does not have.
   - While a debug session runs, a timer steps each FMU and forces the PLC
     inputs of its outputs, as the plant model does.
-  - IOloom does not load the binary of an FMU. Native code from a file can
-    stop the app or harm the computer. The runner has built-in models of
-    the Reference FMUs BouncingBall, Dahlquist, VanDerPol, Stair, and
-    Feedthrough. It steps them as their Co-Simulation does.
+  - The app process does not load the binary of an FMU. Native code from a
+    file can stop the app. Each FMU runs in the FMU helper,
+    `ioloom-fmu-host` (`native/fmu-host/fmu-host.c`), in its own process:
+    - The main process sends the requests to a utility process
+      (`fmu-host-utility.js`). The utility process writes the library of
+      this computer and the resources of the FMU into a temporary folder,
+      and starts one helper for each FMU.
+    - The helper loads the library and runs FMI 2.0 or 3.0 Co-Simulation.
+      Each line on stdin is one command: `set`, `get`, `step`, or `quit`.
+      Each command gives one line on stdout.
+    - A tick sends the commands at once and waits 2 s for the answers. A
+      crash or a hang stops only that helper, and the FMU page gives the
+      reason. The FMU stays stopped until "Restart FMUs".
+    - The main process checks each request. A command line holds only an
+      FMI type, a value reference, and a number.
+  - With no binary for this computer, a Reference FMU runs with its built-in
+    model (`fmu-runner.ts`): BouncingBall, Dahlquist, VanDerPol, Stair, or
+    Feedthrough. The page tells which way an FMU runs, and why.
+  - The release builds the helper for its six targets
+    (`build-fmu-host.yml`) and puts it into `resources/bin`. On macOS, only
+    the helper has the entitlement to load a library that another vendor
+    signed.
 - The exchange job of CI is the exit test of P16:
   - It validates the AutomationML export against the CAEX 3.0 schema with
     xmllint.
   - It reads each Reference FMU of FMI 2.0 and 3.0, and runs each FMU that
     the runner knows. Each run agrees with the result file of the FMU.
+  - It runs the Reference FMUs as native binaries in the helper. Each run
+    agrees with the result file of the FMU. A test FMU that crashes and one
+    that hangs stop only their own helper, and the next FMU runs.
+  - The job of the helper builds it on the six targets, and runs the same
+    tests on each runner that can run the helper.
 - Limits:
-  - IOloom runs only the Reference FMUs. A plant model from OpenModelica
-    links to signals and saves with the project, but does not run.
+  - The helper runs Co-Simulation only. A Model Exchange FMU with no
+    Co-Simulation runs only when it is a Reference FMU with a built-in model.
+  - The helper gets and sets numbers and Booleans, not strings or binary
+    values.
+  - The result file of the Reference FMU Roberts comes from a solver with a
+    variable step. Its fixed-step Co-Simulation does not give the same
+    numbers, so the test does not compare it.
+  - Save As does not copy the `.fmu` files to the new folder. The FMU page
+    then says to import the FMU again.
   - An FMU only for Scheduled Execution, for example Clocks, does not open.
   - An AutomationML file does not hold the FMUs of the project.
   - The import of AutomationML from another tool reads only the elements
