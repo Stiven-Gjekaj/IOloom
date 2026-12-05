@@ -45,6 +45,11 @@ jobs:
   exchange:
     uses: ./.github/workflows/ci-exchange.yml
 
+  fmu-host:
+    uses: ./.github/workflows/build-fmu-host.yml
+    with:
+      test: true
+
   format:
     needs: [architecture, build-check, lint]
     uses: ./.github/workflows/ci-format.yml

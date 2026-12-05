@@ -8,7 +8,8 @@
 // With --crash-fmu, it also builds the test FMU of native/fmu-host/test/crash-fmu.c as a library
 // in that folder, for the tests of the helper.
 const { execFileSync } = require('node:child_process')
-const { mkdirSync } = require('node:fs')
+const { mkdirSync, mkdtempSync } = require('node:fs')
+const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 
 const root = resolve(__dirname, '..')
@@ -51,9 +52,39 @@ function compile(source, output, shared) {
       ...(shared ? [] : ['-ldl']),
     ])
   } else if (platform === 'win32') {
-    // clang finds the MSVC tools and the Windows SDK of the runner. The target names the architecture.
-    const target = arch === 'x64' ? 'x86_64-pc-windows-msvc' : 'aarch64-pc-windows-msvc'
-    run('clang', ['-O2', '-Wall', `--target=${target}`, ...(shared ? ['-shared'] : ['-static']), '-o', output, source])
+    // MSVC of the runner. vcvarsall.bat sets the tools of the target: x64, arm64, or the x64 tools
+    // that build for ARM64. /MT links the C runtime into the helper, so the installer needs no
+    // Visual C++ runtime.
+    const vswhere = join(
+      process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
+      'Microsoft Visual Studio',
+      'Installer',
+      'vswhere.exe',
+    )
+    const vs = execFileSync(vswhere, ['-latest', '-products', '*', '-property', 'installationPath'], {
+      encoding: 'utf8',
+    }).trim()
+    const vcvars = join(vs, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
+    const host = process.arch === 'arm64' ? 'arm64' : 'x64'
+    const tools = host === arch ? arch : `${host}_${arch}`
+    const work = mkdtempSync(join(tmpdir(), 'fmu-host-'))
+    const cl = [
+      'cl',
+      '/nologo',
+      '/O2',
+      '/W3',
+      '/MT',
+      ...(shared ? ['/LD'] : []),
+      `/Fe:"${output}"`,
+      `"${source}"`,
+    ].join(' ')
+    const command = `call "${vcvars}" ${tools} >nul && ${cl}`
+    console.log(command)
+    execFileSync('cmd.exe', ['/d', '/s', '/c', `"${command}"`], {
+      stdio: 'inherit',
+      cwd: work,
+      windowsVerbatimArguments: true,
+    })
   } else {
     throw new Error(`The FMU helper does not build on ${platform}.`)
   }

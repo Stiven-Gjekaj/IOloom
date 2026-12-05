@@ -1,0 +1,85 @@
+name: Build the FMU helper
+
+on:
+  workflow_dispatch:
+  # Called from `ci.yml` with the tests, and from `release.yml` for the installers.
+  workflow_call:
+    inputs:
+      test:
+        description: 'Run the tests of the helper on each runner that can run its binary'
+        type: boolean
+        default: false
+
+# The FMU helper (native/fmu-host/fmu-host.c) runs one FMU in its own process. It is built on the
+# six targets of the release. Each build is an artifact `fmu-host-<platform>-<arch>`, which the
+# release jobs put into resources/bin/<platform>/<arch>, where electron-builder takes the tool
+# binaries from. Linux builds on Ubuntu 22.04, so that the helper runs on the same systems as the
+# AppImage of the release.
+jobs:
+  build:
+    name: FMU helper (${{ matrix.platform }} ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin, arch: arm64, runner: macos-latest, native: true }
+          # The macOS runner is ARM. clang builds the x64 helper there, but the runner does not run it.
+          - { platform: darwin, arch: x64, runner: macos-latest, native: false }
+          - { platform: win32, arch: x64, runner: windows-2022, native: true }
+          - { platform: win32, arch: arm64, runner: windows-11-arm, native: true }
+          - { platform: linux, arch: x64, runner: ubuntu-22.04, native: true }
+          - { platform: linux, arch: arm64, runner: ubuntu-22.04-arm, native: true }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the helper and the test FMU
+        run: node scripts/build-fmu-host.js --arch ${{ matrix.arch }} --crash-fmu "${{ runner.temp }}/crash-fmu"
+
+      - name: Show the binary
+        shell: bash
+        run: |
+          ls -l resources/bin/${{ matrix.platform }}/${{ matrix.arch }}/
+          if command -v file >/dev/null; then file resources/bin/${{ matrix.platform }}/${{ matrix.arch }}/ioloom-fmu-host*; fi
+
+      - name: Upload the helper
+        uses: actions/upload-artifact@v4
+        with:
+          name: fmu-host-${{ matrix.platform }}-${{ matrix.arch }}
+          path: resources/bin/${{ matrix.platform }}/${{ matrix.arch }}/ioloom-fmu-host*
+          if-no-files-found: error
+          retention-days: 7
+
+      # The tests run the Reference FMUs as native binaries where the release of the Reference FMUs
+      # has a binary for the runner, and the test FMU that crashes and hangs on each runner.
+      - name: Install the dependencies of the tests
+        if: ${{ inputs.test && matrix.native }}
+        run: |
+          npm ci --ignore-scripts
+          npm run setup:strucpp
+
+      - name: Download the Reference FMUs
+        if: ${{ inputs.test && matrix.native }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/reference-fmus"
+          curl -sSfL -o "$RUNNER_TEMP/Reference-FMUs.zip" \
+            https://github.com/modelica/Reference-FMUs/releases/download/v0.0.42/Reference-FMUs.zip
+          echo "b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97  $RUNNER_TEMP/Reference-FMUs.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
+
+      - name: Test the helper
+        if: ${{ inputs.test && matrix.native }}
+        shell: bash
+        run: |
+          case "${{ matrix.platform }}" in win32) EXT=.exe; LIB=dll ;; darwin) EXT=; LIB=dylib ;; *) EXT=; LIB=so ;; esac
+          export FMU_HOST="$PWD/resources/bin/${{ matrix.platform }}/${{ matrix.arch }}/ioloom-fmu-host$EXT"
+          export REFERENCE_FMUS="$RUNNER_TEMP/reference-fmus"
+          export CRASH_FMU_LIB="$RUNNER_TEMP/crash-fmu/Crash.$LIB"
+          npx jest src/ioloom/seams/__tests__/fmu-host-client src/ioloom/seams/__tests__/fmu-host-service --maxWorkers=1
