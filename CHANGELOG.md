@@ -5,6 +5,8 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 0.9.0 "Interlock" (2026-12-05)
+
 ### New
 
 - QElectroTech projects: the schematic editor exports the schematic as a
