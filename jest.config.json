@@ -2,7 +2,11 @@
   "displayName": "src",
   "rootDir": ".",
   "roots": ["<rootDir>/src"],
-  "setupFiles": ["<rootDir>/src/jest-platform-globals.ts", "<rootDir>/src/jest-vi-shim.ts"],
+  "setupFiles": [
+    "<rootDir>/src/jest-platform-globals.ts",
+    "<rootDir>/src/jest-vi-shim.ts",
+    "<rootDir>/src/jest-i18n.ts"
+  ],
   "moduleDirectories": ["node_modules"],
   "moduleFileExtensions": ["js", "json", "jsx", "ts", "tsx"],
   "moduleNameMapper": {
