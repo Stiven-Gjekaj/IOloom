@@ -30,6 +30,8 @@ const StoreSchema = z.object({
   autosave: z.boolean(),
   // Course mode hides the features that the automation course does not use. Off by default.
   course_mode: z.boolean(),
+  // The zoom factor of the editor window, from 0.5 to 2. 1 by default.
+  ui_zoom: z.number(),
 })
 
 export { StoreSchema, ThemeSchema }

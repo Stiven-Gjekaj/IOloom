@@ -70,6 +70,9 @@ export const store = new Store<TStoreType>({
     course_mode: {
       type: 'boolean',
     },
+    ui_zoom: {
+      type: 'number',
+    },
   },
   defaults: {
     last_projects: [],
@@ -85,5 +88,6 @@ export const store = new Store<TStoreType>({
     auto_update_check: true,
     autosave: true,
     course_mode: false,
+    ui_zoom: 1,
   },
 })
