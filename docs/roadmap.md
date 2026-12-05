@@ -158,6 +158,9 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 - Release candidates `1.0.0-rc.N` before 1.0.0.
 - Packages: a Homebrew cask in `Stiven-Gjekaj/homebrew-tap`, a Scoop
   manifest in `Stiven-Gjekaj/scoop-bucket`, and a winget manifest.
+  The cask and the Scoop manifest are in their repositories from 0.9.0. The
+  winget manifest waits: the owner decided on 2026-12-05 not to submit it
+  yet.
 
 The test of each item of S1:
 
