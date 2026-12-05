@@ -155,7 +155,11 @@ phases. [Formats](#formats) and [Platforms](#platforms) list them in one place.
 ### P10: stability and packages
 
 - S1 (see [the work items](#the-work-items)).
-- Release candidates `1.0.0-rc.N` before 1.0.0.
+- Release candidates `1.0.0-rc.N` before 1.0.0. The tag `v1.0.0-rc.1` built
+  no release, because the build tools did not work with `tar` 8. The owner
+  decided on 2026-12-05 to release 1.0.0 with no two-week hold of a release
+  candidate. The upstream faults 1335, 1338, 1340, 1342, 1345, and 1347 are
+  fixed in 1.0.0.
 - Packages: a Homebrew cask in `Stiven-Gjekaj/homebrew-tap`, a Scoop
   manifest in `Stiven-Gjekaj/scoop-bucket`, and a winget manifest.
   The cask and the Scoop manifest are in their repositories from 0.9.0. The
@@ -179,9 +183,12 @@ The fault review of 2026-12-05:
 
 - Issues: no issue of this repository is open.
 - Code scanning: no alert is open.
-- Dependabot: version overrides close the one critical and the 22 high
-  alerts: `ws` and `socket.io-parser` in the packaged app, `cross-spawn`
-  and `tar` in the build tools. The audit job of CI now also checks the
+- Dependabot: version overrides close the one critical alert and the high
+  alerts of `ws` and `socket.io-parser` in the packaged app, and of
+  `cross-spawn` in the build tools. `tar` stays on its last 7.x release,
+  because node-gyp and electron-builder do not work with `tar` 8. So the
+  high alerts that only `tar` 8 fixes stay open. They are in build tools
+  only, and the installers do not hold `tar`. The audit job of CI now also checks the
   packages of `release/app`. Moderate and low alerts stay open in build
   tools only (`glob`, `minimatch`), and `elliptic`, which has no fix.
 
