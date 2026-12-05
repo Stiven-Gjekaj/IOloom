@@ -85,7 +85,7 @@ describe('HmiPreviewInstance', () => {
       expect(preview.exchange([])).toEqual([])
     })
 
-    it('takes the writes of screens before it puts new values over them', async () => {
+    it('keeps the write of a screen over a PLC value of the same exchange, which is older', async () => {
       const preview = await HmiPreviewInstance.create(fakeHost(), 16, 8)
       preview.exchange([{ tag: 1, bytes: Uint8Array.of(9, 0) }])
       preview.key(3)
@@ -93,6 +93,12 @@ describe('HmiPreviewInstance', () => {
         { tag: 1, bytes: Uint8Array.of(10, 0) },
         { tag: 0, bytes: Uint8Array.of(1) },
       ])
+      preview.key(3)
+      expect(preview.exchange([{ tag: 1, bytes: Uint8Array.of(0, 1) }])[0]).toEqual({
+        tag: 1,
+        bytes: Uint8Array.of(11, 0),
+      })
+      preview.exchange([{ tag: 1, bytes: Uint8Array.of(0, 1) }])
       preview.key(3)
       expect(preview.exchange([])[0]).toEqual({ tag: 1, bytes: Uint8Array.of(1, 1) })
     })

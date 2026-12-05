@@ -285,7 +285,8 @@ export class HmiPreviewInstance {
 
   /**
    * IOloom: makes screens read and write the tags through the page, takes the values screens wrote since the last
-   * exchange, then puts `values`, the PLC's values. The writes are taken first, so a value put cannot hide one.
+   * exchange, then puts `values`, the PLC's values. A value of a tag that a screen wrote is not put: it was read before
+   * the write reached the PLC.
    */
   exchange(values: readonly HmiTagValue[]): HmiTagValue[] {
     if (this.call.hmi_pv_tags_live() !== 0) throw new Error('The live tags do not fit in memory')
@@ -297,7 +298,9 @@ export class HmiPreviewInstance {
       writes.push({ tag, bytes: this.tagIo(this.call.hmi_pv_tag_size(tag)).slice() })
     }
     this.call.hmi_pv_tag_writes_done()
+    const written = new Set(list)
     for (const { tag, bytes } of values) {
+      if (written.has(tag)) continue
       const size = this.call.hmi_pv_tag_size(tag)
       if (size <= 0) throw new Error(`The preview has no tag ${tag}`)
       const io = this.tagIo(size)
