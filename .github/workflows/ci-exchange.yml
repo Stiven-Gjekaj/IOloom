@@ -34,7 +34,7 @@ jobs:
       - name: Install QElectroTech, LibreCAD, and the tools of the checks
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qelectrotech libqt5sql5-sqlite librecad xvfb xdotool imagemagick poppler-utils
+          sudo apt-get install -y --no-install-recommends qelectrotech libqt5sql5-sqlite librecad xvfb openbox xdotool imagemagick poppler-utils
           dpkg -s qelectrotech librecad | grep -E '^(Package|Version):'
 
       - name: Read projects that QElectroTech wrote

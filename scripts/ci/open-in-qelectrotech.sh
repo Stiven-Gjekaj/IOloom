@@ -8,6 +8,10 @@ project="$1"
 copy="$2"
 shot="$3"
 names() { xdotool search --onlyvisible --name '.' getwindowname %@ 2>/dev/null || true; }
+# xvfb has no window manager, and a window cannot take the focus with none. Openbox is a small one.
+openbox >openbox.log 2>&1 &
+wm=$!
+sleep 2
 qelectrotech "$project" >qelectrotech.log 2>&1 &
 pid=$!
 for _ in $(seq 1 90); do
@@ -21,7 +25,7 @@ echo "The visible windows:"
 names
 if names | grep -Eqi 'error|erreur|fail|chec|impossible'; then
   echo "QElectroTech shows an error window."
-  kill "$pid" 2>/dev/null || true
+  kill "$pid" "$wm" 2>/dev/null || true
   exit 1
 fi
 # Save As: Ctrl+Shift+S opens the file dialog; the path goes into its name field.
@@ -37,7 +41,7 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 sleep 2
-kill "$pid" 2>/dev/null || true
+kill "$pid" "$wm" 2>/dev/null || true
 echo "The log of QElectroTech:"
 grep -v 'Driver not loaded' qelectrotech.log || true
 if [ ! -s "$copy" ]; then
