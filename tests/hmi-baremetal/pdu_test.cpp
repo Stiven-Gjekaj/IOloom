@@ -69,6 +69,7 @@ extern "C" uint8_t openplc_debug_set(uint8_t, uint16_t, uint8_t, const uint8_t *
 uint8_t runtime_get_plc_state(void) { return 0; }
 uint8_t runtime_get_switch_position(void) { return 0; }
 uint8_t runtime_request_plc_state(uint8_t) { return 0; }
+uint8_t runtime_request_plc_step(uint8_t) { return 0; }
 uint8_t hardwareProgrammingLocked(void) { return 0; }
 void hardwarePromptUnlock(void) {}
 void hardwareRebootToBootloader(void) {}
@@ -97,7 +98,10 @@ int main(void) {
     CHECK(mb_pdu_request_len(head_stats, 2) == 4, "0x50 frame length %d", (int)mb_pdu_request_len(head_stats, 2));
     CHECK(mb_pdu_is_editor_fc(MB_FC_HMI_GET_DL) && mb_pdu_is_editor_fc(MB_FC_HMI_GET_STATS),
           "the readout codes are not routed to the editor's id");
-    CHECK(!mb_pdu_is_editor_fc(MB_FC_HMI_GET_STATS + 1), "0x51 is routed to the editor's id");
+    // IOloom: 0x51 is the single-stepping code of the editor, so the first free code after it stays out.
+    CHECK(mb_pdu_is_editor_fc(MB_FC_PLC_STEP) && MB_FC_PLC_STEP == MB_FC_HMI_GET_STATS + 1,
+          "0x51 (single stepping) is not routed to the editor's id");
+    CHECK(!mb_pdu_is_editor_fc(MB_FC_PLC_STEP + 1), "0x52 is routed to the editor's id");
     CHECK(mb_pdu_skips_crc(MB_FC_HMI_GET_DL) && mb_pdu_skips_crc(MB_FC_HMI_GET_STATS), "the readout codes check a CRC");
 
     g_read_result = 10;
