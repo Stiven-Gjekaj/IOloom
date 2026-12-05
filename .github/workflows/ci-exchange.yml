@@ -57,6 +57,17 @@ jobs:
       - name: Open the project that QElectroTech saved in IOloom
         run: QET_SAVED="$SAMPLES/tank_fill-qelectrotech.qet" npx jest src/ioloom/exchange/__tests__/exchange-samples -t 'QElectroTech saved' --maxWorkers=1
 
+      # The Reference FMUs of the Modelica Association at a fixed release, with its hash checked.
+      # The tests read each FMU of FMI 2.0 and 3.0, and run each FMU that the runner knows.
+      - name: Read and run the Reference FMUs
+        run: |
+          mkdir -p "$RUNNER_TEMP/reference-fmus"
+          curl -sSfL -o "$RUNNER_TEMP/Reference-FMUs.zip" \
+            https://github.com/modelica/Reference-FMUs/releases/download/v0.0.42/Reference-FMUs.zip
+          echo "b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97  $RUNNER_TEMP/Reference-FMUs.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
+          REFERENCE_FMUS="$RUNNER_TEMP/reference-fmus" npx jest src/ioloom/exchange/__tests__/fmu-reference --maxWorkers=1
+
       - name: Upload the samples and the screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
