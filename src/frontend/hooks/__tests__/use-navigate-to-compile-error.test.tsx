@@ -8,11 +8,14 @@
 import type { StructuredCompileError } from '@root/middleware/shared/ports/types'
 import { renderHook } from '@testing-library/react'
 
+import { doorChart } from '../../../middleware/shared/utils/sfc/__tests__/fixtures/chart-builder'
+import { generateSfcSt } from '../../../middleware/shared/utils/sfc/generate-st'
+
 import type { OpenPLCStore } from '../../store'
 import { createPouObject } from '../../store/slices/shared/utils'
 import { CreateEditorObjectFromTab } from '../../store/slices/tabs/utils'
 import { createStoreWrapper, createTestStore } from '../../store/testing'
-import { useNavigateToCompileError } from '../use-navigate-to-compile-error'
+import { sfcElementOfError, useNavigateToCompileError } from '../use-navigate-to-compile-error'
 
 type PouLanguage = 'il' | 'st' | 'ld' | 'sfc' | 'fbd' | 'python' | 'cpp'
 
@@ -154,6 +157,30 @@ describe('useNavigateToCompileError', () => {
 
     expect(spies.updateTabs).toHaveBeenCalledTimes(1)
     expect(spies.setEditorCursor).not.toHaveBeenCalled()
+  })
+
+  it('selects the SFC element of a body error, from the line of the generated ST', () => {
+    addPou({ name: 'Door', pouType: 'program', language: 'sfc' })
+    store.getState().projectActions.updatePou({ name: 'Door', content: { language: 'sfc', value: doorChart('Door') } })
+    const chart = doorChart('Door')
+    const generated = generateSfcSt(chart)
+    const bodyLine = generated.body.split('\n').findIndex((line) => line.startsWith('_SFC_C2 :=')) + 1
+    const secondTransition = chart.elements.filter((element) => element.type === 'transition')[1]
+    const { result } = renderNavigate()
+
+    result.current(baseError({ pouName: 'DOOR', pouKind: 'PROGRAM', section: 'body', bodyLine }))
+
+    expect(store.getState().editors.find((editor) => editor.meta.name === 'Door')?.graphicalFocus).toEqual({
+      nodeId: secondTransition.id,
+    })
+  })
+
+  it('selects the SFC step of a declaration error on a generated variable', () => {
+    const chart = doorChart('Door')
+    const hap = chart.elements.find((element) => element.type === 'step' && element.name === 'Hap')
+
+    expect(sfcElementOfError(chart, baseError({ section: 'var-block', variableName: 'HAP' }))).toBe(hap?.id)
+    expect(sfcElementOfError('old text', baseError({ section: 'body', bodyLine: 3 }))).toBeUndefined()
   })
 
   it('opens the tab without cursor for interface-section errors', () => {
