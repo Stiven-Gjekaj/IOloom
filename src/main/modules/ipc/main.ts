@@ -168,6 +168,7 @@ import {
   getPlcopenExportSavePath,
   getPlcopenImportFilePath,
   getProjectPath,
+  getSaveAsProjectPath,
 } from '../../../backend/editor/utils'
 import { getDesktopWasmCompileService } from '../../../backend/editor/wasm-toolchain/desktop-wasm-toolchain'
 import { SimulatorModule } from '../../../backend/shared/simulator/simulator-module'
@@ -942,6 +943,7 @@ class MainProcessBridge implements MainIpcModule {
     this.registerHandle('project:open', this.handleProjectOpen)
     this.registerHandle('project:path-picker', this.handleProjectPathPicker)
     this.registerHandle('project:open-path-picker', this.handleOpenProjectPathPicker)
+    this.registerHandle('project:save-as-path-picker', this.handleSaveAsProjectPathPicker)
     this.registerHandle('project:write-files', this.handleWriteProjectFiles)
     this.registerHandle('project:save-file', this.handleFileSave)
     this.registerHandle('project:open-by-path', this.handleProjectOpenByPath)
@@ -1191,6 +1193,20 @@ class MainProcessBridge implements MainIpcModule {
       return { success: false, error: { title: 'Internal error', description: 'Window object not defined' } }
     } catch (error) {
       logger.error('Error getting project path: ' + getErrorMessage(error))
+      return { success: false, error: { title: 'Internal error', description: getErrorMessage(error) } }
+    }
+  }
+  /** Save As accepts an empty folder, or the folder of a project after a confirmation (upstream issue 1342). */
+  handleSaveAsProjectPathPicker = async (_event: IpcMainInvokeEvent) => {
+    const windowManager = this.mainWindow
+    try {
+      if (windowManager) {
+        return await getSaveAsProjectPath(windowManager)
+      }
+      logger.error('Window object not defined')
+      return { success: false, error: { title: 'Internal error', description: 'Window object not defined' } }
+    } catch (error) {
+      logger.error('Error getting the Save As path: ' + getErrorMessage(error))
       return { success: false, error: { title: 'Internal error', description: getErrorMessage(error) } }
     }
   }

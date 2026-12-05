@@ -141,6 +141,12 @@ const rendererProcessBridge = {
     ipcRenderer.invoke('project:path-picker'),
   openPathPicker: (): Promise<{ success: boolean; error?: { title: string; description: string }; path?: string }> =>
     ipcRenderer.invoke('project:open-path-picker'),
+  saveAsPathPicker: (): Promise<{
+    success: boolean
+    error?: { title: string; description: string }
+    path?: string
+    replacedFiles?: string[]
+  }> => ipcRenderer.invoke('project:save-as-path-picker'),
   readProjectFiles: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('project:read-files', projectPath),
   pickPlcopenImportFile: (): Promise<{
     success: boolean
