@@ -5,6 +5,7 @@
 
 export { type DebugVariableEntry } from './debug-parser'
 
+import { directAddressTarget, isDirectAddress, normalizeDirectAddress } from '../../ioloom/program/direct-addresses'
 import type { DebugVariableEntry } from './debug-parser'
 
 export interface PLCInstanceMapping {
@@ -127,10 +128,16 @@ export function buildGlobalCompositeKey(variableName: string): string {
  * `localKey` as it is.
  */
 export function resolveDebugKey(
-  variables: ReadonlyArray<{ name: string; class?: string }>,
+  variables: ReadonlyArray<{ name: string; class?: string; location?: string }>,
   typedName: string,
   localKey: (variableName: string) => string,
 ): string {
+  // A direct address (`%IX0.0`, roadmap P12) takes the variable of the POU at that address, or else the global
+  // key of the address. The debug tree keys the hidden variable of the address so (see `debug-direct-addresses`).
+  if (isDirectAddress(typedName)) {
+    const target = directAddressTarget(typedName, variables, [])
+    return target.kind === 'local' ? localKey(target.name) : buildGlobalCompositeKey(normalizeDirectAddress(typedName))
+  }
   const match = /^\s*([A-Za-z_]\w*)(.*?)\s*$/s.exec(typedName)
   if (!match) return localKey(typedName)
   const [, base, rest] = match
