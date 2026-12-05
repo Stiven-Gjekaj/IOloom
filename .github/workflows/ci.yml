@@ -11,6 +11,13 @@ on:
   # gh workflow run ci.yml --ref <branch>
   workflow_dispatch:
 
+# A new push to a branch cancels the older run of that branch, so the runners
+# work on the newest code. A run on main always finishes, because a release
+# needs the result of each commit on main.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   # Decides whether build-check, lint and unit-tests may skip their steps.
   # Before every push of a pull request MisterFlow runs the full unit suite,

@@ -1,8 +1,10 @@
 // The exchange and report controls of the schematic editor (phase P9).
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
+import { schematicToAml } from '../../exchange/aml-export'
 import { schematicToQet } from '../../exchange/qet-project'
-import { exchangeFixture } from '../../exchange/test-fixture'
+import { exchangeFixture, projectFixture } from '../../exchange/test-fixture'
+import { emptySchematic } from '../../model/schematic'
 import { ids } from '../../model/ops'
 import { SchematicEditor } from '../editor'
 import type { OpenedFile, SchematicHost } from '../host'
@@ -105,6 +107,37 @@ describe('the exchange of the schematic editor', () => {
     const sheets = schematicStore.getState().history.present.sheets
     expect(sheets.map((sh) => sh.titleBlock.title)).toEqual(['Inputs', 'Lamps', 'room'])
     expect(screen.getByRole('status').textContent).toContain('Imported room.dxf as a drawing. Not read: 1 INSERT.')
+  })
+
+  it('exports the project as an AutomationML file', async () => {
+    const host = hostOpening(null)
+    render(<SchematicEditor host={host} projectName='demo' />)
+    await click('Export AML')
+    const [name, kind, data] = (host.saveExport as jest.Mock).mock.calls[0]
+    expect([name, kind]).toEqual(['demo.aml', 'aml'])
+    expect(decode(data)).toContain('<CAEXFile xmlns="http://www.dke.de/CAEX" SchemaVersion="3.0" FileName="demo.aml">')
+  })
+
+  it('imports an AutomationML file into an empty schematic, with its signals and tanks', async () => {
+    const project = projectFixture()
+    const host = hostOpening({ name: 'mixer.aml', data: encode(schematicToAml(project, { title: 'Mixer' })) })
+    act(() => schematicStore.getState().apply(() => emptySchematic()))
+    render(<SchematicEditor host={host} projectName='demo' />)
+    await click('Import AML')
+    expect(host.openImport).toHaveBeenCalledWith(['aml'])
+    const s = schematicStore.getState().history.present
+    expect(s.signals).toEqual(project.signals)
+    expect(s.tanks).toEqual(project.tanks)
+    expect(s.devices).toEqual(project.devices)
+    expect(screen.getByRole('status').textContent).toContain('Imported mixer.aml: 4 devices, 3 signals, 2 tanks.')
+  })
+
+  it('refuses an AutomationML file in a schematic that is not empty', async () => {
+    const host = hostOpening({ name: 'mixer.aml', data: encode(schematicToAml(projectFixture(), { title: 'Mixer' })) })
+    render(<SchematicEditor host={host} projectName='demo' />)
+    await click('Import AML')
+    expect(screen.getByRole('status').textContent).toContain('An AutomationML file opens only in an empty schematic.')
+    expect(schematicStore.getState().history.present.signals).toEqual([])
   })
 
   it('says why an import failed', async () => {

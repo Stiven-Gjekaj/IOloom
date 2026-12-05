@@ -2,6 +2,8 @@
 // See docs/architecture.md, section 4. This file has no dependency on Node, Electron, or React.
 import { z } from 'zod'
 
+import { type FmuSetup, fmuSetupSchema } from './fmu'
+
 /** The format of the files. A file with a higher version is from a newer IOloom. */
 export const FORMAT_VERSION = 1
 
@@ -134,6 +136,8 @@ export interface Schematic {
   signals: Signal[]
   /** The tanks of the plant model. */
   tanks: Tank[]
+  /** The FMUs of the project and their links to the signals. A project with no FMU has none. */
+  fmus?: FmuSetup[]
 }
 
 const point = z.object({ x: z.number(), y: z.number() })
@@ -205,6 +209,7 @@ const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
 const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
 const signalsFile = z.object({ formatVersion: version, signals: z.array(signalSchema) })
 const tankFile = z.object({ formatVersion: version, tank: tankSchema })
+const fmuFile = z.object({ formatVersion: version, fmu: fmuSetupSchema })
 
 /** The folder of the schematic in the project folder. */
 export const SCHEMATIC_FOLDER = 'ioloom'
@@ -217,6 +222,7 @@ const fileName = (s: string): string => s.replace(/[^A-Za-z0-9_-]/g, '_')
 export const sheetPath = (sheetId: string): string => `sheets/${fileName(sheetId)}.json`
 export const symbolPath = (symbolId: string): string => `symbols/${fileName(symbolId)}.json`
 export const tankPath = (tankId: string): string => `plant/${fileName(tankId)}.json`
+export const fmuPath = (fmuId: string): string => `fmu/${fileName(fmuId)}.json`
 
 export class SchematicFileError extends Error {
   constructor(file: string, detail: string) {
@@ -285,6 +291,7 @@ export function toFiles(s: Schematic): Record<string, string> {
     if (symbol) files[symbolPath(symbolId)] = json({ formatVersion: FORMAT_VERSION, symbol })
   }
   for (const tank of s.tanks) files[tankPath(tank.id)] = json({ formatVersion: FORMAT_VERSION, tank })
+  for (const fmu of s.fmus ?? []) files[fmuPath(fmu.id)] = json({ formatVersion: FORMAT_VERSION, fmu })
   return files
 }
 
@@ -349,7 +356,12 @@ export function fromFiles(files: Record<string, string>): Schematic {
     .filter((p) => p.startsWith('plant/'))
     .sort()
     .map((p) => parse(tankFile, files, p).tank)
-  return { devices, sheets, symbols, signals, tanks }
+  // A project from IOloom 1.0 or before has no FMU folder. The FMUs are in the order of their file names.
+  const fmus = Object.keys(files)
+    .filter((p) => p.startsWith('fmu/'))
+    .sort()
+    .map((p) => parse(fmuFile, files, p).fmu)
+  return { devices, sheets, symbols, signals, tanks, ...(fmus.length > 0 ? { fmus } : {}) }
 }
 
 export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })

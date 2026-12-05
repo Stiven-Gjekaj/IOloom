@@ -44,6 +44,14 @@ class MemoryStore implements WasmObjectStore {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+/**
+ * Waits until `done` holds, for at most 100 timer turns. A record is written after its SHA-256, which crypto.subtle
+ * computes off the main thread, so one turn is not always enough on a loaded machine.
+ */
+async function settleUntil(done: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 100 && !done(); turn++) await settle()
+}
+
 describe('object records', () => {
   it('round-trips an entry and its key for the toolchain that wrote it, and nothing else', async () => {
     const record = await encodeObjectRecord('clang-a', 'unit', entry([1, 2, 3]))
@@ -90,7 +98,7 @@ describe('PersistentWasmObjectCache', () => {
     await cache.load('clang-a')
     cache.set('library', entry([1], 'with-plc-constants.hpp'))
     cache.set('library', entry([2], 'without.hpp'))
-    await settle()
+    await settleUntil(() => store.records.size >= 2)
     expect(store.records.size).toBe(2)
     const restarted = new PersistentWasmObjectCache(new BoundedWasmObjectCache(1 << 20), store, 1 << 20)
     await restarted.load('clang-a')
