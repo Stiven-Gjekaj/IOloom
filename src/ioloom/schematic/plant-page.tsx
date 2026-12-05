@@ -17,23 +17,31 @@ const labelText = 'flex flex-col gap-0.5 font-caption text-[10px] text-neutral-5
 const setTank = (id: string, f: (t: Tank) => Tank): void =>
   schematicStore.getState().apply((s) => ({ ...s, tanks: s.tanks.map((t) => (t.id === id ? f(t) : t)) }))
 
-/** A number field that commits a finite number on Enter or on blur, and goes back on a bad value. */
+/**
+ * A number field that commits a finite number on Enter or on blur, and goes back on a bad value.
+ * The number is min or more, more than `above`, and less than `below`.
+ */
 function NumberField({
   label,
   value,
   min,
+  above,
+  below,
   onCommit,
 }: {
   label: string
   value: number
   min: number
+  above?: number
+  below?: number
   onCommit: (v: number) => void
 }): ReactElement {
   const [text, setText] = useState(String(value))
   useEffect(() => setText(String(value)), [value])
   const commit = () => {
     const v = Number(text)
-    if (text.trim() !== '' && Number.isFinite(v) && v >= min) onCommit(v)
+    const inRange = v >= min && (above === undefined || v > above) && (below === undefined || v < below)
+    if (text.trim() !== '' && Number.isFinite(v) && inRange) onCommit(v)
     else setText(String(value))
   }
   return (
@@ -293,14 +301,34 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           schematic={schematic}
           value={t.transmitter?.deviceId}
           onChange={(id) =>
-            set((x) => ({ ...x, transmitter: id ? { deviceId: id, max: x.transmitter?.max ?? 27648 } : undefined }))
+            set((x) => ({
+              ...x,
+              transmitter: id ? { ...x.transmitter, deviceId: id, max: x.transmitter?.max ?? 27648 } : undefined,
+            }))
           }
         />
+        {t.transmitter && (
+          <NumberField
+            label='Transmitter value at empty'
+            value={t.transmitter.min ?? 0}
+            min={0}
+            below={t.transmitter.max}
+            onCommit={(v) =>
+              set((x) => {
+                if (!x.transmitter) return x
+                const { min: _old, ...rest } = x.transmitter
+                // A value of 0 stays out of the file, so the file of a plain transmitter does not change.
+                return { ...x, transmitter: v === 0 ? rest : { ...rest, min: v } }
+              })
+            }
+          />
+        )}
         {t.transmitter && (
           <NumberField
             label='Transmitter value at full'
             value={t.transmitter.max}
             min={1}
+            above={t.transmitter.min ?? 0}
             onCommit={(v) => set((x) => ({ ...x, transmitter: x.transmitter && { ...x.transmitter, max: v } }))}
           />
         )}

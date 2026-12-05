@@ -266,6 +266,18 @@ describe('the schematic editor', () => {
     fireEvent.change(screen.getByLabelText('Fill device'), { target: { value: k1 } })
     fireEvent.click(screen.getByRole('button', { name: 'Add switch' }))
     expect(tank()).toMatchObject({ fillDeviceIds: [k1], switches: [{ deviceId: k1, at: 50 }] })
+    // A transmitter with a live zero: 4 mA to 20 mA in 0 to 27648.
+    fireEvent.change(screen.getByLabelText('Level transmitter'), { target: { value: k1 } })
+    const empty = screen.getByLabelText('Transmitter value at empty')
+    fireEvent.change(empty, { target: { value: '5530' } })
+    fireEvent.keyDown(empty, { key: 'Enter' })
+    expect(tank().transmitter).toEqual({ deviceId: k1, min: 5530, max: 27648 })
+    // A value at empty that is not less than the value at full does not go in.
+    fireEvent.change(empty, { target: { value: '30000' } })
+    fireEvent.blur(empty)
+    expect(tank().transmitter).toEqual({ deviceId: k1, min: 5530, max: 27648 })
+    fireEvent.change(screen.getByLabelText('Level transmitter'), { target: { value: '' } })
+    expect(tank().transmitter).toBeUndefined()
     // A low level switch with a normally closed contact.
     fireEvent.change(screen.getByLabelText('Switch 1 operates'), { target: { value: 'below' } })
     fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NC' } })
@@ -296,7 +308,7 @@ describe('the schematic editor', () => {
 
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 12; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 15; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
   })
