@@ -205,6 +205,72 @@ function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank
   )
 }
 
+/** The feedback signals of a tank: each input device gives TRUE while the plant runs its device. */
+function FeedbackEditor({
+  tank: t,
+  schematic,
+  set,
+}: {
+  tank: Tank
+  schematic: Schematic
+  set: (f: (x: Tank) => Tank) => void
+}): ReactElement {
+  const feedbacks = t.feedbacks ?? []
+  const setFeedbacks = (f: (list: NonNullable<Tank['feedbacks']>) => NonNullable<Tank['feedbacks']>) =>
+    set((x) => {
+      const list = f(x.feedbacks ?? [])
+      const y: Tank = { ...x, feedbacks: list }
+      if (list.length === 0) delete y.feedbacks
+      return y
+    })
+  const devices = [...t.fillDeviceIds, ...t.drainDeviceIds]
+  return (
+    <div className='flex w-full flex-col gap-1'>
+      <p className='font-caption text-[10px] font-medium'>Feedback signals (TRUE while the plant runs the device)</p>
+      {feedbacks.map((fb, i) => (
+        <div key={i} className='flex items-end gap-2'>
+          <DeviceSelect
+            label={`Feedback ${i + 1}`}
+            schematic={schematic}
+            value={fb.deviceId}
+            onChange={(id) =>
+              setFeedbacks((list) =>
+                id ? list.map((y, k) => (k === i ? { ...y, deviceId: id } : y)) : list.filter((_, k) => k !== i),
+              )
+            }
+          />
+          <DeviceSelect
+            label={`Feedback ${i + 1} of`}
+            schematic={schematic}
+            value={fb.of}
+            onChange={(id) =>
+              setFeedbacks((list) =>
+                id ? list.map((y, k) => (k === i ? { ...y, of: id } : y)) : list.filter((_, k) => k !== i),
+              )
+            }
+          />
+        </div>
+      ))}
+      <button
+        type='button'
+        className={`${button} self-start`}
+        disabled={schematic.devices.length === 0}
+        onClick={() =>
+          setFeedbacks((list) => [
+            ...list,
+            {
+              deviceId: schematic.devices[0].id,
+              of: devices[list.length % Math.max(1, devices.length)] ?? schematic.devices[0].id,
+            },
+          ])
+        }
+      >
+        Add feedback
+      </button>
+    </div>
+  )
+}
+
 function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }): ReactElement {
   const level = useStore(plantView, (v) => v.levels.get(t.id))
   const litres = level ?? t.initial
@@ -296,6 +362,19 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           onChange={(ids) => set((x) => ({ ...x, drainDeviceIds: ids }))}
         />
         <DemandEditor tank={t} set={set} />
+        <DeviceList
+          label='Flow switch'
+          schematic={schematic}
+          value={t.flowSwitchIds ?? []}
+          onChange={(ids) =>
+            set((x) => {
+              const y: Tank = { ...x, flowSwitchIds: ids }
+              if (ids.length === 0) delete y.flowSwitchIds
+              return y
+            })
+          }
+        />
+        <FeedbackEditor tank={t} schematic={schematic} set={set} />
         <DeviceSelect
           label='Level transmitter'
           schematic={schematic}

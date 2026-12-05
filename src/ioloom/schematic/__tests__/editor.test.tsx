@@ -293,6 +293,15 @@ describe('the schematic editor', () => {
     expect(tank().transmitter).toEqual({ deviceId: k1, min: 5530, max: 27648 })
     fireEvent.change(screen.getByLabelText('Level transmitter'), { target: { value: '' } })
     expect(tank().transmitter).toBeUndefined()
+    // The feedback of the fill device, and a flow switch.
+    fireEvent.click(screen.getByRole('button', { name: 'Add feedback' }))
+    expect(tank().feedbacks).toEqual([{ deviceId: k1, of: k1 }])
+    fireEvent.change(screen.getByLabelText('Feedback 1'), { target: { value: '' } })
+    expect(tank().feedbacks).toBeUndefined()
+    fireEvent.change(screen.getByLabelText('Flow switch'), { target: { value: k1 } })
+    expect(tank().flowSwitchIds).toEqual([k1])
+    fireEvent.change(screen.getByLabelText('Flow switch'), { target: { value: '' } })
+    expect(tank().flowSwitchIds).toBeUndefined()
     // A low level switch with a normally closed contact.
     fireEvent.change(screen.getByLabelText('Switch 1 operates'), { target: { value: 'below' } })
     fireEvent.change(screen.getByLabelText('Switch 1 contact'), { target: { value: 'NC' } })
@@ -323,7 +332,7 @@ describe('the schematic editor', () => {
 
     // The tank is part of the schematic, so Undo takes it back.
     act(() => {
-      for (let i = 0; i < 15; i++) schematicStore.getState().undo()
+      for (let i = 0; i < 19; i++) schematicStore.getState().undo()
     })
     expect(schematicStore.getState().history.present.tanks).toEqual([])
   })
