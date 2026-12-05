@@ -59,6 +59,16 @@ export interface SystemLibraryPou {
   category?: string
 }
 
+/**
+ * A STRUCT type that a library exports.  The debugger and the OPC-UA
+ * picker use the fields to expand a variable of this type into its
+ * members, as they do for a project STRUCT.
+ */
+export interface SystemLibraryStruct {
+  name: string
+  fields: Array<{ name: string; type: SystemLibraryVariable['type'] }>
+}
+
 export interface SystemLibrary {
   name: string
   /**
@@ -73,6 +83,8 @@ export interface SystemLibrary {
   stPath: string
   cPath: string
   pous: SystemLibraryPou[]
+  /** STRUCT types of the library.  Absent when the library has none. */
+  structs?: SystemLibraryStruct[]
 }
 
 export interface UserLibrary {
