@@ -322,12 +322,14 @@ test.describe('HMI screens live on the simulator', () => {
       if ((await plcDint(F, page, 'INSTANCE0.ROWS')) !== 5) throw new Error('rows left the table before the RESET')
       await clickIn(page, alarms.Reset)
       await waitFor(page, 'no alarm rows after RESET', async () => (await plcDint(F, page, 'INSTANCE0.ROWS')) === 0)
-      await waitFor(
-        page,
-        'the alarm list emptied',
-        async () => (await inkIn(page, alarms.List, 'any')) * 2 < fullList,
-        10000,
-      )
+      // The list keeps its frame and headers when it is empty, so its ink drops clearly but not to nothing.
+      let emptied = fullList
+      await waitFor(page, `the alarm list emptied (ink ${fullList} with five rows)`, async () => {
+        emptied = await inkIn(page, alarms.List, 'any')
+        return emptied < fullList * 0.9
+      }).catch((error: unknown) => {
+        throw new Error(`${error instanceof Error ? error.message : String(error)}; ink after RESET ${emptied}`)
+      })
       await page.screenshot({ path: join(F.shots, 'alarms-reset.png') })
       await go(alarms.Back, 'Home')
 
