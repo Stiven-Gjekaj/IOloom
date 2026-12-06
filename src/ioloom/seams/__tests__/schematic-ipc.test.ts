@@ -144,6 +144,21 @@ describe('the schematic seams', () => {
     expect(await setup(null).bridge.pdfFont()).toBeUndefined()
   })
 
+  it('asks the main process for a power cycle of the simulator', async () => {
+    const ipc = fakeIpc()
+    const powerCycleSimulator = jest.fn(() => true)
+    registerSchematicIpc({
+      ipcMain: ipc.ipcMain,
+      dialog: {},
+      getWindow: () => null,
+      powerCycleSimulator,
+    } as unknown as SchematicMainDeps)
+    expect(await createSchematicBridge(ipc.ipcRenderer as never).powerCycle()).toBe(true)
+    expect(powerCycleSimulator).toHaveBeenCalledTimes(1)
+    // A main process with no simulator gives false.
+    expect(await setup(null).bridge.powerCycle()).toBe(false)
+  })
+
   it('refuses an export request that is not valid', async () => {
     const { bridge } = setup(join(work, 'x'))
     await expect(bridge.saveExport('a', 'exe' as never, new Uint8Array([1]))).rejects.toThrow('not valid')

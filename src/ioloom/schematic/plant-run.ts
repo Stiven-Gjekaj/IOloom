@@ -4,7 +4,15 @@
 // This file has no dependency on Node, Electron, or React.
 import { createStore } from 'zustand/vanilla'
 
-import { addFault as add, deviceDriven, type Fault, plantInputs, removeFault as remove, stepTank } from '../model/plant'
+import {
+  addFault as add,
+  demandFlow,
+  type Fault,
+  plantInputs,
+  removeFault as remove,
+  runningDevices,
+  stepTank,
+} from '../model/plant'
 import type { Schematic } from '../model/schematic'
 import { isTrue, type LiveHost, liveKey, type LiveViewState } from './live'
 
@@ -12,6 +20,8 @@ export interface PlantViewState {
   faults: Fault[]
   /** The level of each tank, in litres, by tank ID. A tank with no level is at its initial level. */
   levels: ReadonlyMap<string, number>
+  /** The time from the start of the plant, in seconds. The demands of the tanks follow it. */
+  time: number
   /** True while the plant runs. */
   running: boolean
   /** The input signals that the plant forces now, by name, with their values. */
@@ -22,6 +32,7 @@ export interface PlantViewState {
 
 const idle = (): Omit<PlantViewState, 'faults'> => ({
   levels: new Map(),
+  time: 0,
   running: false,
   forced: new Map(),
   message: null,
@@ -33,10 +44,35 @@ export const addFault = (f: Fault): void => plantView.setState((s) => ({ faults:
 export const removeFault = (f: Fault): void => plantView.setState((s) => ({ faults: remove(s.faults, f) }))
 export const clearFaults = (): void => plantView.setState({ faults: [] })
 
-/** Puts each tank back to its initial level. */
-export const resetLevels = (): void => plantView.setState({ levels: new Map() })
+/** Puts each tank back to its initial level, and starts the demands again. */
+export const resetLevels = (): void => plantView.setState({ levels: new Map(), time: 0 })
 
 let busy = false
+/**
+ * The time of the ticks that came while the last tick still forced its values, in seconds. The
+ * next tick adds it, so a slow debugger does not make the plant slower than the real time.
+ */
+let missed = 0
+/** The longest step of the plant, in seconds. A long pause, for example a breakpoint, does not make one big step. */
+const MAX_STEP = 1
+/** The number of power cycles of the simulator. A tick that sees a new power cycle forgets its forces. */
+let cycles = 0
+
+/**
+ * A power cycle of the simulated PLC. The firmware starts again with no forces, so the plant
+ * forgets what it forced, and forces its values again on the next tick. The tanks keep their
+ * levels: the plant has no power cycle.
+ */
+export async function powerCycle(run: () => Promise<boolean>): Promise<void> {
+  if (!(await run())) {
+    plantView.setState({
+      message: 'The simulator did no power cycle. It does not run, or the program has Python blocks.',
+    })
+    return
+  }
+  cycles++
+  plantView.setState({ forced: new Map(), message: null })
+}
 
 /**
  * One step of the plant: dt seconds. With no debug session, the plant stops and forgets what it
@@ -45,13 +81,20 @@ let busy = false
 export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHost, dt: number): Promise<void> {
   const now = plantView.getState()
   if (!live.online) {
-    if (now.running || now.forced.size > 0 || now.levels.size > 0) plantView.setState(idle())
+    missed = 0
+    if (now.running || now.forced.size > 0 || now.levels.size > 0 || now.time > 0) plantView.setState(idle())
     return
   }
   // With no tank, no fault, and no force, the plant has nothing to do.
   if (s.tanks.length === 0 && now.faults.length === 0 && now.forced.size === 0) return
-  if (busy) return
+  if (busy) {
+    missed += dt
+    return
+  }
   busy = true
+  const cycle = cycles
+  const step = Math.min(MAX_STEP, dt + missed)
+  missed = 0
   try {
     const isOn = (name: string) => {
       const v = live.values.get(liveKey(name))
@@ -59,11 +102,11 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
     }
     const levels = new Map<string, number>()
     for (const t of s.tanks) {
-      const fill = t.fillDeviceId !== undefined && deviceDriven(s, t.fillDeviceId, isOn, now.faults)
-      const drain = t.drainDeviceId !== undefined && deviceDriven(s, t.drainDeviceId, isOn, now.faults)
-      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fill, drain, dt))
+      const { fills, drains } = runningDevices(s, t, isOn, now.faults)
+      const demand = demandFlow(t.demand, now.time)
+      levels.set(t.id, stepTank(t, now.levels.get(t.id) ?? t.initial, fills, drains, step, demand))
     }
-    const wanted = plantInputs(s, levels, now.faults)
+    const wanted = plantInputs(s, levels, now.faults, isOn)
     const forced = new Map(now.forced)
     let message: string | null = null
     for (const [name, value] of wanted) {
@@ -78,7 +121,14 @@ export async function plantTick(s: Schematic, live: LiveViewState, host: LiveHos
       if (error) message = error
       else forced.delete(name)
     }
-    plantView.setState({ levels, running: true, forced, message })
+    // After a power cycle during this tick, the forces of the tick can be gone.
+    plantView.setState({
+      levels,
+      time: now.time + step,
+      running: true,
+      forced: cycle === cycles ? forced : new Map(),
+      message,
+    })
   } finally {
     busy = false
   }
@@ -97,8 +147,12 @@ export function faultText(s: Schematic, f: Fault): string {
       }
       return `Broken wire from ${end(w?.from.placementId)} to ${end(w?.to.placementId)}`
     }
-    case 'stuck':
-      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is stuck at ${f.value ? 'TRUE' : 'FALSE'}`
+    case 'stuck': {
+      const value = typeof f.value === 'number' ? String(f.value) : f.value ? 'TRUE' : 'FALSE'
+      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is stuck at ${value}`
+    }
+    case 'range':
+      return `${s.signals.find((g) => g.id === f.signalId)?.name ?? '?'} is ${f.high ? 'above' : 'below'} its range`
     case 'tripped':
       return `${designation(f.deviceId)} is tripped`
   }

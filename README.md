@@ -32,8 +32,8 @@ _A sensor that you wire to an input becomes a variable in the program. Rename it
 ---
 
 > [!NOTE]
-> **IOloom 1.0.0 "Jumper" is the first stable release.** It holds the code of
-> OpenPLC Editor v4.3.5 and each IOloom feature of the phases P1 to P10.
+> **IOloom is stable from 1.0.0.** It holds the code of OpenPLC Editor 4.4.0
+> and each IOloom feature of the phases P1 to P10, with more after them.
 > [CHANGELOG.md](CHANGELOG.md) lists each release.
 > [docs/roadmap.md](docs/roadmap.md) says what comes next: the upstream HMI
 > screens, SFC, an Albanian interface, and course tools.

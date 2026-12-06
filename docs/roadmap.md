@@ -15,7 +15,9 @@ includes 20 percent for the faults that the phase finds.
 
 P0 to P10 are complete, and 1.0.0 is out. [docs/spikes/p0.md](spikes/p0.md)
 holds the results of P0. The phases after 1.0.0 close the gaps that the
-course work found. P11 is next.
+course work found. 1.1.0 holds P11 (the HMI screens do not run on the
+simulator yet), the plant model of P14, and P16 (only the Reference FMUs
+run). The other phases are in progress.
 
 ---
 

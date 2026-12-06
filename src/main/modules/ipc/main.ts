@@ -3393,6 +3393,14 @@ class MainProcessBridge implements MainIpcModule {
     this.simulator.stop()
   }
 
+  /**
+   * IOloom: a power cycle of the simulator. The session stays open: the program starts again in a
+   * new instance and answers the debug protocol on the same link. Gives false when there is none.
+   */
+  powerCycleSimulator(): Promise<boolean> {
+    return this.simulator.powerCycle()
+  }
+
   /** Close the session if it is the simulator's. No-op for any other target. */
   private closeSimulatorSession(): void {
     if (this.deviceSession.getLink()?.transport !== 'simulator') return
