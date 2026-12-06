@@ -1,14 +1,18 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   useCapabilities,
   useCourseModePort,
+  useLanguagePort,
   useTheme,
   useUiZoom,
   useWindow,
 } from '../../../../../middleware/shared/providers'
-import { i18n } from '../../../../locales/i18n'
+import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from '../../../../locales/languages'
 import { DIAGNOSTICS_TAB_NAME, openDiagnosticsTab } from '../../../../services/io-diagnostics/open-tab'
 import { requestAppRefresh } from '../../../../services/refresh-app'
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../../../../store'
@@ -26,6 +30,10 @@ const THEME_ORDER: readonly ThemeChoice[] = ['light', 'dark', 'nineties']
 const THEME_LABEL: Record<ThemeChoice, string> = { light: 'light', dark: 'dark', nineties: "90's" }
 
 export const DisplayMenu = () => {
+  // The hook draws the menu again when the language changes.
+  const { i18n } = useTranslation()
+  const languagePort = useLanguagePort()
+  const language = isLanguage(i18n.language) ? i18n.language : 'en'
   const {
     workspace: { editingState },
     workspaceActions: { setSystemConfigs, toggleCollapse },
@@ -101,7 +109,7 @@ export const DisplayMenu = () => {
             <span className={ACCELERATOR}>{'Ctrl + -'}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Item className={ITEM} disabled={!uiZoomPort} onClick={() => uiZoomPort?.reset()}>
-            <span>Reset Zoom</span>
+            <span>{i18n.t('ioloom:menu.resetZoom')}</span>
             <span className={ACCELERATOR}>{'Ctrl + 0'}</span>
           </MenuPrimitive.Item>
           <MenuPrimitive.Item className={ITEM} onClick={switchPerspective}>
@@ -146,9 +154,25 @@ export const DisplayMenu = () => {
               onCheckedChange={(checked) => courseModePort.setEnabled(checked)}
               onSelect={(event) => event.preventDefault()}
             >
-              <span>Course Mode</span>
+              <span>{i18n.t('ioloom:menu.courseMode')}</span>
               <MenuPrimitive.ItemIndicator className={ACCELERATOR}>✓</MenuPrimitive.ItemIndicator>
             </MenuPrimitive.CheckboxItem>
+          )}
+          {languagePort && (
+            <>
+              <MenuPrimitive.Separator className={SEPARATOR} />
+              <MenuPrimitive.Label className={ITEM}>
+                <span>{i18n.t('ioloom:menu.language')}</span>
+              </MenuPrimitive.Label>
+              <MenuPrimitive.RadioGroup value={language} onValueChange={(code) => languagePort.set(code)}>
+                {LANGUAGES.map((code) => (
+                  <MenuPrimitive.RadioItem key={code} className={ITEM} value={code}>
+                    <span>{LANGUAGE_NAMES[code]}</span>
+                    <MenuPrimitive.ItemIndicator className={ACCELERATOR}>✓</MenuPrimitive.ItemIndicator>
+                  </MenuPrimitive.RadioItem>
+                ))}
+              </MenuPrimitive.RadioGroup>
+            </>
           )}
           {capabilities.isDevMode && (
             <>

@@ -73,6 +73,9 @@ export const store = new Store<TStoreType>({
     ui_zoom: {
       type: 'number',
     },
+    language: {
+      type: 'string',
+    },
   },
   defaults: {
     last_projects: [],
@@ -89,5 +92,6 @@ export const store = new Store<TStoreType>({
     autosave: true,
     course_mode: false,
     ui_zoom: 1,
+    language: 'en',
   },
 })

@@ -1,6 +1,7 @@
 import { useOpenPLCStore, useOpenPLCStoreApi } from '@root/frontend/store'
 import { symbolKindOf } from '@root/middleware/shared/utils/ladder-layout'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { CoilNode } from '../../../../../../../_atoms/graphical-editor/ladder/coil'
 import { LadderSymbolPreview } from '../../../../../../../_atoms/graphical-editor/ladder/ladder-symbol'
@@ -17,6 +18,7 @@ type CoilElementProps = {
 }
 
 const CoilElement = ({ isOpen, onClose, node }: CoilElementProps) => {
+  const { t } = useTranslation('ui')
   const store = useOpenPLCStoreApi()
   const pouName = useBoundPou()
   const palette = useLadderThemePalette()
@@ -70,10 +72,12 @@ const CoilElement = ({ isOpen, onClose, node }: CoilElementProps) => {
         }}
         className='h-[400px] w-[468px] select-none flex-col justify-between px-8 py-4'
       >
-        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>Edit Coil Values</ModalTitle>
+        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>
+          {t('ladderModal.coilTitle')}
+        </ModalTitle>
         <div className='flex h-[260px] w-full gap-10'>
           <div className='relative h-full w-full text-base font-medium text-neutral-950'>
-            <span className='dark:text-neutral-300'>Modifier</span>
+            <span className='dark:text-neutral-300'>{t('ladderModal.modifier')}</span>
             <ul className='mt-4 flex flex-col gap-3 dark:text-neutral-300'>
               {coilModifiers.map((modifier, index) => (
                 <li
@@ -90,7 +94,7 @@ const CoilElement = ({ isOpen, onClose, node }: CoilElementProps) => {
                     onChange={() => setSelectedModifier(modifier.value)}
                   />
                   <label className='cursor-pointer text-xs font-normal capitalize' htmlFor={modifier.label}>
-                    {modifier.label}
+                    {t(`ladderModal.coil.${modifier.value}` as 'ladderModal.coil.default')}
                   </label>
                 </li>
               ))}
@@ -98,7 +102,7 @@ const CoilElement = ({ isOpen, onClose, node }: CoilElementProps) => {
           </div>
           <div className='flex h-full w-full flex-col gap-4'>
             <label htmlFor='block-preview' className='text-base font-medium text-neutral-950 dark:text-neutral-300'>
-              Preview
+              {t('ladderModal.preview')}
             </label>
             <div className='flex h-full w-full items-center justify-center rounded-lg border-[2px] border-brand-dark dark:border-neutral-850 dark:bg-neutral-900'>
               {selectedModifier && (
@@ -112,14 +116,14 @@ const CoilElement = ({ isOpen, onClose, node }: CoilElementProps) => {
             className='h-full w-full items-center rounded-lg bg-neutral-100 text-center font-medium text-neutral-1000 hover:bg-neutral-300 dark:bg-neutral-850 dark:text-neutral-100 dark:hover:bg-neutral-800'
             onClick={handleCloseModal}
           >
-            Cancel
+            {t('ladderModal.cancel')}
           </button>
           <button
             className='h-full w-full items-center rounded-lg bg-brand text-center font-medium text-white enabled:hover:bg-brand-medium-dark disabled:cursor-not-allowed disabled:opacity-50'
             disabled={!selectedModifier || selectedModifier === node?.data.variant}
             onClick={handleConfirmAlteration}
           >
-            Confirm
+            {t('ladderModal.confirm')}
           </button>
         </div>
       </ModalContent>

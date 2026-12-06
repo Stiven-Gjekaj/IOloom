@@ -523,6 +523,25 @@ describe('buildActiveIndexSet', () => {
     })
   })
 
+  describe('direct addresses in an ST body (roadmap P12)', () => {
+    it('polls each address that the body names', () => {
+      const pou = { ...makePou('POU_2', 'program', [], 'st'), body: { language: 'st', value: '%QX0.0 := %IX0.0;' } }
+      const state = makeState({
+        pous: [pou as PLCPou],
+        editorName: 'POU_2',
+        editorLanguage: 'st',
+        debugVariableIndexes: new Map([
+          ['Config0:%IX0.0', 7],
+          ['Config0:%QX0.0', 8],
+          ['Config0:%IX0.1', 9],
+        ]),
+      })
+
+      const { activeIndexes } = buildActiveIndexSet(state, new Map(), null)
+      expect(activeIndexes).toEqual([7, 8])
+    })
+  })
+
   describe('diagram-visible / source-visible caching', () => {
     it('uses cached result when pouName, language, and fbContextKey match', () => {
       const pou = makePou('Main', 'program', [], 'st')

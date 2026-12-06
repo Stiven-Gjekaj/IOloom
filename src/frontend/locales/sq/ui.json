@@ -1,0 +1,184 @@
+{
+  "start": {
+    "newProject": "Projekt i ri",
+    "open": "Hap",
+    "localProject": "Projekt lokal…",
+    "edgeProject": "Projekt Autonomy Edge…",
+    "documentation": "Dokumentacioni",
+    "exit": "Dil",
+    "exampleOpenFailed": "Shembulli nuk u hap.",
+    "examples": "Shembuj",
+    "orderBy": "Rendit sipas",
+    "orderRecent": "Të fundit",
+    "orderName": "Emri",
+    "search": "Kërko një projekt"
+  },
+  "language": {
+    "ld": "Diagramë shkallë",
+    "st": "Tekst i strukturuar",
+    "il": "Listë instruksionesh",
+    "fbd": "Diagramë blloqesh funksionale",
+    "sfc": "Diagramë funksionale sekuenciale",
+    "python": "Python",
+    "cpp": "C/C++"
+  },
+  "newProject": {
+    "typeQuestion": "Çfarë lloj projekti do të bësh?",
+    "plcProject": "Projekt PLC",
+    "library": "Bibliotekë",
+    "nameQuestion": "Jep një emër për projektin:",
+    "namePlaceholder": "Emri i projektit",
+    "folderQuestion": "Zgjidh një dosje bosh për projektin:",
+    "choosePath": "Zgjidh vendndodhjen",
+    "createLibrary": "Krijo bibliotekën",
+    "languageQuestion": "Zgjidh gjuhën e programit bazë:",
+    "languagePlaceholder": "Zgjidh një gjuhë",
+    "cycleQuestion": "Përcakto kohën e detyrës ciklike:",
+    "create": "Krijo projektin"
+  },
+  "common": {
+    "cancel": "Anulo",
+    "next": "Tjetër",
+    "previous": "Prapa",
+    "create": "Krijo"
+  },
+  "build": {
+    "options": "Mundësitë e ndërtimit",
+    "only": "Vetëm ndërto",
+    "onlyHelp": "Kompilo programin pa e ngarkuar.",
+    "upload": "Ndërto dhe ngarko",
+    "uploadHelp": "Kompilo dhe ngarko në pajisjen e synuar.",
+    "clean": "Ndërtim i pastër dhe ngarkim",
+    "cleanHelp": "Fshi kujtesën e përkohshme, kompilo gjithçka nga e para, pastaj ngarko."
+  },
+  "activity": {
+    "search": "Kërko",
+    "toolbox": "Hap ose mbyll kutinë e mjeteve",
+    "startSimulator": "Nis simulatorin",
+    "startPlc": "Nis PLC-në",
+    "debugger": "Korrigjuesi",
+    "aiChat": "Biseda me AI",
+    "explorer": "Eksploruesi",
+    "sourceControl": "Kontrolli i versioneve",
+    "stopSimulator": "Ndalo simulatorin",
+    "stopPlc": "Ndalo PLC-në"
+  },
+  "toolbox": {
+    "block": "Bllok",
+    "inputVariable": "Variabël hyrjeje",
+    "outputVariable": "Variabël daljeje",
+    "connector": "Lidhës",
+    "continuation": "Vazhdim",
+    "comment": "Koment",
+    "coil": "Bobinë",
+    "contact": "Kontakt",
+    "deleteSelected": "Fshi elementet e zgjedhura"
+  },
+  "pou": {
+    "nameLabel": "Emri i POU-së:",
+    "nameExists": "Ky emër POU ekziston",
+    "nameRule": "Emri duhet të jetë në CamelCase, PascalCase ose snake_case",
+    "languageLabel": "Gjuha:",
+    "created": "POU u krijua",
+    "createdHelp": "POU-ja u krijua"
+  },
+  "pouType": {
+    "program": "Program",
+    "function": "Funksion",
+    "functionBlock": "Bllok funksional"
+  },
+  "tree": {
+    "dataTypes": "Tipet e të dhënave",
+    "globalVariables": "Variablat globale",
+    "functions": "Funksionet",
+    "functionBlocks": "Blloqet funksionale",
+    "interfaces": "Ndërfaqet",
+    "programs": "Programet",
+    "resource": "Burimi",
+    "device": "Pajisja",
+    "servers": "Serverët",
+    "remoteDevices": "Pajisjet në distancë",
+    "hmi": "HMI"
+  },
+  "variablesTable": {
+    "name": "Emri",
+    "class": "Klasa",
+    "flags": "Cilësuesit",
+    "type": "Tipi",
+    "location": "Vendndodhja",
+    "initialValue": "Vlera fillestare",
+    "documentation": "Përshkrimi",
+    "debug": "Korrigjo",
+    "add": "Shto variabël"
+  },
+  "ladderModal": {
+    "contactTitle": "Ndrysho vlerat e kontaktit",
+    "coilTitle": "Ndrysho vlerat e bobinës",
+    "modifier": "Lloji",
+    "preview": "Parapamje",
+    "cancel": "Anulo",
+    "confirm": "Konfirmo",
+    "contact": {
+      "default": "Normalisht i hapur (NO)",
+      "negated": "Normalisht i mbyllur (NC)",
+      "risingEdge": "Fronti në rritje (P)",
+      "fallingEdge": "Fronti në rënie (N)",
+      "negatedRisingEdge": "I mohuar, fronti në rritje",
+      "negatedFallingEdge": "I mohuar, fronti në rënie"
+    },
+    "coil": {
+      "default": "Normale",
+      "negated": "E mohuar",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie",
+      "set": "Vendosje (S)",
+      "reset": "Rivendosje (R)"
+    }
+  },
+  "ladderMenu": {
+    "contact": {
+      "default": "Normalisht i hapur",
+      "negated": "Normalisht i mbyllur",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie"
+    },
+    "coil": {
+      "default": "Normale",
+      "negated": "E mohuar",
+      "set": "Vendosje",
+      "reset": "Rivendosje",
+      "risingEdge": "Fronti në rritje",
+      "fallingEdge": "Fronti në rënie"
+    }
+  },
+  "rung": {
+    "duplicate": "Dyfisho shkallaren",
+    "editComment": "Ndrysho komentin",
+    "delete": "Fshi shkallaren",
+    "commentPlaceholder": "Komenti i shkallares",
+    "addComment": "Shto koment",
+    "end": "Fund",
+    "create": "Krijo shkallare të re"
+  },
+  "panel": {
+    "console": "Konsola",
+    "debug": "Korrigjuesi",
+    "search": "Kërko",
+    "plcLogs": "Regjistrat e PLC-së"
+  },
+  "blockModal": {
+    "title": "Vetitë e bllokut",
+    "name": "Emri:",
+    "inputs": "Hyrjet:",
+    "executionControl": "Kontrolli i ekzekutimit:",
+    "preview": "Parapamje",
+    "cancel": "Anulo",
+    "ok": "OK",
+    "search": "Kërko"
+  },
+  "library": {
+    "title": "Biblioteka",
+    "search": "Kërko",
+    "userPous": "POU të përdoruesit"
+  }
+}

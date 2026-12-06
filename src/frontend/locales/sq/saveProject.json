@@ -1,0 +1,14 @@
+{
+  "errors": {
+    "failedToSaveFile": {
+      "title": "Skedari nuk u ruajt",
+      "description": "Projekti nuk u ruajt"
+    }
+  },
+  "success": {
+    "successToSaveFile": {
+      "title": "Skedari u ruajt",
+      "description": "Projekti u ruajt me sukses"
+    }
+  }
+}

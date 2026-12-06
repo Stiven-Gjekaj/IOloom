@@ -11,6 +11,7 @@ import {
   rungSummary,
 } from '@root/middleware/shared/utils/ladder-layout'
 import { memo, type MouseEvent, useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { StickArrowIcon } from '../../../../../assets/icons/interface/StickArrow'
 import { useIsEditingLocked } from '../../../../../hooks/use-editing-lock'
@@ -69,6 +70,7 @@ const Rung = ({
   editingComment = false,
   onEditingCommentChange,
 }: RungProps) => {
+  const { t } = useTranslation('ui')
   const editorName = useBoundPou()
   const isEditingLocked = useIsEditingLocked()
   const { addComment, duplicateRung } = useOpenPLCStore((state) => state.ladderFlowActions)
@@ -91,16 +93,21 @@ const Rung = ({
 
   const menuItems: RungMenuItem[] = [
     {
-      label: 'Duplicate rung',
+      label: t('rung.duplicate'),
       shortcut: modShortcut('D'),
       disabled: isEditingLocked,
       onSelect: () => duplicateRung({ editorName, rungId: rung.id }),
     },
-    { label: 'Edit comment', shortcut: modShortcut('/'), disabled: isEditingLocked, onSelect: () => setEditing(true) },
+    {
+      label: t('rung.editComment'),
+      shortcut: modShortcut('/'),
+      disabled: isEditingLocked,
+      onSelect: () => setEditing(true),
+    },
     { label: isOpen ? 'Collapse rung' : 'Expand rung', shortcut: modShortcut('.'), onSelect: toggleOpen },
     null,
     {
-      label: 'Delete rung',
+      label: t('rung.delete'),
       shortcut: DELETE_SHORTCUT,
       disabled: isEditingLocked,
       danger: true,
@@ -109,16 +116,16 @@ const Rung = ({
   ]
 
   const actions: RungAction[] = [
-    { label: 'Edit comment', icon: 'comment', disabled: isEditingLocked, onClick: () => setEditing(true) },
+    { label: t('rung.editComment'), icon: 'comment', disabled: isEditingLocked, onClick: () => setEditing(true) },
     {
-      label: 'Duplicate rung',
+      label: t('rung.duplicate'),
       icon: 'duplicate',
       disabled: isEditingLocked,
       onClick: () => duplicateRung({ editorName, rungId: rung.id }),
     },
     { label: isOpen ? 'Collapse rung' : 'Expand rung', icon: isOpen ? 'collapse' : 'expand', onClick: toggleOpen },
     {
-      label: 'Delete rung',
+      label: t('rung.delete'),
       icon: 'delete',
       danger: true,
       disabled: isEditingLocked,

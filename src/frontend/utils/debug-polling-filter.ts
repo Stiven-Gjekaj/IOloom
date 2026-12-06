@@ -18,6 +18,7 @@
  */
 
 import type { FbInstanceInfo, PLCGlobalVariableList, PLCPou } from '../../middleware/shared/ports/types'
+import { directAddresses } from '../../middleware/shared/utils/direct-addresses'
 import { globalVariableListExternals } from './debug-global-variable-lists'
 import { buildGlobalCompositeKey, resolveDebugKey } from './debug-variable-finder'
 import { edgeTriggerInstanceName, edgeTriggerTypeForVariant } from './PLC/edge-trigger-instance'
@@ -513,5 +514,11 @@ function collectStIlVisibleKeys(
         }
       }
     }
+  }
+
+  // A direct address in the code (roadmap P12) has no declaration in the POU. The lexer finds it.
+  for (const { address } of directAddresses(sourceText)) {
+    const key = makeKey(address)
+    if (key) keys.add(key)
   }
 }

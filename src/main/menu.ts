@@ -2,8 +2,10 @@ import { i18n } from '@root/frontend/locales/i18n'
 import { BrowserWindow, Menu, MenuItemConstructorOptions, nativeTheme, shell } from 'electron'
 
 import { ProjectService } from '../backend/editor/services'
+import { LANGUAGE_NAMES, LANGUAGES } from '../frontend/locales/languages'
 import type { AutosaveSetting } from './modules/autosave'
 import type { CourseModeSetting } from './modules/course-mode'
+import type { LanguageSetting } from './modules/language'
 import { store } from './modules/store'
 import type { UiZoomSetting } from './modules/ui-zoom'
 import type { UpdateService } from './modules/updater'
@@ -26,6 +28,7 @@ export default class MenuBuilder {
   private autosave: AutosaveSetting | undefined
   private courseMode: CourseModeSetting | undefined
   private uiZoom: UiZoomSetting | undefined
+  private language: LanguageSetting | undefined
   private projectOpen = false
   /** Whether a debug session is open, which makes the editing menu items read-only. */
   private debuggerActive = false
@@ -58,6 +61,7 @@ export default class MenuBuilder {
     autosave?: AutosaveSetting,
     courseMode?: CourseModeSetting,
     uiZoom?: UiZoomSetting,
+    language?: LanguageSetting,
   ) {
     this.mainWindow = mainWindow
     this.projectService = new ProjectService(mainWindow)
@@ -65,6 +69,22 @@ export default class MenuBuilder {
     this.autosave = autosave
     this.courseMode = courseMode
     this.uiZoom = uiZoom
+    this.language = language
+  }
+
+  /** The language of the interface (roadmap P14). Each language shows its own name. */
+  private languageItem(): MenuItemConstructorOptions {
+    const language = this.language
+    return {
+      label: i18n.t('ioloom:menu.language'),
+      enabled: language !== undefined,
+      submenu: LANGUAGES.map((code) => ({
+        label: LANGUAGE_NAMES[code],
+        type: 'radio' as const,
+        checked: (language?.get() ?? 'en') === code,
+        click: () => language?.set(code),
+      })),
+    }
   }
 
   /**
@@ -79,12 +99,12 @@ export default class MenuBuilder {
     const reset = () => uiZoom?.reset()
     const hidden = { visible: false, acceleratorWorksWhenHidden: true }
     return {
-      label: 'Zoom',
+      label: i18n.t('ioloom:menu.zoom'),
       enabled: uiZoom !== undefined,
       submenu: [
         { label: i18n.t('menu:display.submenu.zoomIn'), accelerator: 'CmdOrCtrl+=', click: zoomIn },
         { label: i18n.t('menu:display.submenu.zoomOut'), accelerator: 'CmdOrCtrl+-', click: zoomOut },
-        { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', click: reset },
+        { label: i18n.t('ioloom:menu.resetZoom'), accelerator: 'CmdOrCtrl+0', click: reset },
         { label: 'Zoom In (Plus)', accelerator: 'CmdOrCtrl+Plus', click: zoomIn, ...hidden },
         { label: 'Zoom In (Number Pad)', accelerator: 'CmdOrCtrl+numadd', click: zoomIn, ...hidden },
         { label: 'Zoom Out (Number Pad)', accelerator: 'CmdOrCtrl+numsub', click: zoomOut, ...hidden },
@@ -93,11 +113,11 @@ export default class MenuBuilder {
     }
   }
 
-  /** The course mode toggle. English only, like the autosave toggle. */
+  /** The course mode toggle. */
   private courseModeItem(): MenuItemConstructorOptions {
     const courseMode = this.courseMode
     return {
-      label: 'Course Mode',
+      label: i18n.t('ioloom:menu.courseMode'),
       type: 'checkbox',
       checked: courseMode?.isEnabled() ?? false,
       enabled: courseMode !== undefined,
@@ -105,11 +125,11 @@ export default class MenuBuilder {
     }
   }
 
-  /** The autosave toggle. English only, like the update toggle: menu.json is shared with the web editor. */
+  /** The autosave toggle. Its text is in the IOloom namespace, because menu.json is shared with the web editor. */
   private autosaveItem(): MenuItemConstructorOptions {
     const autosave = this.autosave
     return {
-      label: 'Autosave Every 10 Minutes',
+      label: i18n.t('ioloom:menu.autosave'),
       type: 'checkbox',
       checked: autosave?.isEnabled() ?? false,
       enabled: autosave !== undefined,
@@ -130,9 +150,9 @@ export default class MenuBuilder {
         click: () => void updates?.checkNow(),
       },
       {
-        // English only, like "Board Package Manager...": menu.json is shared with
+        // In the IOloom namespace, like "Board Package Manager...": menu.json is shared with
         // openplc-web byte for byte, and the web has no updater.
-        label: 'Check for Updates Automatically',
+        label: i18n.t('ioloom:menu.autoUpdates'),
         type: 'checkbox',
         checked: updates?.isAutoCheckEnabled() ?? false,
         enabled: updates !== undefined,
@@ -473,7 +493,7 @@ export default class MenuBuilder {
         ...this.updateItems(),
         { type: 'separator' },
         {
-          label: 'Board Package Manager...',
+          label: i18n.t('ioloom:menu.boardPackages'),
           click: () => this.mainWindow.webContents.send('packages:open-manager'),
           enabled: this.projectOpen,
         },
@@ -611,6 +631,7 @@ export default class MenuBuilder {
           click: () => this.updateAppTheme(),
         },
         this.courseModeItem(),
+        this.languageItem(),
         ...this.developerMenuItems(),
       ],
     }
@@ -787,7 +808,7 @@ export default class MenuBuilder {
           ...this.updateItems(),
           { type: 'separator' },
           {
-            label: 'Board Package Manager...',
+            label: i18n.t('ioloom:menu.boardPackages'),
             click: () => this.mainWindow.webContents.send('packages:open-manager'),
             enabled: this.projectOpen,
           },
@@ -929,6 +950,7 @@ export default class MenuBuilder {
             click: () => this.updateAppTheme(),
           },
           this.courseModeItem(),
+          this.languageItem(),
           ...this.developerMenuItems(),
         ],
       },

@@ -1,5 +1,6 @@
 import { ColumnFiltersState, createColumnHelper, FilterFn, OnChangeFn } from '@tanstack/react-table'
 import type { MouseEvent, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { PLCVariable } from '../../../../middleware/shared/ports/types'
 import { usePouSnapshot } from '../../../hooks/use-pou-snapshot'
@@ -14,6 +15,21 @@ import {
   EditableNameCell,
 } from './editable-cell'
 import { SelectableClassCell, SelectableDebugCell, SelectableFlagCell, SelectableTypeCell } from './selectable-cell'
+
+/** A column title in the language of the interface (roadmap P14). */
+const ColumnTitle = ({
+  id,
+}: {
+  id: 'name' | 'class' | 'flags' | 'type' | 'location' | 'initialValue' | 'documentation' | 'debug'
+}) => {
+  const { t } = useTranslation('ui')
+  return <>{t(`variablesTable.${id}`)}</>
+}
+
+const AddVariableText = () => {
+  const { t } = useTranslation('ui')
+  return <>{t('variablesTable.add')}</>
+}
 
 const columnHelper = createColumnHelper<PLCVariable>()
 
@@ -43,7 +59,7 @@ const columnsPrograms = [
     cell: (props) => props.row.index,
   }),
   columnHelper.accessor('name', {
-    header: 'Name',
+    header: () => <ColumnTitle id='name' />,
     filterFn: nameOrTypeFilter,
     enableResizing: true,
     size: 300,
@@ -52,12 +68,12 @@ const columnsPrograms = [
     cell: EditableNameCell,
   }),
   columnHelper.accessor('class', {
-    header: 'Class',
+    header: () => <ColumnTitle id='class' />,
     enableResizing: true,
     cell: SelectableClassCell,
   }),
   columnHelper.accessor('flag', {
-    header: 'Flags',
+    header: () => <ColumnTitle id='flags' />,
     enableResizing: true,
     size: 120,
     minSize: 90,
@@ -65,7 +81,7 @@ const columnsPrograms = [
     cell: SelectableFlagCell,
   }),
   columnHelper.accessor('type', {
-    header: 'Type',
+    header: () => <ColumnTitle id='type' />,
     filterFn: basicTypeFilter,
     enableResizing: true,
     size: 300,
@@ -74,24 +90,30 @@ const columnsPrograms = [
     cell: SelectableTypeCell,
   }),
   columnHelper.accessor('location', {
-    header: 'Location',
+    header: () => <ColumnTitle id='location' />,
     enableResizing: true,
     cell: EditableLocationCell,
   }),
   columnHelper.accessor('initialValue', {
-    header: 'Initial Value',
+    header: () => <ColumnTitle id='initialValue' />,
     enableResizing: true,
     cell: EditableInitialValueCell,
   }),
   columnHelper.accessor('documentation', {
-    header: 'Documentation',
+    header: () => <ColumnTitle id='documentation' />,
     enableResizing: true,
     size: 468,
     minSize: 198,
     maxSize: 468,
     cell: EditableDocumentationCell,
   }),
-  columnHelper.accessor('debug', { header: 'Debug', size: 64, minSize: 64, maxSize: 64, cell: SelectableDebugCell }),
+  columnHelper.accessor('debug', {
+    header: () => <ColumnTitle id='debug' />,
+    size: 64,
+    minSize: 64,
+    maxSize: 64,
+    cell: SelectableDebugCell,
+  }),
 ]
 
 const columns = [
@@ -105,7 +127,7 @@ const columns = [
     cell: (props) => props.row.index,
   }),
   columnHelper.accessor('name', {
-    header: 'Name',
+    header: () => <ColumnTitle id='name' />,
     filterFn: nameOrTypeFilter,
     enableResizing: true,
     size: 300,
@@ -114,12 +136,12 @@ const columns = [
     cell: EditableNameCell,
   }),
   columnHelper.accessor('class', {
-    header: 'Class',
+    header: () => <ColumnTitle id='class' />,
     enableResizing: true,
     cell: SelectableClassCell,
   }),
   columnHelper.accessor('flag', {
-    header: 'Flags',
+    header: () => <ColumnTitle id='flags' />,
     enableResizing: true,
     size: 120,
     minSize: 90,
@@ -127,7 +149,7 @@ const columns = [
     cell: SelectableFlagCell,
   }),
   columnHelper.accessor('type', {
-    header: 'Type',
+    header: () => <ColumnTitle id='type' />,
     filterFn: basicTypeFilter,
     enableResizing: true,
     size: 300,
@@ -136,19 +158,25 @@ const columns = [
     cell: SelectableTypeCell,
   }),
   columnHelper.accessor('initialValue', {
-    header: 'Initial Value',
+    header: () => <ColumnTitle id='initialValue' />,
     enableResizing: true,
     cell: EditableInitialValueCell,
   }),
   columnHelper.accessor('documentation', {
-    header: 'Documentation',
+    header: () => <ColumnTitle id='documentation' />,
     enableResizing: true,
     size: 568,
     minSize: 198,
     maxSize: 568,
     cell: EditableDocumentationCell,
   }),
-  columnHelper.accessor('debug', { header: 'Debug', size: 64, minSize: 64, maxSize: 64, cell: SelectableDebugCell }),
+  columnHelper.accessor('debug', {
+    header: () => <ColumnTitle id='debug' />,
+    size: 64,
+    minSize: 64,
+    maxSize: 64,
+    cell: SelectableDebugCell,
+  }),
 ]
 
 type PLCVariablesTableProps = {
@@ -259,7 +287,7 @@ const VariablesTable = ({
                     onClick={onAddVariable}
                     className='w-full px-3 text-left text-neutral-500 hover:text-brand disabled:cursor-not-allowed disabled:opacity-50'
                   >
-                    + Add variable
+                    + <AddVariableText />
                   </button>
                 </TableCell>
               </TableRow>

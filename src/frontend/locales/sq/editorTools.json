@@ -1,0 +1,30 @@
+{
+  "comment": {
+    "tooltip": "Krijo një koment të ri",
+    "label": "Koment"
+  },
+  "powerRail": "Krijo një shinë të re furnizimi",
+  "coil": "Krijo një bobinë",
+  "var": "VAR",
+  "placement": {
+    "title": {
+      "ld": "Diagramë shkallë",
+      "fbd": "FBD"
+    },
+    "elements": {
+      "contact": "Kontakt",
+      "contact-negated": "Kontakt i mohuar",
+      "contact-rising": "Kontakt i frontit në rritje",
+      "contact-falling": "Kontakt i frontit në rënie",
+      "coil": "Bobinë",
+      "coil-set": "Bobinë vendosjeje",
+      "coil-reset": "Bobinë rivendosjeje",
+      "block": "Bllok",
+      "input-variable": "Variabël hyrjeje",
+      "output-variable": "Variabël daljeje",
+      "connector": "Lidhës",
+      "continuation": "Vazhdim",
+      "comment": "Koment"
+    }
+  }
+}

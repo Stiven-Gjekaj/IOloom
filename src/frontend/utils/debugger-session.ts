@@ -18,6 +18,7 @@ import type {
   PLCVariable,
   StructuredCompileError,
 } from '../../middleware/shared/ports/types'
+import { directAddressDebugNodes } from './debug-direct-addresses'
 import { globalVariableListDataTypes, globalVariableListExternals } from './debug-global-variable-lists'
 import type { DebugMap, DebugVariableEntry } from './debug-parser'
 import { packDebugAddr } from './debug-parser'
@@ -198,7 +199,12 @@ export function buildDebugVariableTreeMap(
   pous: PLCPou[],
   instances: PLCInstance[],
   debugVariables: DebugVariableEntry[],
-  projectData: { dataTypes: PLCDataType[]; pous: PLCPou[]; globalVariableLists?: PLCGlobalVariableList[] },
+  projectData: {
+    dataTypes: PLCDataType[]
+    pous: PLCPou[]
+    globalVariableLists?: PLCGlobalVariableList[]
+    configurations?: { resource: { globalVariables: PLCVariable[] } }
+  },
   systemLibraries: SystemLibrary[],
 ): DebugVariableTreeMapResult {
   // An SFC POU compiles with the variables of its chart (the steps and the transition flags).
@@ -293,6 +299,15 @@ export function buildDebugVariableTreeMap(
     } catch {
       // Tree building failed for this list. Swallow it, as for a POU variable.
     }
+  }
+
+  // A direct address in the code (roadmap P12) has a hidden global variable, or a global variable that the user
+  // declares at it. Give each one a node under the key of the address, so that a contact on `%IX0.0` finds a value.
+  const resourceGlobals = projectData.configurations?.resource.globalVariables ?? []
+  for (const node of directAddressDebugNodes(debugVariables, resourceGlobals)) {
+    if (treeMap.has(node.compositeKey)) continue
+    trees.push(node)
+    addNodeAndChildrenToMap(node)
   }
 
   return { treeMap, trees, complexCount, warnings }

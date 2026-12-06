@@ -1,8 +1,15 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { ChevronUp, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '../../../utils/cn'
 import type { BottomPanelTab, BottomPanelTabId } from './tabs'
+
+/** The name of a tab in the language of the interface (roadmap P14). */
+const TabLabel = ({ id }: { id: BottomPanelTabId }) => {
+  const { t } = useTranslation('ui')
+  return <>{t(`panel.${id === 'plc-logs' ? 'plcLogs' : id}`)}</>
+}
 
 /** Text tab of the open panel's header; the active one is underlined. */
 export const BottomPanelTabTrigger = ({ tab }: { tab: BottomPanelTab }) => (
@@ -10,7 +17,7 @@ export const BottomPanelTabTrigger = ({ tab }: { tab: BottomPanelTab }) => (
     value={tab.id}
     className='h-7 select-none border-b-2 border-transparent px-0.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 transition-colors hover:text-neutral-850 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 data-[state=active]:border-blue-500 data-[state=active]:text-neutral-950 dark:text-neutral-500 dark:hover:text-neutral-200 dark:data-[state=active]:text-neutral-100'
   >
-    {tab.label}
+    <TabLabel id={tab.id} />
   </Tabs.Trigger>
 )
 
@@ -40,7 +47,7 @@ export const BottomPanelStrip = ({ tabs, onOpenTab, onReopen }: BottomPanelStrip
     aria-label='Bottom panel'
     className='flex h-[26px] flex-none select-none items-center gap-0.5 rounded-md border border-neutral-200 bg-neutral-50 px-1.5 dark:border-neutral-800 dark:bg-neutral-950'
   >
-    {tabs.map(({ id, label, Icon }) => (
+    {tabs.map(({ id, Icon }) => (
       <button
         key={id}
         type='button'
@@ -48,7 +55,7 @@ export const BottomPanelStrip = ({ tabs, onOpenTab, onReopen }: BottomPanelStrip
         className='flex h-5 items-center gap-1.5 rounded px-2 text-[11px] font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-850 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 dark:hover:bg-neutral-900 dark:hover:text-neutral-200'
       >
         <Icon className='h-3.5 w-3.5' strokeWidth={1.8} aria-hidden />
-        {label}
+        <TabLabel id={id} />
       </button>
     ))}
     <button

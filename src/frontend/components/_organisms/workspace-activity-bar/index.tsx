@@ -1,5 +1,6 @@
 import { Files, GitBranch, LogIn } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useCapabilities, useEdgeAccountPort, useNavigation } from '../../../../middleware/shared/providers'
 import { useEdgeAccount } from '../../../hooks/use-edge-account'
@@ -35,6 +36,7 @@ type ActivityBarProps = {
 }
 
 export const WorkspaceActivityBar = ({ defaultActivityBar, explorer, sourceControl }: ActivityBarProps) => {
+  const { t } = useTranslation('ui')
   const caps = useCapabilities()
   const edgeAccount = useEdgeAccountPort()
   const {
@@ -69,7 +71,7 @@ export const WorkspaceActivityBar = ({ defaultActivityBar, explorer, sourceContr
     <>
       <div className='sidebar-scroll my-5 flex min-h-0 w-full flex-1 flex-col items-center gap-5 overflow-y-auto'>
         {explorer && (
-          <TooltipSidebarWrapperButton tooltipContent='Explorer'>
+          <TooltipSidebarWrapperButton tooltipContent={t('activity.explorer')}>
             <button
               onClick={explorer.onClick}
               className={cn(
@@ -85,7 +87,7 @@ export const WorkspaceActivityBar = ({ defaultActivityBar, explorer, sourceContr
           </TooltipSidebarWrapperButton>
         )}
         {sourceControl && (
-          <TooltipSidebarWrapperButton tooltipContent='Source Control'>
+          <TooltipSidebarWrapperButton tooltipContent={t('activity.sourceControl')}>
             <button
               onClick={sourceControl.onClick}
               className={cn(
@@ -129,7 +131,7 @@ export const WorkspaceActivityBar = ({ defaultActivityBar, explorer, sourceContr
       {/* Bottom padding follows the account slot: a build with no Edge account keeps the
           exit arrow's original pb-10, so adding the slot never shifts it for that build. */}
       <div className={cn('flex w-full shrink-0 flex-col items-center gap-4', hasAccountSlot ? 'pb-3' : 'pb-10')}>
-        <TooltipSidebarWrapperButton tooltipContent='Exit'>
+        <TooltipSidebarWrapperButton tooltipContent={t('start.exit')}>
           <ExitButton onClick={handleExitApplication} />
         </TooltipSidebarWrapperButton>
 
