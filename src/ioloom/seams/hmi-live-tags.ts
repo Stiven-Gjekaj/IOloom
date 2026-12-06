@@ -141,12 +141,16 @@ export function encodeTagWrite(tag: HmiLiveTag, value: Uint8Array, endian: Targe
   return wire
 }
 
+/** The answer of a target that has no room for the reply of a read. */
+const OUT_OF_MEMORY = 'ERROR_OUT_OF_MEMORY'
+
 /** The largest number of variables one read asks for; the target may answer fewer, and the rest go in the next. */
 export const HMI_LIVE_BATCH = 32
 
 /**
  * Reads the values of `tags` from the PLC, in batches. A batch reads up to the position the target reports
- * (`lastIndex`), and the next batch starts after it. Throws when a read fails, or when a reply is shorter than the
+ * (`lastIndex`), and the next batch starts after it. When the target has no room for the reply of a batch
+ * (ERROR_OUT_OF_MEMORY: long STRING values, as in an alarm table), the batch is halved, down to one tag. Throws when a read fails, or when a reply is shorter than the
  * values it reports.
  */
 export async function readLiveTags(
@@ -157,9 +161,14 @@ export async function readLiveTags(
 ): Promise<HmiTagValue[]> {
   const values: HmiTagValue[] = []
   let start = 0
+  let size = batch
   while (start < tags.length) {
-    const asked = tags.slice(start, start + batch)
+    const asked = tags.slice(start, start + size)
     const result = await debug.getVariablesList(asked.map((t) => t.index))
+    if (!result.success && result.error === OUT_OF_MEMORY && size > 1) {
+      size = Math.max(1, Math.floor(size / 2))
+      continue
+    }
     if (!result.success) throw new Error(result.error ?? 'The debugger did not read the HMI tags')
     const data = Uint8Array.from(result.data ?? [])
     const last = Math.min(result.lastIndex ?? asked.length - 1, asked.length - 1)

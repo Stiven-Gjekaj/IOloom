@@ -139,6 +139,20 @@ describe('readLiveTags', () => {
     expect(reads).toEqual([[10, 11, 12], [12]])
   })
 
+  it('halves the batch while the target has no room for its reply, and reads every tag', async () => {
+    const tags = [live(0, T.INT, 2, 2, 10), live(1, T.INT, 2, 2, 11), live(2, T.INT, 2, 2, 12)]
+    const asked: number[][] = []
+    const debug = {
+      getVariablesList: (indexes: number[]) => {
+        asked.push(indexes)
+        if (indexes.length > 1) return Promise.resolve({ success: false, error: 'ERROR_OUT_OF_MEMORY' })
+        return Promise.resolve({ success: true, lastIndex: 0, data: [indexes[0] - 10, 0] })
+      },
+    }
+    expect((await readLiveTags(debug, tags, 'le', 4)).map((v) => v.bytes[0])).toEqual([0, 1, 2])
+    expect(asked).toEqual([[10, 11, 12], [10, 11], [10], [11], [12]])
+  })
+
   it('throws when a read fails or answers fewer bytes than it reports', async () => {
     const tags = [live(0, T.INT, 2)]
     await expect(
