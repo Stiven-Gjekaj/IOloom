@@ -243,8 +243,15 @@ export function amlToSchematic(xml: string): AmlImport {
   for (const e of elements(AML.tank)) {
     const a = attributes(e)
     const device = (name: string) => partnerOf(e, name, AML.device)?.id
-    const fill = device('Fill')
-    const drain = device('Drain')
+    // `Fill`, `Fill2`, `Fill3`, and so on: one interface for each fill device.
+    const devicesOf = (name: string) => {
+      const ids: string[] = []
+      for (let n = 1; interfaceOf(e, n === 1 ? name : `${name}${n}`); n++) {
+        const d = device(n === 1 ? name : `${name}${n}`)
+        if (d) ids.push(d)
+      }
+      return ids
+    }
     const switches: Tank['switches'] = []
     for (let n = 1; interfaceOf(e, `Switch${n}`); n++) {
       const deviceId = device(`Switch${n}`)
@@ -261,8 +268,8 @@ export function amlToSchematic(xml: string): AmlImport {
       initial: finite(a.get('Initial')),
       fillRate: finite(a.get('FillRate')),
       drainRate: finite(a.get('DrainRate')),
-      ...(fill ? { fillDeviceId: fill } : {}),
-      ...(drain ? { drainDeviceId: drain } : {}),
+      fillDeviceIds: devicesOf('Fill'),
+      drainDeviceIds: devicesOf('Drain'),
       switches,
       ...(transmitter && transmitterDevice
         ? { transmitter: { deviceId: transmitterDevice, max: finite(attributes(transmitter).get('Max'), 1) } }

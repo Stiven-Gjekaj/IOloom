@@ -25,6 +25,7 @@ export function SchematicEditorTab(): ReactElement | null {
             openImport: (kinds) => bridge.openImport(kinds),
             program: createProgramHost(store),
             live: createLiveHost(store, debuggerPort),
+            powerCycle: () => bridge.powerCycle(),
           }
         : null,
     [bridge, store, debuggerPort],

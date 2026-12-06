@@ -86,6 +86,8 @@ interface SimulatorExports {
   loop: () => void
   uartReceive: (byte: number) => void
   scanPeriodUs: () => number
+  /** IOloom: the block of memory that holds the RETAIN values, or null when the module has none. */
+  retainArea: (() => { pointer: number; size: number }) | null
 }
 
 /** Raised by the module's `proc_exit`, which ends the simulation. */
@@ -111,7 +113,11 @@ function readExports(instance: WebAssembly.Instance): SimulatorExports {
   const loop = exportedFunction(instance, 'sim_loop')
   const uartReceive = exportedFunction(instance, 'sim_uart_receive')
   const scanPeriodUs = exportedFunction(instance, 'sim_scan_period_us')
+  const area = instance.exports.sim_retain_area
+  const areaSize = instance.exports.sim_retain_area_size
   return {
+    retainArea:
+      isCallable(area) && isCallable(areaSize) ? () => ({ pointer: Number(area()), size: Number(areaSize()) }) : null,
     memory,
     initialize: () => void initialize(),
     setup: () => void setup(),
@@ -147,8 +153,12 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
 
   constructor(private readonly timers: SimulatorTimers = platformTimers) {}
 
-  /** Instantiates the module, runs the sketch's `setup()` and starts scanning. Rejects when the module cannot start. */
-  async loadAndRun(module: Uint8Array | WebAssembly.Module): Promise<void> {
+  /**
+   * Instantiates the module, runs the sketch's `setup()` and starts scanning. Rejects when the module cannot start.
+   * IOloom: `retain` is the RETAIN block of an earlier run of the same module (see `retainArea`). It goes into the
+   * new instance before `setup()`, so the runtime loads the RETAIN values from it: a power cycle.
+   */
+  async loadAndRun(module: Uint8Array | WebAssembly.Module, retain: Uint8Array | null = null): Promise<void> {
     if (this.running || this.exports) throw new Error('This simulator run has already started.')
     const compiled = module instanceof WebAssembly.Module ? module : await WebAssembly.compile(module)
     this.epochNs = BigInt(Math.round(this.timers.epochMs?.() ?? Date.now())) * 1_000_000n
@@ -156,6 +166,10 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
     const exports = readExports(instance)
     this.exports = exports
     exports.initialize()
+    const area = exports.retainArea?.()
+    if (retain && area) {
+      new Uint8Array(this.memoryBuffer(), area.pointer, area.size).set(retain.subarray(0, area.size))
+    }
     exports.setup()
     this.announcePythonBlocks()
     const period = exports.scanPeriodUs()
@@ -195,6 +209,15 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
 
   isRunning(): boolean {
     return this.running
+  }
+
+  /**
+   * IOloom: a copy of the block of memory that holds the RETAIN values, or null when the run has stopped or the
+   * module has no such block. The simulator HAL exports it (`sim_retain_area`).
+   */
+  retainArea(): Uint8Array | null {
+    const area = this.exports?.retainArea?.()
+    return area ? this.bytesAt(area.pointer, area.size) : null
   }
 
   /** Simulated time since `setup()`, in microseconds. */
