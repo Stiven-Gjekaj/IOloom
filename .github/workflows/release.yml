@@ -35,7 +35,7 @@ jobs:
   # macOS Build - Builds both x64 and arm64
   # =============================================================================
   build-macos:
-    needs: [fmu-host]
+    needs: [fmu-host] # FMU helper (P16)
     runs-on: macos-latest
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos' }}
     env:
@@ -76,26 +76,6 @@ jobs:
 
       - name: Download binaries for x64
         run: npx ts-node scripts/download-binaries.ts --arch x64
-
-      - name: Put the FMU helper for arm64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-darwin-arm64
-          path: resources/bin/darwin/arm64
-
-      # An artifact does not keep the mode of a file.
-      - name: Make the FMU helper for arm64 executable
-        run: chmod +x resources/bin/darwin/arm64/ioloom-fmu-host
-
-      - name: Put the FMU helper for x64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-darwin-x64
-          path: resources/bin/darwin/x64
-
-      # An artifact does not keep the mode of a file.
-      - name: Make the FMU helper for x64 executable
-        run: chmod +x resources/bin/darwin/x64/ioloom-fmu-host
 
       - name: Get version and build date
         id: version
@@ -142,8 +122,24 @@ jobs:
           # Clean up
           rm $RUNNER_TEMP/certificate.p12
 
-      # The FMU helper loads the library of an FMU, which another vendor signed or nobody signed.
-      # Only the helper gets the entitlement for that, not the app. electron-builder keeps this
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-darwin-*
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+
+      # The helper loads the library of an FMU, which another vendor signed or nobody signed. Only
+      # the helper gets the entitlement for that, not the app. electron-builder keeps this
       # signature: electron-builder.json names the helper in mac.signIgnore.
       - name: Sign the FMU helper with its own entitlements
         if: ${{ env.IOLOOM_UNSIGNED_MAC != 'true' }}
@@ -152,6 +148,7 @@ jobs:
             codesign --force --timestamp --options runtime --entitlements assets/entitlements.fmu-host.plist \
               --sign "Developer ID Application" "resources/bin/darwin/$arch/ioloom-fmu-host"
           done
+      # ---- FMU helper (P16), end ----
 
       - name: Build and package
         env:
@@ -197,7 +194,7 @@ jobs:
     # underlying VS 2026 maxBuffer issue could trip x64 too on a
     # future runner rotation.  Pinning both today is cheaper than
     # debugging the same class of failure again in a few months.
-    needs: [fmu-host]
+    needs: [fmu-host] # FMU helper (P16)
     runs-on: windows-2022
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
     steps:
@@ -231,12 +228,6 @@ jobs:
       - name: Download binaries for x64
         run: npx ts-node scripts/download-binaries.ts --arch x64
 
-      - name: Put the FMU helper for x64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-win32-x64
-          path: resources/bin/win32/x64
-
       - name: Get version and build date
         id: version
         shell: bash
@@ -258,6 +249,23 @@ jobs:
         run: |
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
+
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-win32-x64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
 
       - name: Build and package
         env:
@@ -296,7 +304,7 @@ jobs:
     # the ARM64 cross-compile of `@serialport/bindings-cpp` fails.
     # When node-gyp / electron-builder ship a fix we can revert to
     # `windows-latest`.
-    needs: [fmu-host]
+    needs: [fmu-host] # FMU helper (P16)
     runs-on: windows-2022
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
     steps:
@@ -330,12 +338,6 @@ jobs:
       - name: Download binaries for ARM64
         run: npx ts-node scripts/download-binaries.ts --arch arm64
 
-      - name: Put the FMU helper for arm64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-win32-arm64
-          path: resources/bin/win32/arm64
-
       - name: Get version and build date
         id: version
         shell: bash
@@ -357,6 +359,23 @@ jobs:
         run: |
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
+
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-win32-arm64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
 
       - name: Build application
         env:
@@ -392,7 +411,7 @@ jobs:
   # Linux Build - x64
   # =============================================================================
   build-linux-x64:
-    needs: [fmu-host]
+    needs: [fmu-host] # FMU helper (P16)
     runs-on: ubuntu-22.04
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
     steps:
@@ -423,16 +442,6 @@ jobs:
       - name: Download the arduino:avr core for x64
         run: node scripts/download-arduino-core.js --arch x64
 
-      - name: Put the FMU helper for x64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-linux-x64
-          path: resources/bin/linux/x64
-
-      # An artifact does not keep the mode of a file.
-      - name: Make the FMU helper for x64 executable
-        run: chmod +x resources/bin/linux/x64/ioloom-fmu-host
-
       - name: Get version and build date
         id: version
         run: |
@@ -453,6 +462,23 @@ jobs:
         run: |
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
+
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-linux-x64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
 
       - name: Build and package
         env:
@@ -479,7 +505,7 @@ jobs:
   # Linux Build - ARM64
   # =============================================================================
   build-linux-arm64:
-    needs: [fmu-host]
+    needs: [fmu-host] # FMU helper (P16)
     runs-on: ubuntu-24.04-arm
     if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
     steps:
@@ -510,16 +536,6 @@ jobs:
       - name: Download the arduino:avr core for ARM64
         run: node scripts/download-arduino-core.js --arch arm64
 
-      - name: Put the FMU helper for arm64 into resources/bin
-        uses: actions/download-artifact@v4
-        with:
-          name: fmu-host-linux-arm64
-          path: resources/bin/linux/arm64
-
-      # An artifact does not keep the mode of a file.
-      - name: Make the FMU helper for arm64 executable
-        run: chmod +x resources/bin/linux/arm64/ioloom-fmu-host
-
       - name: Get version and build date
         id: version
         run: |
@@ -540,6 +556,23 @@ jobs:
         run: |
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
+
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-linux-arm64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
 
       - name: Build application
         env:
