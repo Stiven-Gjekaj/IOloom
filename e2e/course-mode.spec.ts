@@ -18,9 +18,9 @@ type Bridge = {
   courseModeSetEnabled(enabled: boolean): void
 }
 
-test('course mode hides the cloud account and the servers, keeps the HMI, and shows them again', async () => {
+test('course mode hides the servers, keeps the HMI, and shows them again; IOloom has no Edge account', async () => {
   test.setTimeout(120000)
-  // A Runtime v4 board: it can host servers, and the editor offers the Edge account.
+  // A Runtime v4 board: it can host servers. IOloom never offers the Autonomy Edge account.
   const { project, userData } = writeStProgramProject('openplc-e2e-course-mode', {
     name: 'course_mode_project',
     program: 'PROGRAM main\n  VAR\n    x : INT;\n  END_VAR\n\nx := 1;\n\nEND_PROGRAM\n',
@@ -53,7 +53,7 @@ test('course mode hides the cloud account and the servers, keeps the HMI, and sh
     const hmi = page.getByText('HMI', { exact: true })
     await expect(servers).toBeVisible({ timeout: 30000 })
     await expect(hmi).toBeVisible()
-    await expect(signIn).toBeVisible()
+    await expect(signIn).toHaveCount(0)
 
     // Off by default.
     expect(await page.evaluate(() => (window as unknown as { bridge: Bridge }).bridge.courseModeGetEnabled())).toBe(
@@ -68,7 +68,7 @@ test('course mode hides the cloud account and the servers, keeps the HMI, and sh
 
     await setCourseMode(false)
     await expect(servers).toBeVisible()
-    await expect(signIn).toBeVisible()
+    await expect(signIn).toHaveCount(0)
     await expect.poll(nativeToggle).toBe(false)
   } finally {
     await closeApp(app)

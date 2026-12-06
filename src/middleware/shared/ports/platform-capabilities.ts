@@ -107,6 +107,21 @@ export const EDITOR_CAPABILITIES: PlatformCapabilities = {
   isDevMode: false,
 }
 
+/**
+ * The capabilities of the IOloom desktop build. IOloom has no Autonomy Edge account, so it has
+ * no cloud projects, no version control (which works on cloud projects only), and no AI
+ * assistant (which runs through the account). The UI then hides each of these.
+ * `EDITOR_CAPABILITIES` stays as upstream has it, because many upstream tests use it.
+ */
+export const IOLOOM_EDITOR_CAPABILITIES: PlatformCapabilities = {
+  ...EDITOR_CAPABILITIES,
+  hasEdgeAccount: false,
+  requiresEdgeAccount: false,
+  hasVersionControl: false,
+  hasBranchMerge: false,
+  hasAIAssistant: false,
+}
+
 export const WEB_CAPABILITIES: PlatformCapabilities = {
   isNativeApplication: false,
   hasNativeFileDialogs: false,

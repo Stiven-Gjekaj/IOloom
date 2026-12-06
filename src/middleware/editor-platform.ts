@@ -31,7 +31,7 @@ import { createEditorThemeAdapter } from './adapters/editor/theme-adapter'
 import { createEditorUiZoomAdapter } from './adapters/editor/ui-zoom-adapter'
 import { createEditorVersionControlAdapter } from './adapters/editor/version-control-adapter'
 import { createEditorWindowAdapter } from './adapters/editor/window-adapter'
-import { EDITOR_CAPABILITIES } from './shared/ports/platform-capabilities'
+import { IOLOOM_EDITOR_CAPABILITIES } from './shared/ports/platform-capabilities'
 import type { PlatformPorts } from './shared/providers/types'
 
 let _runtimeIpAddress = ''
@@ -109,7 +109,7 @@ export function createEditorPorts(store: OpenPLCStore): PlatformPorts {
       hasUserConsented: hasAiConsent(),
       inlineCompletionsEnabled: readInlineCompletionsPreference(),
     }),
-    capabilities: { ...EDITOR_CAPABILITIES, isDevMode: process.env.NODE_ENV === 'development' },
+    capabilities: { ...IOLOOM_EDITOR_CAPABILITIES, isDevMode: process.env.NODE_ENV === 'development' },
   }
 }
 
