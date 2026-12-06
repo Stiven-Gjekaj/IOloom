@@ -20,17 +20,22 @@ on:
           - macos
           - windows
           - linux
+      release_mode:
+        description: 'Build as a tag build does: bundle a release trust module and run the cross-seed check. A manual run publishes nothing.'
+        required: false
+        type: boolean
+        default: false
 
 env:
   NODE_VERSION: '22.x'
 
 jobs:
   # =============================================================================
-  # Release trust module: tag builds only. Every other run bundles the
-  # development module.
+  # Release trust module: tag builds and manual runs in release mode only.
+  # Every other run bundles the development module.
   # =============================================================================
   trust-module:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,8 +61,17 @@ jobs:
       # seed later: IOloom has no rebuild workflow, and the installed editor
       # checks packages with the keys that the module holds, not with the seed.
       - name: Generate the trust module with a random seed
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          # The same version as the platform jobs write into package.json.
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(node -p "require('./package.json').version")
+          fi
           OPENPLC_TRUST_SEED_SECRET="$(openssl rand -hex 32)" \
             npx ts-node --transpile-only scripts/package-trust/cli.ts generate-release \
               --version "$VERSION" --commit "$GITHUB_SHA" --out release/package-trust/package-trust-anchor.ts
@@ -76,11 +90,11 @@ jobs:
           if-no-files-found: error
 
   # =============================================================================
-  # Cross-seed check: tag builds only. Two public seeds must give different
-  # trust call sites.
+  # Cross-seed check: tag builds and manual runs in release mode only. Two
+  # public seeds must give different trust call sites.
   # =============================================================================
   cross-seed:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -112,7 +126,7 @@ jobs:
     needs: trust-module
     if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos') }}
     env:
-      OPENPLC_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
       # With no certificate in the secrets, the build is unsigned: electron-builder
       # does not look for an identity, and scripts/notarize.js does nothing.
       IOLOOM_UNSIGNED_MAC: ${{ secrets.APPLE_CERTIFICATE_P12 == '' }}
@@ -197,7 +211,7 @@ jobs:
           rm $RUNNER_TEMP/certificate.p12
 
       - name: Download the trust module
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
         uses: actions/download-artifact@v4
         with:
           name: trust-module
@@ -251,7 +265,7 @@ jobs:
     needs: trust-module
     if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
     env:
-      OPENPLC_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -306,7 +320,7 @@ jobs:
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
       - name: Download the trust module
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
         uses: actions/download-artifact@v4
         with:
           name: trust-module
@@ -353,7 +367,7 @@ jobs:
     needs: trust-module
     if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
     env:
-      OPENPLC_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -408,7 +422,7 @@ jobs:
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
       - name: Download the trust module
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
         uses: actions/download-artifact@v4
         with:
           name: trust-module
@@ -452,7 +466,7 @@ jobs:
     needs: trust-module
     if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
     env:
-      OPENPLC_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -516,7 +530,7 @@ jobs:
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
       - name: Download the trust module
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
         uses: actions/download-artifact@v4
         with:
           name: trust-module
@@ -551,7 +565,7 @@ jobs:
     needs: trust-module
     if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
     env:
-      OPENPLC_RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -602,7 +616,7 @@ jobs:
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
       - name: Download the trust module
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
         uses: actions/download-artifact@v4
         with:
           name: trust-module
