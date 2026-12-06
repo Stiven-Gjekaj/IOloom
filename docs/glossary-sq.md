@@ -117,9 +117,10 @@ fails when the two files do not have the same keys.
 The translation covers the screens that a student uses in seminars 5 to 8
 and the traffic light. These parts still show English text:
 
-- The properties panel, the exchange menu, the signal table, and the Plant
-  page of the schematic editor. Other sessions change these files in the same
-  phase. Translate them after their merge.
+- The signal table of the schematic editor. Phase P15 changes this file.
+  Translate it after that merge.
+- The messages of the schematic exchange (imports, exports, reports) and the
+  fault texts of the plant model.
 - The device and board configuration, Modbus, EtherCAT, OPC UA, S7, and the
   servers.
 - The HMI designer, the AI chat, the cloud account, and version control.
