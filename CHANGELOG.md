@@ -5,6 +5,11 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.3.0 "Megger" (2026-12-06)
+
+This release removes the Autonomy Edge features and fixes four faults that the
+final projects of the course found.
+
 ### Changed
 
 - IOloom has no Autonomy Edge account. The sign-in, the cloud projects, version
