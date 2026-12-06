@@ -61,6 +61,45 @@ describe('an SFC POU in the transpiler', () => {
     expect(result.pouNames).toEqual(['Door'])
   })
 
+  it('gives the direct addresses of conditions, action targets and named actions hidden AT variables', () => {
+    const b = new ChartBuilder('Addr').action('Lamp', '%QX0.1 := %IX0.2;')
+    const init = b.step('Init', { initial: true })
+    const t1 = b.transition('%IX0.0 AND NOT %IX0.1')
+    const run = b.step('Run', {
+      actions: [
+        { qualifier: 'N', name: '%QX0.0' },
+        { qualifier: 'N', name: 'Lamp' },
+      ],
+    })
+    b.chain(init, t1, run, b.transition('NOT %IX0.0'), b.jump('Init'))
+
+    const ir = fromPortShape(project([sfcPou(b.build())]))
+    const pou = ir.pous[0]
+    const body = pou.body.value as string
+
+    expect(body).toContain('_SFC_C1 := _IX0_0 AND NOT _IX0_1;')
+    expect(body).toContain('_QX0_0 := Run.X;')
+    expect(body).toContain('  _QX0_1 := _IX0_2;')
+    // Only the comments of the generated ST keep the address, as the user wrote it.
+    expect(body.replace(/\(\*[\s\S]*?\*\)/g, '')).not.toMatch(/%[IQ]X/)
+    expect(ir.configuration.globalVariables.map((v) => [v.name, v.location])).toEqual(
+      expect.arrayContaining([
+        ['_IX0_0', '%IX0.0'],
+        ['_IX0_1', '%IX0.1'],
+        ['_IX0_2', '%IX0.2'],
+        ['_QX0_0', '%QX0.0'],
+        ['_QX0_1', '%QX0.1'],
+      ]),
+    )
+    expect(
+      pou.interface.variables
+        .filter((v) => v.class === 'external')
+        .map((v) => v.name)
+        .sort(),
+    ).toEqual(['_IX0_0', '_IX0_1', '_IX0_2', '_QX0_0', '_QX0_1'])
+    expect(transpileToSt(ir).errors).toEqual([])
+  })
+
   it('refuses a chart in a function', () => {
     const result = transpileToSt(fromPortShape(project([sfcPou(doorChart('Fn'), 'function')])))
 

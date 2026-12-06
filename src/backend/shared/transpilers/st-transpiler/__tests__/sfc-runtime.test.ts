@@ -102,6 +102,18 @@ function chainChart(): SfcChart {
   return b.build()
 }
 
+/** A chart that names direct addresses, as the class writes them in Machine Expert. The compiler must build it. */
+function addressChart(): SfcChart {
+  const b = new ChartBuilder('Addr')
+  const init = b.step('Init', { initial: true })
+  const go = b.transition('%IX0.0 AND NOT %IX0.1')
+  const run = b.step('Run', { actions: [{ qualifier: 'N', name: '%QX0.0' }] })
+  b.chain(init, go, run, b.transition('NOT %IX0.0'), b.jump('Init'))
+  return b.build()
+}
+
+// The program Addr only compiles here: the test runner cannot make an instance of a program with a
+// VAR_EXTERNAL, and the hidden variables of the addresses reach the program as VAR_EXTERNAL.
 const TESTS = `
 TEST 'door: Init, Hap for 60 s, Mbyll, and back to Init'
   VAR d : Door; END_VAR
@@ -229,6 +241,7 @@ describe('the ST of an SFC chart, run by the STruC++ test runner', () => {
           program(selectionChart(), ['a', 'b', 'done', 'reset'].map(bool)),
           program(parallelChart(), ['go', 'x1', 'reset'].map(bool)),
           program(chainChart(), []),
+          program(addressChart(), []),
         ],
         configurations: {
           resource: {
