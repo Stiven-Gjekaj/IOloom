@@ -13,6 +13,20 @@ of the versions and the codenames.
   change.
 - Help > Documentation and Help > Community support open the IOloom repository.
 
+### Fixed
+
+- The faults and the tank levels of the plant model went on to the next
+  project that opened. They now start again with each project.
+- Release in the live view of a signal kept the last forced value of an input
+  on the simulator. A released input now goes back to FALSE or 0, as an open
+  contact gives.
+- The symbol name under the properties of a device showed the first name in
+  the symbol file, which is Arabic for most QElectroTech symbols. It now shows
+  the name in the language of the interface, else in English.
+- The HMI designer opened each screen on the Browser device of 640 x 400. It
+  now opens each screen on the device that you chose last, also after a
+  restart.
+
 ## 1.2.0 "Latch" (2026-12-06)
 
 This release closes the gaps for class work: direct addresses, SFC, the
