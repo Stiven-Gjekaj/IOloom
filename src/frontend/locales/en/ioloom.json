@@ -204,6 +204,12 @@
       "description": "Description",
       "signal": "Signal",
       "value": "Value"
+    },
+    "mode": {
+      "native": "IOloom runs the binary of this FMU in its own helper process.",
+      "builtin": "IOloom runs this FMU with the built-in model of the Reference FMU {{model}}.",
+      "idle": "In a debug session, IOloom runs the binary of this FMU for this computer in its own helper process.",
+      "idleFallback": "With no such binary, it runs the built-in model of the Reference FMU {{model}}."
     }
   }
 }

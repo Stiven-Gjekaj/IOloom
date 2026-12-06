@@ -92,11 +92,10 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
       </div>
       <p className='font-caption text-[10px] text-neutral-500'>
         {mode === 'native'
-          ? 'IOloom runs the binary of this FMU in its own helper process.'
+          ? tr('fmu.mode.native')
           : mode === 'builtin'
-            ? `IOloom runs this FMU with the built-in model of the Reference FMU ${model ?? ''}.${note ? ` ${note}` : ''}`
-            : 'In a debug session, IOloom runs the binary of this FMU for this computer in its own helper process.' +
-              (model ? ` With no such binary, it runs the built-in model of the Reference FMU ${model}.` : '')}
+            ? tr('fmu.mode.builtin', { model: model ?? '' }) + (note ? ` ${note}` : '')
+            : tr('fmu.mode.idle') + (model ? ` ${tr('fmu.mode.idleFallback', { model })}` : '')}
         {time !== undefined ? ` Time ${valueText(time)} s.` : ''}
         {problem ? ` ${problem}` : ''}
       </p>
