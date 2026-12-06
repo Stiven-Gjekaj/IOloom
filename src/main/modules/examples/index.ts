@@ -16,7 +16,11 @@ import { join } from 'node:path'
 
 import { app, ipcMain } from 'electron'
 
-import { type ExampleProjectEntry, isExampleFolder } from '../../../backend/shared/examples/example-projects'
+import {
+  type ExampleProjectEntry,
+  isExampleFolder,
+  mainProgramSource,
+} from '../../../backend/shared/examples/example-projects'
 
 const examplesRoot = (): string =>
   app.isPackaged ? join(process.resourcesPath, 'examples') : join(process.cwd(), 'resources', 'examples')
@@ -37,7 +41,7 @@ const readEntries = (): ExampleProjectEntry[] => {
     .map((entry) => ({
       folder: entry.name,
       projectJson: readText(join(root, entry.name, 'project.json')),
-      mainSource: readText(join(root, entry.name, 'pous', 'programs', 'main.st')),
+      mainSource: mainProgramSource((file) => readText(join(root, entry.name, 'pous', 'programs', file))),
     }))
 }
 

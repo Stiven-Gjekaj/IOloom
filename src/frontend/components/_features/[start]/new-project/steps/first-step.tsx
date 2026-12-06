@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { BookIcon } from '../../../../../assets/icons/interface/Book'
 import { FolderIcon } from '../../../../../assets/icons/interface/Folder'
@@ -9,6 +10,7 @@ import { cn } from '../../../../../utils/cn'
 import { NewProjectStore } from '../store'
 
 const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void }) => {
+  const { t } = useTranslation('ui')
   const { handleSubmit, setValue } = useForm<{ type: string }>()
 
   const handleUpdateForm = NewProjectStore((state) => state.setFormData)
@@ -60,7 +62,7 @@ const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void })
       <form onSubmit={handleSubmit(handleFormSubmit)} className='flex flex-grow flex-col justify-between'>
         <div>
           <h2 className='mb-8 select-none text-center text-lg font-semibold text-neutral-1000 dark:text-white'>
-            What type of project will you be working on? *
+            {t('newProject.typeQuestion')} *
           </h2>
 
           <div className='flex w-full justify-around'>
@@ -73,7 +75,7 @@ const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void })
               }`}
               onClick={() => handleSelectType('plc-project')}
             >
-              <FolderIcon className='mr-2' /> PLC Project
+              <FolderIcon className='mr-2' /> {t('newProject.plcProject')}
             </button>
 
             <button
@@ -85,7 +87,7 @@ const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void })
               }`}
               onClick={() => handleSelectType('plc-library')}
             >
-              <BookIcon className='mr-2' /> Library
+              <BookIcon className='mr-2' /> {t('newProject.library')}
             </button>
           </div>
         </div>
@@ -98,7 +100,7 @@ const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void })
               'h-8 w-52 items-center rounded-lg bg-neutral-100 text-center font-medium text-neutral-1000 dark:bg-neutral-850 dark:text-neutral-100',
             )}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
 
           <button
@@ -108,7 +110,7 @@ const Step1 = ({ onNext, onClose }: { onNext: () => void; onClose: () => void })
             }`}
             disabled={!selected}
           >
-            Next
+            {t('common.next')}
           </button>
         </div>
       </form>

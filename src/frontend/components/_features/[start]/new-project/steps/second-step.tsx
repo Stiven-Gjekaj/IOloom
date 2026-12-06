@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { useCapabilities, useProject } from '../../../../../../middleware/shared/providers/platform-context'
 import { PathIcon } from '../../../../../assets/icons/interface/Path'
@@ -24,6 +25,7 @@ interface Step2Props {
 }
 
 const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2Props) => {
+  const { t } = useTranslation('ui')
   const { register, handleSubmit, setValue, watch } = useForm<{ name: string; path: string }>()
   const handleUpdateForm = NewProjectStore((state) => state.setFormData)
   const projectData = NewProjectStore((state) => state.formData)
@@ -112,7 +114,7 @@ const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2
         {/* Project Name */}
         <div className='flex flex-col items-center justify-center'>
           <h2 className='mb-2 select-none text-center text-lg font-semibold text-neutral-1000 dark:text-white'>
-            Give a name for the project: *
+            {t('newProject.nameQuestion')} *
           </h2>
           <div className='relative h-10 w-64'>
             <input
@@ -120,7 +122,7 @@ const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2
               className={`flex w-64 truncate bg-inherit px-2 py-0 text-sm font-medium leading-tight text-neutral-950 outline-none dark:text-white ${inputStyle}`}
               {...register('name', { required: true })}
               autoFocus
-              placeholder='Project Name'
+              placeholder={t('newProject.namePlaceholder')}
             />
           </div>
         </div>
@@ -129,7 +131,7 @@ const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2
         {capabilities.hasNativeFileDialogs && (
           <div className='flex flex-col items-center'>
             <h2 className='mb-2 select-none text-center text-lg font-semibold text-neutral-1000 dark:text-white'>
-              Choose an empty directory for your project: *
+              {t('newProject.folderQuestion')} *
             </h2>
             <div className='relative h-20 w-64'>
               {' '}
@@ -143,7 +145,7 @@ const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2
                   type='text'
                   id='project-path'
                   className='flex w-full cursor-pointer truncate bg-inherit px-2 py-0 text-sm font-medium leading-tight text-neutral-950 outline-none dark:text-white'
-                  placeholder={path || 'Choose path'}
+                  placeholder={path || t('newProject.choosePath')}
                   {...register('path')}
                   readOnly
                 />
@@ -166,14 +168,14 @@ const Step2 = ({ onNext, onPrev, isFinalStep = false, onFinish, onClose }: Step2
             )}
             onClick={onPrev}
           >
-            Prev
+            {t('common.previous')}
           </button>
           <button
             type='submit'
             disabled={!isFormValid}
             className={`h-8 w-52 rounded-lg bg-brand text-white ${!isFormValid ? 'cursor-not-allowed opacity-50' : ''}`}
           >
-            {isFinalStep ? 'Create Library' : 'Next'}
+            {isFinalStep ? t('newProject.createLibrary') : t('common.next')}
           </button>
         </div>
       </form>

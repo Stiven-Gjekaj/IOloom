@@ -13,7 +13,7 @@
 
 import { saveSchematicAs } from '../../ioloom/seams/schematic-project'
 import type { PlatformCapabilities } from '../../middleware/shared/ports/platform-capabilities'
-import type { ProjectPort } from '../../middleware/shared/ports/project-port'
+import type { ProjectPort, WriteProjectFiles } from '../../middleware/shared/ports/project-port'
 import type { OpenPLCStore } from '../store'
 import { flushFlowWriteBacks } from '../store/slices/shared/flow-writeback'
 import { toast } from '../utils/toast'
@@ -81,34 +81,13 @@ export async function executeSaveProjectAs(
   const state = store.getState()
   const contents = buildAllProjectFileContents(store)
 
-  const pouFiles = toEntries(contents, 'pous/')
-  const serverFiles = toEntries(contents, 'devices/servers/')
-  const remoteDeviceFiles = toEntries(contents, 'devices/remote/')
-  const dataTypeFiles = toEntries(contents, 'datatypes/')
-  const singleFiles = ['devices/configuration.json', 'devices/pin-mapping.json', 'library.json']
-  const writtenPaths = new Set([
-    ...singleFiles.filter((relativePath) => contents[relativePath] !== undefined),
-    ...[...pouFiles, ...serverFiles, ...remoteDeviceFiles, ...dataTypeFiles].map((entry) => entry.relativePath),
-  ])
-
-  const files = {
-    projectPath: picked.path,
-    projectJson: contents['project.json'] ?? '',
-    deviceConfig: contents['devices/configuration.json'],
-    pinMapping: contents['devices/pin-mapping.json'],
-    libraryManifest: contents['library.json'],
-    pouFiles,
-    serverFiles,
-    remoteDeviceFiles,
-    dataTypeFiles,
-    // Deletions never come from the old location: that would remove files at
-    // the destination that were never copied. When Save As replaces a project,
-    // the files of that project that this project does not write are deleted,
-    // because the loader reads every one of them and would merge it into this
-    // project on the next open. The picker lists only those loaded files, so
-    // other files in the folder (.git, README) stay.
-    deletions: (picked.replacedFiles ?? []).filter((relativePath) => !writtenPaths.has(relativePath)),
-  }
+  // Deletions never come from the old location: that would remove files at
+  // the destination that were never copied. When Save As replaces a project,
+  // the files of that project that this project does not write are deleted,
+  // because the loader reads every one of them and would merge it into this
+  // project on the next open. The picker lists only those loaded files, so
+  // other files in the folder (.git, README) stay.
+  const files = writeProjectFilesFromContents(contents, picked.path, picked.replacedFiles ?? [])
 
   if (staleFlows.length > 0) {
     // Same rule the ordinary save applies: a flow that failed validation keeps
@@ -169,6 +148,41 @@ export async function executeSaveProjectAs(
 }
 
 type PickError = { title: string; description: string }
+
+/** Every file of the open project, with its pending deletions, as a save to its current path writes them. */
+export function buildWriteProjectFiles(store: OpenPLCStore): WriteProjectFiles {
+  const state = store.getState()
+  return writeProjectFilesFromContents(
+    buildAllProjectFileContents(store),
+    state.project.meta.path,
+    state.pendingDeletions,
+  )
+}
+
+/**
+ * A project's files, by relative path, in the shape a platform writes. `deletions` are dropped when this same write
+ * names the path, compared ignoring case for case-folding filesystems.
+ */
+export function writeProjectFilesFromContents(
+  contents: Record<string, string>,
+  projectPath: string,
+  deletions: readonly string[] = [],
+): WriteProjectFiles {
+  const written = new Set(Object.keys(contents).map((p) => p.toLowerCase()))
+  return {
+    projectPath,
+    projectJson: contents['project.json'] ?? '',
+    deviceConfig: contents['devices/configuration.json'],
+    pinMapping: contents['devices/pin-mapping.json'],
+    libraryManifest: contents['library.json'],
+    pouFiles: toEntries(contents, 'pous/'),
+    serverFiles: toEntries(contents, 'devices/servers/'),
+    remoteDeviceFiles: toEntries(contents, 'devices/remote/'),
+    dataTypeFiles: toEntries(contents, 'datatypes/'),
+    hmiFiles: toEntries(contents, 'hmi/'),
+    deletions: [...new Set(deletions)].filter((p) => !written.has(p.toLowerCase())),
+  }
+}
 
 /** The entries under one directory prefix, as the write shape expects. */
 function toEntries(contents: Record<string, string>, prefix: string) {

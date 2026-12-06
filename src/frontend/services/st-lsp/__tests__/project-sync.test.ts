@@ -503,6 +503,37 @@ function makeSystemLibrary(name: string, version: string = '1.0.0'): SystemLibra
   } as SystemLibrary
 }
 
+describe('attachProjectSync: direct addresses (roadmap P12)', () => {
+  const POU_2_BODY = '%QX0.0 := (%IX0.0 AND %IX0.1);\n(* %IX0.7 *) T1(IN := %ix0.0, PT := T#5S);'
+
+  it('names the hidden variable of each address in the body, at the same column', () => {
+    setProjectPous([makeStPou('POU_2', POU_2_BODY)])
+    const service = makeStubService()
+    const handle = attachProjectSync(store, service)
+
+    const text = getSyncedDocumentText('inmemory://pou/POU_2.st') ?? ''
+    expect(text).toContain('_QX0_0 := (_IX0_0 AND _IX0_1);\n(* %IX0.7 *) T1(IN := _IX0_0, PT := T#5S);')
+    expect(text).not.toContain('%QX0.0')
+    handle.dispose()
+  })
+
+  it('declares the hidden variables in a document of their own, before the POU documents', () => {
+    setProjectPous([makeStPou('POU_2', POU_2_BODY), makeStPou('Other', 'x := %IW3;')])
+    const service = makeStubService()
+    const handle = attachProjectSync(store, service)
+
+    const uris = service.openDocument.mock.calls.map(([uri]) => uri as string)
+    expect(uris.indexOf('inmemory://globals/__addresses__.st')).toBeLessThan(uris.indexOf('inmemory://pou/POU_2.st'))
+    expect(getSyncedDocumentText('inmemory://globals/__addresses__.st')).toBe(
+      'VAR_GLOBAL\n  _IW3 : WORD;\n  _IX0_0 : BOOL;\n  _IX0_1 : BOOL;\n  _QX0_0 : BOOL;\nEND_VAR\n',
+    )
+
+    setProjectPous([makeStPou('POU_2', 'x := 1;')])
+    expect(service.closeDocument).toHaveBeenCalledWith('inmemory://globals/__addresses__.st')
+    handle.dispose()
+  })
+})
+
 describe('attachEnabledLibrariesSync', () => {
   beforeEach(() => {
     // The test store comes seeded with the bundled system libraries.

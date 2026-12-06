@@ -30,7 +30,6 @@ import type {
   PLCGlobalVariableList,
   PLCPou,
   PLCRemoteDevice,
-  PLCVariable,
 } from '../../../middleware/shared/ports/types'
 import { serializeSoftMotionAxisGlobalsToST } from '../../../middleware/shared/utils/ethercat'
 import type { OpenPLCStore } from '../../store'
@@ -44,8 +43,10 @@ import {
 import { serializePouSignatureToSTWithBodyOffset } from '../../utils/PLC/pou-signature-serializer'
 import { serializeResourceGlobalsToST } from '../../utils/PLC/resource-globals-serializer'
 import { deleteBodyLineOffset, setBodyLineOffset } from '../lsp-shared/body-offsets'
+import { serializeDirectAddressGlobals, withHiddenAddressNames } from './direct-address-sync'
 import {
   DATA_TYPES_URI,
+  DIRECT_ADDRESSES_URI,
   GLOBAL_VARIABLE_LISTS_URI,
   pouUri,
   RESOURCE_GLOBALS_URI,
@@ -151,8 +152,16 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
 
   // The project's configuration-level `VAR_GLOBAL`s wrapped in a CONFIGURATION,
   // so a POU's `VAR_EXTERNAL` resolves against a matching global.
-  function reconcileResourceGlobals(globals: PLCVariable[]): void {
-    reconcileSyntheticDoc(RESOURCE_GLOBALS_URI, serializeResourceGlobalsToST(globals, aliasIndex()))
+  function reconcileResourceGlobals(): void {
+    const { pous, configurations } = store.getState().project.data
+    const { resource } = configurations
+    reconcileSyntheticDoc(
+      RESOURCE_GLOBALS_URI,
+      serializeResourceGlobalsToST(resource.globalVariables, aliasIndex(), {
+        ...resource,
+        programs: pous.filter((p) => p.pouType === 'program').map((p) => p.name),
+      }),
+    )
   }
 
   // A `VAR_GLOBAL <axis> : AXIS_REF_SM3` per recognized CiA 402 drive, so editor
@@ -211,7 +220,7 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
   }
 
   function reconcileSoftMotionGlobals(remoteDevices: PLCRemoteDevice[] | undefined): void {
-    reconcileSyntheticDoc(SOFTMOTION_GLOBALS_URI, serializeSoftMotionAxisGlobalsToST({ remoteDevices } as never))
+    reconcileSyntheticDoc(SOFTMOTION_GLOBALS_URI, serializeSoftMotionAxisGlobalsToST({ remoteDevices }))
   }
 
   function reconcile(pous: PLCPou[]): void {
@@ -228,6 +237,9 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
     seenUris.add(RESOURCE_GLOBALS_URI)
     seenUris.add(SOFTMOTION_GLOBALS_URI)
     seenUris.add(GLOBAL_VARIABLE_LISTS_URI)
+    seenUris.add(DIRECT_ADDRESSES_URI)
+    // Before the POU documents, so that a body that names a new address is analysed with its declaration.
+    reconcileSyntheticDoc(DIRECT_ADDRESSES_URI, serializeDirectAddressGlobals(pous))
 
     for (const pou of pous) {
       seenNames.add(pou.name)
@@ -237,7 +249,9 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
       // Axes are surfaced as ambient globals (SOFTMOTION_GLOBALS_URI), so the
       // editor documents keep the exact line layout the user wrote and
       // go-to-definition line mapping stays correct.
-      const { text: nextText, bodyLineOffset } = serializePouSignatureToSTWithBodyOffset(pou, resolvedAliases)
+      const { text: stubText, bodyLineOffset } = serializePouSignatureToSTWithBodyOffset(pou, resolvedAliases)
+      // A direct address in the body becomes its hidden name, as in the compile path (roadmap P12).
+      const nextText = pou.body.language === 'st' ? withHiddenAddressNames(stubText, bodyLineOffset) : stubText
 
       // POU name unchanged but URI switched (body language change).
       // Send didClose for the previous URI before didOpen on the new.
@@ -287,7 +301,10 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
   // references update on every mutation.
   const unsubscribePous = store.subscribe(
     (state) => state.project.data.pous,
-    (pous) => reconcile(pous),
+    (pous) => {
+      reconcileResourceGlobals()
+      reconcile(pous)
+    },
   )
   // Data types live in their own slice and change independently of
   // POUs (a user can add an enum without touching any POU body).
@@ -297,11 +314,11 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
     (state) => state.project.data.dataTypes,
     (dataTypes) => reconcileDataTypes(dataTypes),
   )
-  // Resource globals live under the configuration and change independently of
-  // POUs, so a POU's VAR_EXTERNAL resolves without waiting on a POU edit.
+  // Resource globals and program instances live under the configuration and change independently of
+  // POUs, so a POU's VAR_EXTERNAL and a screen's instance path resolve without waiting on a POU edit.
   const unsubscribeResourceGlobals = store.subscribe(
-    (state) => state.project.data.configurations.resource.globalVariables,
-    (globals) => reconcileResourceGlobals(globals),
+    (state) => state.project.data.configurations.resource,
+    () => reconcileResourceGlobals(),
   )
   // SoftMotion axis globals derive from the EtherCAT remote devices — adding,
   // renaming, or enabling a CiA 402 drive must refresh the synthesized globals
@@ -334,7 +351,7 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
     (state) => state.projectActions.getAliasIndex(),
     () => {
       const live = store.getState()
-      reconcileResourceGlobals(live.project.data.configurations.resource.globalVariables)
+      reconcileResourceGlobals()
       reconcile(live.project.data.pous)
     },
   )
@@ -343,7 +360,7 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
   // synthesized globals/types load first so any POU that references
   // them resolves on the first didOpen, not on a follow-up didChange.
   reconcileDataTypes(store.getState().project.data.dataTypes)
-  reconcileResourceGlobals(store.getState().project.data.configurations.resource.globalVariables)
+  reconcileResourceGlobals()
   reconcileSoftMotionGlobals(store.getState().project.data.remoteDevices)
   reconcileGlobalVariableLists(store.getState().project.data.globalVariableLists)
   reconcile(store.getState().project.data.pous)
@@ -352,7 +369,7 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
     resync() {
       if (disposed) return
       reconcileDataTypes(store.getState().project.data.dataTypes)
-      reconcileResourceGlobals(store.getState().project.data.configurations.resource.globalVariables)
+      reconcileResourceGlobals()
       reconcileSoftMotionGlobals(store.getState().project.data.remoteDevices)
       reconcileGlobalVariableLists(store.getState().project.data.globalVariableLists)
       reconcile(store.getState().project.data.pous)

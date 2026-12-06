@@ -1,8 +1,10 @@
 import { MagnifierIcon } from '@root/frontend/assets/icons/interface/Magnifier'
+import { useProjectPlcLibraries } from '@root/frontend/hooks/use-project-libraries'
 import { useOpenPLCStore } from '@root/frontend/store'
 import { buildLibraryTree, type LibraryTreeNode } from '@root/frontend/utils/library-tree'
 import type { SystemLibraryPou } from '@root/middleware/shared/ports/library-types'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { InputWithRef } from '../../../../../../../_atoms/input'
 import { LibraryFile, LibraryFolder, LibraryRoot } from '../../../../../../../_molecules/library-tree'
@@ -15,21 +17,15 @@ export const ModalBlockLibrary = ({
   selectedFileKey: string | null
   setSelectedFileKey: (string: string) => void
 }) => {
+  const { t } = useTranslation('ui')
   const pouName = useBoundPou()
   const pous = useOpenPLCStore((state) => state.project.data.pous)
-  const system = useOpenPLCStore((state) => state.libraries.system)
   const user = useOpenPLCStore((state) => state.libraries.user)
-  // Scope the visible system pool to bundled (canonical) +
-  // project-enabled libraries — same gate the FBD picker and the
-  // explorer's library tree use.
-  const enabledLibraryNames = useOpenPLCStore((s) => s.enabledLibraries)
-  const bundledLibraryNames = useOpenPLCStore((s) => s.bundledLibraryNames)
+  // Bundled libraries and the ones the project lists, without POUs a PLC build cannot use.
+  const visiblePool = useProjectPlcLibraries()
 
   const [filterText, setFilterText] = useState('')
 
-  const visiblePool = system.filter(
-    (library) => bundledLibraryNames.includes(library.name) || enabledLibraryNames.includes(library.name),
-  )
   const systemLibraries = visiblePool.filter((library) =>
     pous.find((pou) => pou.name === pouName)?.pouType === 'function'
       ? library.pous.some((pou) => pou.name.toLowerCase().includes(filterText) && pou.type === 'function')
@@ -54,7 +50,7 @@ export const ModalBlockLibrary = ({
         <InputWithRef
           className='h-full w-full bg-inherit outline-none'
           id='Search-File'
-          placeholder='Search'
+          placeholder={t('blockModal.search')}
           type='text'
           value={filterText}
           onChange={handleFilterChange}

@@ -79,11 +79,14 @@ protocol, transport, register and debug layers agree on the same contracts.
 // programming lock is engaged. Not an error code, because the editor keeps
 // asking for a few seconds while the user clears the lock at the device.
 #define MB_REFUSED_LOCKED                0x6C
+// MB_FC_PROVISION_BOARD_ID only: refused because the board already has an ID
+// (factory ID or a generated one already stored).
+#define MB_BOARD_ID_TAKEN                0x88
 // MB_FC_PLC_STEP only: the action is not valid in the current state (a PAUSE
 // while stopped, a STEP while not paused) or the action byte is unknown. It
-// doesn't collide with Modbus exceptions (0x01-0x04), 0x7E/0x81-0x86, nor
-// 0x87 (STATUS_READ_ONLY of the STruC++ debug dispatch).
-#define MB_PLC_STEP_REFUSED              0x88
+// doesn't collide with Modbus exceptions (0x01-0x04), 0x7E/0x81-0x86, 0x87
+// (STATUS_READ_ONLY of the STruC++ debug dispatch), nor 0x88 (BOARD_ID_TAKEN).
+#define MB_PLC_STEP_REFUSED              0x89
 
 // Modbus registers struct
 // What a Modbus slave is, on this firmware: an id. The register banks that used
@@ -117,7 +120,15 @@ enum {
     MB_FC_PLC_SET_STATE       = 0x4B, // Set the runtime run/stop state
     MB_FC_REBOOT_BOOTLOADER   = 0x4C, // Reboot the device into its firmware bootloader (magic-guarded)
     MB_FC_GET_LOCK_STATE      = 0x4D, // Read the device's programming-lock state (read-only)
-    MB_FC_PLC_STEP            = 0x4E, // Pause, step one scan, or resume the PLC
+    // Store a generated board ID once (write-once).
+    MB_FC_PROVISION_BOARD_ID  = 0x4E,
+#ifdef HMI_TEST_READOUT
+    MB_FC_HMI_GET_DL          = 0x4F, // Tests only: read the HMI's current display list in chunks
+    MB_FC_HMI_GET_STATS       = 0x50, // Tests only: read the HMI task's counters
+#endif
+    // IOloom: pause, step one scan, or resume the PLC. 0x4F and 0x50 stay
+    // free for the test-only HMI readout of upstream.
+    MB_FC_PLC_STEP            = 0x51,
 };
 
 //Exception Codes

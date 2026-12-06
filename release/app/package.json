@@ -1,7 +1,7 @@
 {
   "name": "open-plc-editor",
   "productName": "IOloom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OpenPLC Editor - IDE capable of creating programs for the OpenPLC Runtime",
   "license": "GPL-3.0-only",
   "author": {
@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "serialport": "^12.0.0",
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.1",
+    "ssh2": "1.17.0"
   },
   "overrides": {
     "ws": "8.23.1",

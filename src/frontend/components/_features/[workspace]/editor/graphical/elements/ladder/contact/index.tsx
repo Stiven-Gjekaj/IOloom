@@ -1,7 +1,11 @@
 import { useOpenPLCStore, useOpenPLCStoreApi } from '@root/frontend/store'
+import { symbolKindOf } from '@root/middleware/shared/utils/ladder-layout'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ContactNode } from '../../../../../../../_atoms/graphical-editor/ladder/contact'
+import { LadderSymbolPreview } from '../../../../../../../_atoms/graphical-editor/ladder/ladder-symbol'
+import { useLadderThemePalette } from '../../../../../../../_atoms/graphical-editor/ladder/rung-view'
 import { DEFAULT_CONTACT_TYPES } from '../../../../../../../_atoms/graphical-editor/ladder/utils/constants'
 import { getLadderPouVariablesRungNodeAndEdges } from '../../../../../../../_atoms/graphical-editor/ladder/utils/utils'
 import { Modal, ModalContent, ModalTitle } from '../../../../../../../_molecules/modal'
@@ -14,8 +18,10 @@ type ContactElementProps = {
 }
 
 const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
+  const { t } = useTranslation('ui')
   const store = useOpenPLCStoreApi()
   const pouName = useBoundPou()
+  const palette = useLadderThemePalette()
   const updateNode = useOpenPLCStore((state) => state.ladderFlowActions.updateNode)
   const onOpenChange = useOpenPLCStore((state) => state.modalActions.onOpenChange)
 
@@ -25,11 +31,6 @@ const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
     value: label,
     contact,
   }))
-
-  const getModifierContact = (value: string) => {
-    const modifier = contactModifiers.find((modifier) => modifier.value === value)
-    return modifier ? modifier.contact.svg(false) : ''
-  }
 
   const handleCloseModal = () => {
     setSelectedModifier(null)
@@ -72,10 +73,12 @@ const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
         }}
         className='h-[400px] w-[468px] select-none flex-col justify-between px-8 py-4'
       >
-        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>Edit Contact Values</ModalTitle>
+        <ModalTitle className='text-xl font-medium text-neutral-950 dark:text-white'>
+          {t('ladderModal.contactTitle')}
+        </ModalTitle>
         <div className='flex h-[260px] w-full gap-10'>
           <div className='relative h-full w-full text-base font-medium text-neutral-950'>
-            <span className='dark:text-neutral-300'>Modifier</span>
+            <span className='dark:text-neutral-300'>{t('ladderModal.modifier')}</span>
             <ul className='mt-4 flex flex-col gap-3 dark:text-neutral-300'>
               {contactModifiers.map((modifier, index) => (
                 <li
@@ -92,7 +95,7 @@ const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
                     onChange={() => setSelectedModifier(modifier.value)}
                   />
                   <label className='cursor-pointer text-xs font-normal capitalize' htmlFor={modifier.label}>
-                    {modifier.label}
+                    {t(`ladderModal.contact.${modifier.value}` as 'ladderModal.contact.default')}
                   </label>
                 </li>
               ))}
@@ -100,10 +103,15 @@ const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
           </div>
           <div className='flex h-full w-full flex-col gap-4'>
             <label htmlFor='block-preview' className='text-base font-medium text-neutral-950 dark:text-neutral-300'>
-              Preview
+              {t('ladderModal.preview')}
             </label>
             <div className='flex h-full w-full items-center justify-center rounded-lg border-[2px] border-brand-dark dark:border-neutral-850 dark:bg-neutral-900'>
-              <div className='scale-150'>{selectedModifier && getModifierContact(selectedModifier)}</div>
+              {selectedModifier && (
+                <LadderSymbolPreview
+                  kind={symbolKindOf('contact', selectedModifier) ?? 'contact'}
+                  stroke={palette.text}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -112,14 +120,14 @@ const ContactElement = ({ isOpen, onClose, node }: ContactElementProps) => {
             className='h-full w-full items-center rounded-lg bg-neutral-100 text-center font-medium text-neutral-1000 hover:bg-neutral-300 dark:bg-neutral-850 dark:text-neutral-100 dark:hover:bg-neutral-800'
             onClick={handleCloseModal}
           >
-            Cancel
+            {t('ladderModal.cancel')}
           </button>
           <button
             className='h-full w-full items-center rounded-lg bg-brand text-center font-medium text-white enabled:hover:bg-brand-medium-dark disabled:cursor-not-allowed disabled:opacity-50'
             disabled={!selectedModifier || selectedModifier === node?.data.variant}
             onClick={handleConfirmAlteration}
           >
-            Confirm
+            {t('ladderModal.confirm')}
           </button>
         </div>
       </ModalContent>

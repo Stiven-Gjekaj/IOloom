@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { SystemLibrary, UserLibrary } from '../../../../middleware/shared/ports/library-types'
 import { BookIcon } from '../../../assets/icons/interface/Book'
@@ -40,6 +41,7 @@ const Library = ({
   filteredLibraries,
   filteredUserLibraries,
 }: LibraryProps) => {
+  const { t } = useTranslation('ui')
   const {
     editor: { type, meta },
   } = useOpenPLCStore()
@@ -104,7 +106,7 @@ const Library = ({
               isSearchActive ? 'ml-0 w-0 opacity-0' : 'ml-1 w-[60px] opacity-100'
             }`}
           >
-            Library
+            {t('library.title')}
           </span>
         </div>
 
@@ -123,7 +125,7 @@ const Library = ({
               <InputWithRef
                 id='Search-File'
                 type='text'
-                placeholder='Search'
+                placeholder={t('library.search')}
                 className='h-8 w-full bg-neutral-100 px-2 font-caption text-xs font-medium focus:outline-none dark:bg-brand-dark'
                 value={filterText}
                 onChange={handleFilterChange}
@@ -191,7 +193,7 @@ const Library = ({
         </LibraryRoot>
         {filteredUserLibraries.length > 0 && (
           <LibraryRoot>
-            <LibraryFolder label='User-defined POUs' initiallyOpen={true}>
+            <LibraryFolder label={t('library.userPous')} initiallyOpen={true}>
               {filteredUserLibraries
                 .filter((userLibrary) => userLibrary.name.toLowerCase().includes(filterText))
                 .map((userLibrary) => (

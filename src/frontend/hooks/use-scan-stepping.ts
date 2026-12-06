@@ -3,7 +3,7 @@
  *
  * While a debug session is open on a target that can step, the user can hold the PLC
  * between two scans (Pause), run one scan at a time (Step), and let it run freely again
- * (Resume). The firmware does the work over Modbus FC 0x4e. This hook only decides
+ * (Resume). The firmware does the work over Modbus FC 0x51. This hook only decides
  * which commands to offer and sends them.
  *
  * The state comes from the device status poll, which reports PAUSED while the PLC is

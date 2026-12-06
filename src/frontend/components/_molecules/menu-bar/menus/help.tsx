@@ -1,11 +1,15 @@
+import '../../../../locales/i18n'
+
 import * as MenuPrimitive from '@radix-ui/react-menubar'
+import { useTranslation } from 'react-i18next'
 
 import { useCapabilities } from '../../../../../middleware/shared/providers'
-import { i18n } from '../../../../locales/i18n'
 import { useOpenPLCStore } from '../../../../store'
 import { MenuClasses } from '../constants'
 
 export const HelpMenu = () => {
+  // The hook draws the menu again when the language changes.
+  const { i18n } = useTranslation()
   const capabilities = useCapabilities()
   const {
     workspaceActions: { setModalOpen },

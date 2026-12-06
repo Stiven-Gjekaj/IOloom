@@ -1,0 +1,15 @@
+{
+  "dialog": {
+    "title": "Zgjidh një dosje bosh për projektin e ri"
+  },
+  "errors": {
+    "directoryNotEmpty": {
+      "title": "Dosja nuk është bosh",
+      "description": "Dosja e zgjedhur nuk është bosh. Nuk mund ta përdorësh për një projekt të ri!"
+    },
+    "failedToCreateFile": {
+      "title": "Skedari nuk u krijua",
+      "description": "Skedarët e projektit të ri nuk u krijuan"
+    }
+  }
+}

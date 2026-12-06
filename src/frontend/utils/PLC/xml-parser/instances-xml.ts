@@ -4,6 +4,7 @@ import type {
   PLCTask,
   PLCVariable,
 } from '../../../../middleware/shared/ports/types'
+import { instanceProgram, taskInterval } from './codesys-extras'
 import { parseVariableXml } from './variable-xml'
 import { asArray, asRecord, asString } from './xml-node'
 
@@ -57,19 +58,20 @@ export function parseConfigurationXml(
     for (const taskXmlRaw of asArray(resource.task)) {
       const taskXml = asRecord(taskXmlRaw)
       const name = asString(taskXml['@name'])
-      const interval = taskXml['@interval']
-      const triggering: 'Cyclic' | 'Interrupt' = typeof interval === 'string' ? 'Cyclic' : 'Interrupt'
+      // CODESYS writes the interval as an XML duration (roadmap P14).
+      const interval = taskInterval(taskXml)
+      const triggering: 'Cyclic' | 'Interrupt' = interval !== null ? 'Cyclic' : 'Interrupt'
 
       tasks.push({
         name,
         triggering,
-        interval: typeof interval === 'string' ? interval : '',
+        interval: interval ?? '',
         priority: Number(asString(taskXml['@priority'])),
       })
 
       for (const poRaw of asArray(taskXml.pouInstance)) {
         const po = asRecord(poRaw)
-        instances.push({ name: asString(po['@name']), task: name, program: asString(po['@typeName']) })
+        instances.push({ name: asString(po['@name']), task: name, program: instanceProgram(po) })
       }
     }
   }

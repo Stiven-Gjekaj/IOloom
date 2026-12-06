@@ -3,12 +3,15 @@ import * as Popover from '@radix-ui/react-popover'
 import { startCase } from 'lodash'
 import { Dispatch, ReactNode, SetStateAction, useState } from 'react'
 import { Controller, SubmitHandler, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
+import { isLibraryProject } from '../../../../../../middleware/shared/ports/types'
 import { resolveModbusServerProfile } from '../../../../../../middleware/shared/utils/modbus-server-profile'
 import { resolveTargetCapabilities } from '../../../../../../middleware/shared/utils/target-capabilities'
 import { ArrowIcon } from '../../../../../assets/icons/interface/Arrow'
 import { DatatypeDerivationSources } from '../../../../../data/sources/data-type'
 import { CreatePouSources, PouLanguageSources } from '../../../../../data/sources/POU'
+import { useLanguageName } from '../../../../../hooks/use-language-name'
 import { useOpenPLCStore } from '../../../../../store'
 import { cn } from '../../../../../utils/cn'
 import {
@@ -32,6 +35,8 @@ type ElementCardProps = {
     | 'global-variable-list'
     | 'server'
     | 'remote-device'
+    | 'hmi-screen'
+    | 'hmi-widget'
   closeContainer: Dispatch<SetStateAction<boolean>>
 }
 
@@ -48,6 +53,16 @@ type CreateDataTypeFormProps = {
 
 type CreateGlobalVariableListFormProps = {
   name: string
+}
+
+type CreateHmiFormProps = {
+  name: string
+}
+
+/** Labels startCase would spell wrong. */
+const TARGET_LABELS: Partial<Record<ElementCardProps['target'], string>> = {
+  'hmi-screen': 'HMI Screen',
+  'hmi-widget': 'HMI Widget',
 }
 
 type CreateServerFormProps = {
@@ -93,6 +108,16 @@ const BlockedLanguagesStyles = {
 } as const
 
 const ElementCard = (props: ElementCardProps): ReactNode => {
+  const { t } = useTranslation('ui')
+  const languageName = useLanguageName()
+  const pouTypeName = (type: string): string | undefined =>
+    type === 'program'
+      ? t('pouType.program')
+      : type === 'function'
+        ? t('pouType.function')
+        : type === 'function-block'
+          ? t('pouType.functionBlock')
+          : undefined
   const { toast } = useToast()
   const { target, closeContainer } = props
   const {
@@ -144,7 +169,15 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
   } = useForm<CreateRemoteDeviceFormProps>()
 
   const {
+    register: hmiRegister,
+    handleSubmit: handleSubmitHmi,
+    setError: hmiSetError,
+    formState: { errors: hmiErrors },
+  } = useForm<CreateHmiFormProps>()
+
+  const {
     pouActions: { create },
+    hmiActions: { create: createHmi },
     datatypeActions: { create: createDatatype },
     globalVariableListActions: { create: createGlobalVariableList },
     serverActions: { create: createServer },
@@ -152,6 +185,8 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
     deviceAvailableOptions: { availableBoards },
   } = useOpenPLCStore()
   const deviceBoard = useOpenPLCStore((state) => state.deviceDefinitions.configuration.deviceBoard)
+  const isLibrary = useOpenPLCStore((state) => isLibraryProject(state.project.meta))
+  const label = isLibrary && target === 'hmi-widget' ? 'Widget' : (TARGET_LABELS[target] ?? startCase(target))
   const [isOpen, setIsOpen] = useState(false)
 
   const currentBoardInfo = availableBoards.get(deviceBoard)
@@ -193,7 +228,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
       })
       return
     }
-    toast({ title: 'Pou created successfully', description: 'The POU has been created', variant: 'default' })
+    toast({ title: t('pou.created'), description: t('pou.createdHelp'), variant: 'default' })
     closeContainer((prev) => !prev)
     setIsOpen(false)
   }
@@ -218,6 +253,22 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
       description: `${data.name} has been created`,
       variant: 'default',
     })
+    closeContainer((prev) => !prev)
+    setIsOpen(false)
+  }
+
+  const handleCreateHmi: SubmitHandler<CreateHmiFormProps> = (data) => {
+    const kind = target === 'hmi-widget' ? 'widget' : 'screen'
+    const created = createHmi(kind, data.name)
+    if (!created.ok) {
+      hmiSetError('name', { type: 'already-exists', message: created.message })
+      toast({
+        title: kind === 'screen' ? 'Screen not created' : 'Widget block not created',
+        description: created.message ?? "You can't use this name.",
+        variant: 'fail',
+      })
+      return
+    }
     closeContainer((prev) => !prev)
     setIsOpen(false)
   }
@@ -300,7 +351,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
         >
           {CreatePouSources[target]}
           <p className='my-[2px] flex-1 whitespace-nowrap text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
-            {startCase(target)}
+            {label}
           </p>
           <ArrowIcon size='md' direction='right' />
         </div>
@@ -320,7 +371,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                   <div className='flex w-full select-none items-center gap-2'>
                     {CreatePouSources[target]}
                     <p className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
-                      {startCase(target)}
+                      {pouTypeName(target) ?? startCase(target)}
                     </p>
                   </div>
                   <div className='h-[1px] w-full bg-neutral-200 dark:!bg-neutral-850' />
@@ -358,7 +409,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                       )}
                       {!datatypeErrors.name && (
                         <span className='flex-1 text-start font-caption text-cp-xs font-normal text-neutral-1000 opacity-65 dark:text-neutral-300'>
-                          ** Name must follow CamelCase, PascalCase, or snake_case
+                          ** {t('pou.nameRule')}
                         </span>
                       )}
                     </div>
@@ -418,7 +469,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
                           onClick={handleCancelCreateElement}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                       </Popover.Close>
                       <button
@@ -427,7 +478,65 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           'h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium',
                         )}
                       >
-                        Create
+                        {t('common.create')}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </>
+            ) : target === 'hmi-screen' || target === 'hmi-widget' ? (
+              <>
+                <div id='hmi-card-label-container' className='flex h-8 w-full flex-col items-center justify-between'>
+                  <div className='flex w-full select-none items-center gap-2'>
+                    {CreatePouSources[target]}
+                    <p className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
+                      {label}
+                    </p>
+                  </div>
+                  <div className='h-[1px] w-full bg-neutral-200 dark:!bg-neutral-850' />
+                </div>
+                <div id='hmi-card-form'>
+                  <form
+                    onSubmit={handleSubmitHmi(handleCreateHmi)}
+                    className='flex h-fit w-full select-none flex-col gap-3'
+                  >
+                    <div id='hmi-name-form-container' className='flex w-full flex-col'>
+                      <label
+                        id='hmi-name-label'
+                        htmlFor='hmi-name'
+                        className='flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'
+                      >
+                        Name:
+                        {hmiErrors.name?.type === 'required' && <span className='text-red-500'>*</span>}
+                      </label>
+                      <InputWithRef
+                        {...hmiRegister('name', { required: true })}
+                        id='hmi-name'
+                        type='text'
+                        placeholder={target === 'hmi-screen' ? 'Overview' : 'TankBadge'}
+                        className='mb-1 mt-[6px] h-[30px] w-full rounded-md border border-neutral-100 bg-white px-2 py-2 text-cp-sm font-medium text-neutral-850 outline-none dark:border-brand-medium-dark dark:bg-neutral-950 dark:text-neutral-300'
+                      />
+                      {hmiErrors.name?.type === 'already-exists' && (
+                        <span className='flex-1 text-start font-caption text-cp-xs font-normal text-red-500 opacity-65'>
+                          * {hmiErrors.name.message ?? 'this name is taken'}
+                        </span>
+                      )}
+                    </div>
+                    <div id='form-button-container' className='flex w-full justify-between'>
+                      <Popover.Close asChild>
+                        <button
+                          type='button'
+                          className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
+                          onClick={handleCancelCreateElement}
+                        >
+                          {t('common.cancel')}
+                        </button>
+                      </Popover.Close>
+                      <button
+                        type='submit'
+                        className='h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium'
+                      >
+                        {t('common.create')}
                       </button>
                     </div>
                   </form>
@@ -489,7 +598,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
                           onClick={handleCancelCreateElement}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                       </Popover.Close>
                       <button
@@ -498,7 +607,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           'h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium',
                         )}
                       >
-                        Create
+                        {t('common.create')}
                       </button>
                     </div>
                   </form>
@@ -510,7 +619,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                   <div className='flex w-full select-none items-center gap-2'>
                     {CreatePouSources[target]}
                     <p className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
-                      {startCase(target)}
+                      {pouTypeName(target) ?? startCase(target)}
                     </p>
                   </div>
                   <div className='h-[1px] w-full bg-neutral-200 dark:!bg-neutral-850' />
@@ -620,7 +729,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                             className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
                             onClick={handleCancelCreateElement}
                           >
-                            Cancel
+                            {t('common.cancel')}
                           </button>
                         </Popover.Close>
                         <button
@@ -629,7 +738,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                             'h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium',
                           )}
                         >
-                          Create
+                          {t('common.create')}
                         </button>
                       </div>
                     </form>
@@ -755,7 +864,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                             className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
                             onClick={handleCancelCreateElement}
                           >
-                            Cancel
+                            {t('common.cancel')}
                           </button>
                         </Popover.Close>
                         <button
@@ -764,7 +873,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                             'h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium',
                           )}
                         >
-                          Create
+                          {t('common.create')}
                         </button>
                       </div>
                     </form>
@@ -777,7 +886,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                   <div className='flex w-full select-none items-center gap-2'>
                     {CreatePouSources[target]}
                     <p className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
-                      {startCase(target)}
+                      {pouTypeName(target) ?? startCase(target)}
                     </p>
                   </div>
                   <div className='h-[1px] w-full bg-neutral-200 dark:!bg-neutral-850' />
@@ -794,7 +903,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                         htmlFor='pou-name'
                         className='flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'
                       >
-                        POU name:
+                        {t('pou.nameLabel')}
                         {pouErrors.name?.type === 'required' && <span className='text-red-500'>*</span>}
                       </label>
                       <InputWithRef
@@ -804,12 +913,12 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                         })}
                         id='pou-name'
                         type='text'
-                        placeholder='POU name'
+                        placeholder={t('pou.nameLabel')}
                         className='mb-1 mt-[6px] h-[30px] w-full rounded-md border border-neutral-100 bg-white px-2 py-2 text-cp-sm font-medium text-neutral-850 outline-none dark:border-brand-medium-dark dark:bg-neutral-950 dark:text-neutral-300'
                       />
                       {pouErrors.name?.type === 'already-exists' && (
                         <span className='flex-1 text-start font-caption text-cp-xs font-normal text-red-500 opacity-65'>
-                          * {pouErrors.name.message ?? 'POU name already exists'}
+                          * {pouErrors.name.message ?? t('pou.nameExists')}
                         </span>
                       )}
                       {pouErrors.name?.type === 'validate' && (
@@ -824,7 +933,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                       )}
                       {!pouErrors.name && (
                         <span className='flex-1 text-start font-caption text-cp-xs font-normal text-neutral-1000 opacity-65 dark:text-neutral-300'>
-                          ** Name must follow CamelCase, PascalCase, or snake_case
+                          ** {t('pou.nameRule')}
                         </span>
                       )}
                     </div>
@@ -833,7 +942,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                         {/* An interface holds METHOD prototypes in ST, so the language is not a choice. */}
                         <input type='hidden' {...pouRegister('language')} value='st' />
                         <p className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'>
-                          Language: Structured Text
+                          {t('pou.languageLabel')} {t('language.st')}
                         </p>
                       </div>
                     ) : (
@@ -843,7 +952,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           htmlFor='pou-language'
                           className='my-[2px] flex-1 text-start font-caption text-xs font-normal text-neutral-1000 dark:text-neutral-300'
                         >
-                          Language:
+                          {t('pou.languageLabel')}
                           {pouErrors.language && <span className='text-red-500'>*</span>}
                         </label>
                         <Controller
@@ -856,7 +965,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                                 <SelectTrigger
                                   withIndicator
                                   aria-label='pou-language'
-                                  placeholder='Select a language'
+                                  placeholder={t('newProject.languagePlaceholder')}
                                   className='flex h-[30px] w-full items-center justify-between gap-1 rounded-md border border-neutral-100 bg-white px-2 py-1 font-caption text-cp-sm font-medium text-neutral-850 outline-none dark:border-brand-medium-dark dark:bg-neutral-950 dark:text-neutral-300'
                                 />
                                 <SelectContent
@@ -887,7 +996,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                                         value={ConvertToLangShortenedFormat(lang.value)}
                                       >
                                         <span className='flex items-center gap-2 font-caption text-cp-sm font-medium text-neutral-850 dark:text-neutral-300'>
-                                          {lang.icon} <span>{lang.value}</span>
+                                          {lang.icon} <span>{languageName(lang.value)}</span>
                                         </span>
                                       </SelectItem>
                                     )
@@ -906,7 +1015,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           className='h-7 w-[88px] rounded-md bg-neutral-100 font-caption text-cp-sm font-medium  !text-neutral-1000 hover:bg-neutral-200 dark:bg-white dark:hover:bg-neutral-100'
                           onClick={handleCancelCreateElement}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                       </Popover.Close>
                       <button
@@ -915,7 +1024,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                           'h-7 w-[88px] rounded-md bg-brand font-caption text-cp-sm font-medium !text-white hover:bg-brand-medium-dark focus:bg-brand-medium',
                         )}
                       >
-                        Create
+                        {t('common.create')}
                       </button>
                     </div>
                   </form>

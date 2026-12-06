@@ -31,6 +31,7 @@ test('an example opens from the start screen, and its save asks for a folder', a
     await expect(examples.getByText('Blink', { exact: true })).toBeVisible({ timeout: 60000 })
     await expect(examples.getByText('Traffic Light', { exact: true })).toBeVisible()
     await expect(examples.getByText('Tank Level', { exact: true })).toBeVisible()
+    await expect(examples.getByText('Traffic Light HMI', { exact: true })).toBeVisible()
     await examples.getByText('Blink', { exact: true }).click()
 
     await page.getByText('main', { exact: true }).first().click({ timeout: 30000 })

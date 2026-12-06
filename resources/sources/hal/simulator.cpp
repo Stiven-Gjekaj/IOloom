@@ -1,117 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Autonomy®
-// Simulator HAL — derived from the former Mega/Due HAL.
-//
-// Identical I/O wiring (digital + analog mappings against PINMASK_*)
-// so the simulator's view of pin layout matches what the editor's
-// Mega/Due board uses.  The PWM Controller code path is dropped:
-// it pulls in AVR_PWM.h / SAMDUE_PWM.h, which arduino-cli on the
-// compiler-service backend doesn't have installed (the editor
-// installs those as user-level Arduino libraries; the centralised
-// compiler-service ships only the arduino:avr core).  The simulator
-// has no real PWM hardware anyway — the C-based PWM block isn't
-// exercisable inside avr8js — so `set_hardware_pwm` becomes a no-op
-// stub.  If we ever virtualise PWM, this is the file to revisit.
+// Simulator HAL: the simulator has no pins and no I/O. Located variables keep the values the program and the
+// debugger give them, like unlocated ones.
 
-#include <stdlib.h>
+#include <stdint.h>
+
 extern "C" {
 #include "openplc.h"
 }
 #include "Arduino.h"
 #include "defines.h"
 
-//Create the I/O pin masks
-uint8_t pinMask_DIN[] = {PINMASK_DIN};
-uint8_t pinMask_AIN[] = {PINMASK_AIN};
-uint8_t pinMask_DOUT[] = {PINMASK_DOUT};
-uint8_t pinMask_AOUT[] = {PINMASK_AOUT};
+uint8_t pinMask_DIN[1] = {0};
+uint8_t pinMask_AIN[1] = {0};
+uint8_t pinMask_DOUT[1] = {0};
+uint8_t pinMask_AOUT[1] = {0};
 
-extern "C" uint8_t set_hardware_pwm(uint8_t, float, float); //this call is required for the C-based PWM block on the Editor
+extern "C" uint8_t set_hardware_pwm(uint8_t, float, float);
 
-void hardwareInit()
-{
-    for (int i = 0; i < NUM_DISCRETE_INPUT; i++)
-    {
-		uint8_t pin = pinMask_DIN[i];
-        pinMode(pin, INPUT);
-    }
+void hardwareInit() {}
 
-    for (int i = 0; i < NUM_ANALOG_INPUT; i++)
-    {
-		uint8_t pin = pinMask_AIN[i];
-        pinMode(pin, INPUT);
-    }
-
-    for (int i = 0; i < NUM_DISCRETE_OUTPUT; i++)
-    {
-		uint8_t pin = pinMask_DOUT[i];
-        pinMode(pin, OUTPUT);
-    }
-
-    for (int i = 0; i < NUM_ANALOG_OUTPUT; i++)
-    {
-		uint8_t pin = pinMask_AOUT[i];
-        pinMode(pin, OUTPUT);
-    }
-}
-
-// No real PWM hardware to drive inside the avr8js simulator — return
-// 0 so any project using the C-based PWM block fails the soft check
-// (matching the "channel unsupported" semantics) instead of crashing
-// the link with an unresolved symbol.
-uint8_t set_hardware_pwm(uint8_t /*ch*/, float /*freq*/, float /*duty*/)
+uint8_t set_hardware_pwm(uint8_t, float, float)
 {
     return 0;
 }
 
-void updateInputBuffers()
-{
-    for (int i = 0; i < NUM_DISCRETE_INPUT; i++)
-    {
-		uint8_t pin = pinMask_DIN[i];
-        if (bool_input[i/8][i%8] != NULL)
-            *bool_input[i/8][i%8] = digitalRead(pin);
-    }
+void updateInputBuffers() {}
 
-    for (int i = 0; i < NUM_ANALOG_INPUT; i++)
-    {
-		uint8_t pin = pinMask_AIN[i];
-        if (int_input[i] != NULL)
-            *int_input[i] = (analogRead(pin) * 64);
-    }
-}
-
-void updateOutputBuffers()
-{
-    for (int i = 0; i < NUM_DISCRETE_OUTPUT; i++)
-    {
-		uint8_t pin = pinMask_DOUT[i];
-        if (bool_output[i/8][i%8] != NULL)
-            digitalWrite(pin, *bool_output[i/8][i%8]);
-    }
-    for (int i = 0; i < NUM_ANALOG_OUTPUT; i++)
-    {
-		uint8_t pin = pinMask_AOUT[i];
-        if (int_output[i] != NULL)
-            analogWrite(pin, (*int_output[i] / 256));
-    }
-}
+void updateOutputBuffers() {}
 
 // ---------------------------------------------------------------------------
 // IOloom: the retain store of the simulator.
 //
 // These STRONG symbols replace the weak defaults of openplc_retain_weak.cpp, so
-// RETAIN variables are real on the simulator. The store is in the `.noinit`
-// section: the start code of avr-libc clears `.bss` and copies `.data`, but it
-// does not touch `.noinit`. A power cycle of the simulator (SimulatorModule.
-// powerCycle) starts the CPU again from reset and keeps the bytes of the SRAM,
-// as a battery keeps the SRAM of a real board. So the RETAIN values stay, and
-// each other variable goes back to its initial value. A new firmware starts
-// with a clear SRAM, so it starts with no stored values.
+// RETAIN variables are real on the simulator. The store is a block of the
+// memory of the WebAssembly module. The module exports its address and size.
+// A power cycle (WasmSimulatorModule) copies the block out of the old instance
+// and into a new instance, before the new instance runs setup(). So the RETAIN
+// values stay, and each other variable starts at its initial value, as with a
+// battery that keeps the retain memory of a real board. A new build starts
+// with an empty block, so it starts with no stored values.
 //
-// The write path is a copy into SRAM, so it is fast enough for each scan, and
-// the store is always durable for a power cycle. The runtime checks the bytes
-// (magic, layout hash, crc32) before it uses them.
+// The write path is a copy in memory, so it is fast enough for each scan. The
+// runtime checks the bytes (magic, layout hash, crc32) before it uses them.
 // ---------------------------------------------------------------------------
 #include <string.h>
 #include "openplc_retain.h"
@@ -128,7 +59,7 @@ struct SimRetainStore
     uint8_t blob[SIM_RETAIN_MAX];
 };
 
-static SimRetainStore sim_retain __attribute__((section(".noinit")));
+static SimRetainStore sim_retain;
 
 // The identity of the running program, from the last read. A write stores it
 // with the blob, so the stored identity always describes the stored bytes.
@@ -169,4 +100,15 @@ extern "C" openplc_retain_status_t openplc_retain_flush(void)
 {
     // Each write is already in the store.
     return OPLC_RETAIN_OK;
+}
+
+// The address and the size of the store, for the power cycle of the host.
+extern "C" __attribute__((export_name("sim_retain_area"))) uint32_t sim_retain_area(void)
+{
+    return (uint32_t)(uintptr_t)&sim_retain;
+}
+
+extern "C" __attribute__((export_name("sim_retain_area_size"))) uint32_t sim_retain_area_size(void)
+{
+    return (uint32_t)sizeof(sim_retain);
 }

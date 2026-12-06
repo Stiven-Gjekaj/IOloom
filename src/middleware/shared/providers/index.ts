@@ -12,6 +12,8 @@ export {
   useDevice,
   useEdgeAccount as useEdgeAccountPort,
   useEditSession,
+  useHmiPreview,
+  useLanguagePort,
   useNavigation,
   useOrchestrator,
   useProject,

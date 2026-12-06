@@ -17,10 +17,13 @@ export enum ModbusFunctionCode {
    *  which already reports the state — there is deliberately no second FC for
    *  querying it. */
   PLC_SET_STATE = 0x4b,
+  /** Store a generated board ID once, on a board without a factory ID. */
+  PROVISION_BOARD_ID = 0x4e,
   /** Single stepping: pause the PLC between scans, run one scan, or resume.
    *  The action is a `PlcStepAction`. Firmware without it answers the Modbus
-   *  exception form, so an old device never takes it for a stop. */
-  PLC_STEP = 0x4e,
+   *  exception form, so an old device never takes it for a stop. IOloom uses
+   *  0x51 because upstream uses 0x4e to 0x50. */
+  PLC_STEP = 0x51,
 }
 
 export enum ModbusDebugResponse {
@@ -46,9 +49,11 @@ export enum ModbusDebugResponse {
    *  what keeps an older editor build, or an OPC-UA client, from writing
    *  through to it. */
   READ_ONLY = 0x87,
+  /** PROVISION_BOARD_ID only: the board already has an ID (factory or stored). */
+  BOARD_ID_TAKEN = 0x88,
   /** PLC_STEP only: the action is not valid in the current state (a pause while
    *  stopped, a step while not paused). Nothing changed on the target. */
-  STEP_REFUSED = 0x88,
+  STEP_REFUSED = 0x89,
 }
 
 /** Runtime states reported by DEBUG_GET_STATUS and PLC_SET_STATE (and by
@@ -57,12 +62,12 @@ export enum PlcRuntimeState {
   STOPPED = 0,
   RUNNING = 1,
   ERROR = 2,
-  /** Held between two scans for single stepping (FC 0x4e). The program keeps
+  /** Held between two scans for single stepping (FC 0x51). The program keeps
    *  its values and the outputs keep their last values. Baremetal only. */
   PAUSED = 3,
 }
 
-/** The action byte of PLC_STEP (FC 0x4e). */
+/** The action byte of PLC_STEP (FC 0x51). */
 export enum PlcStepAction {
   PAUSE = 0,
   STEP = 1,
