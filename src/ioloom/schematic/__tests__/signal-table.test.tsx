@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import i18next from 'i18next'
 
 import { RASPBERRY_PI } from '../../hardware/boards'
 import { IO_CARDS } from '../../library/io-cards'
@@ -80,6 +81,21 @@ const openSignals = () => {
 }
 
 describe('the signal table', () => {
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'))
+  })
+
+  it('speaks Albanian when the interface is in Albanian', async () => {
+    addStart()
+    openSignals()
+    await act(() => i18next.changeLanguage('sq'))
+    const table = screen.getByRole('table', { name: 'Sinjalet' })
+    expect((within(table).getByLabelText('Adresa e Start') as HTMLInputElement).value).toBe('%IX0.0')
+    expect(within(table).getByRole('columnheader', { name: 'Adresë' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Shto sinjal' })).toBeTruthy()
+    expect(screen.getByLabelText('Pllaka')).toBeTruthy()
+  })
+
   it('shows a signal with its address, its variable, and its uses, and opens a use', () => {
     addStart()
     openSignals()
