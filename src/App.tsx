@@ -28,6 +28,8 @@ import { AcuExhaustionModal } from './frontend/components/_features/[workspace]/
 import { setPythonLspWorkerUrl } from './frontend/components/_features/[workspace]/editor/monaco/python-lsp'
 import { AppLayout } from './frontend/components/_templates/app-layout'
 import { connectCourseMode, useCourseModePorts } from './frontend/hooks/use-course-mode'
+import { connectLanguage } from './frontend/hooks/use-language'
+import { i18n } from './frontend/locales/i18n'
 import { StartScreen } from './frontend/screens/start-screen'
 import { WorkspaceScreen } from './frontend/screens/workspace-screen'
 import { trackAcuExhausted, trackUpgradeCtaClicked } from './frontend/services/ai/telemetry'
@@ -202,6 +204,8 @@ void import('monaco-editor').then((monaco) => {
 
 // Course mode lives in the main process; the store follows it for the life of the window.
 connectCourseMode(appStore, editorPorts.courseMode)
+// The language too: i18next follows the main-process setting.
+connectLanguage(i18n, editorPorts.language)
 
 if (process.env.OPENPLC_E2E_DEBUG_SEAM === '1') {
   void import('./frontend/services/testing/debug-session-seam').then(({ installDebugSessionSeam }) => {

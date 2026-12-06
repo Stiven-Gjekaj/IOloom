@@ -84,12 +84,13 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
 
       # One spec for each issue of phase P8 that has an e2e test (docs/roadmap.md), and the
-      # course mode spec, which checks that the HMI of phase P11 stays in course mode.
+      # course mode spec, which checks that the HMI of phase P11 stays in course mode, and the
+      # Albanian course spec, the exit test of the course tools of phase P14.
       - name: Run the issue specs
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test
           interface-pou export-pdf-non-latin fb-call-parameters fbd-auto-connect find-unused
-          initial-value-dialog example-projects course-mode hmi-data-widgets
+          initial-value-dialog example-projects course-mode course-albanian hmi-data-widgets
         env:
           NODE_ENV: production
 

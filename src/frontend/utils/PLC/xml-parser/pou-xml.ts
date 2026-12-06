@@ -2,6 +2,7 @@ import { XMLBuilder } from 'fast-xml-parser'
 
 import type { PLCPou, PLCVariable, PouType, VariableClass } from '../../../../middleware/shared/ports/types'
 import { lookupBaseTypeByXmlElement } from '../../iec-types-registry'
+import { applyCodesysPouExtras } from './codesys-extras'
 import { parseFbdXml } from './language/fbd-xml'
 import { LadderParseContext, parseLadderXml } from './language/ladder-xml'
 import { extractXhtmlText, parseDocumentationXml, parseVariableXml } from './variable-xml'
@@ -165,5 +166,7 @@ export function parsePousXml(
     )
   }
 
+  // The EXTENDS clauses, methods, and actions that CODESYS and Machine Expert write (roadmap P14).
+  applyCodesysPouExtras(pouXml, pous, warnings)
   return { pous, warnings }
 }

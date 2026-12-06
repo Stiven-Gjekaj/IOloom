@@ -2,6 +2,7 @@
 // parameters, the links of the variables to the signals, and the live values while a debug
 // session runs. It uses only React and the stores.
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 
 import { builtinModelName } from '../exchange/fmu-runner'
@@ -28,6 +29,7 @@ const valueText = (v: number | boolean | string | undefined): string =>
   typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : v === undefined ? '' : String(v)
 
 function VariableRow({ fmu, v, schematic }: { fmu: FmuSetup; v: FmuVariable; schematic: Schematic }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const value = useStore(fmuView, (x) => x.values.get(fmu.id)?.get(v.name))
   const link = fmu.links.find((l) => l.variable === v.name)
   const linkable = v.causality !== 'parameter'
@@ -43,12 +45,12 @@ function VariableRow({ fmu, v, schematic }: { fmu: FmuSetup; v: FmuVariable; sch
       <td className={cell}>
         {linkable && (
           <select
-            aria-label={`Signal of ${v.name}`}
+            aria-label={tr('fmu.signalOf', { name: v.name })}
             className={`${input} w-36`}
             value={link?.signalId ?? ''}
             onChange={(e) => setLink(fmu.id, v.name, e.target.value === '' ? null : e.target.value)}
           >
-            <option value=''>None</option>
+            <option value=''>{tr('plant.none')}</option>
             {signals.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name} ({g.direction}, {g.dataType})
@@ -63,6 +65,7 @@ function VariableRow({ fmu, v, schematic }: { fmu: FmuSetup; v: FmuVariable; sch
 }
 
 function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const problem = useStore(fmuView, (x) => x.problems.get(fmu.id))
   const time = useStore(fmuView, (x) => x.times.get(fmu.id))
   const model = builtinModelName(fmu)
@@ -82,7 +85,7 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
           className={`${button} ml-auto`}
           onClick={() => schematicStore.getState().apply((s) => removeFmu(s, fmu.id))}
         >
-          Remove
+          {tr('fmu.remove')}
         </button>
       </div>
       <p className='font-caption text-[10px] text-neutral-500'>
@@ -95,11 +98,13 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
       <table className='mt-1 w-full border-collapse'>
         <thead>
           <tr>
-            {['Variable', 'Causality', 'Type', 'Start', 'Unit', 'Description', 'Signal', 'Value'].map((h) => (
-              <th key={h} className={`${cell} font-medium text-neutral-500`}>
-                {h}
-              </th>
-            ))}
+            {(['variable', 'causality', 'type', 'start', 'unit', 'description', 'signal', 'value'] as const).map(
+              (h) => (
+                <th key={h} className={`${cell} font-medium text-neutral-500`}>
+                  {tr(`fmu.column.${h}`)}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -113,6 +118,7 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
 }
 
 export function FmuPage({ onImport }: { onImport: () => void }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const view = useStore(fmuView)
   const fmus = schematic.fmus ?? []
@@ -124,13 +130,13 @@ export function FmuPage({ onImport }: { onImport: () => void }): ReactElement {
         className='flex items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
       >
         <button type='button' className={button} onClick={onImport}>
-          Import FMU
+          {tr('fmu.import')}
         </button>
         <button type='button' className={button} onClick={resetFmus}>
-          Restart FMUs
+          {tr('fmu.restart')}
         </button>
         <span role='status' aria-label='FMU state' className='ml-auto font-caption text-[10px] text-neutral-500'>
-          {view.running ? 'The FMUs run.' : 'The FMUs run while a debug session runs.'}
+          {view.running ? tr('fmu.running') : tr('fmu.idle')}
           {view.message ? ` ${view.message}` : ''}
         </span>
       </div>
@@ -138,12 +144,7 @@ export function FmuPage({ onImport }: { onImport: () => void }): ReactElement {
         {fmus.map((f) => (
           <FmuCard key={f.id} fmu={f} schematic={schematic} />
         ))}
-        {fmus.length === 0 && (
-          <p className='p-4 font-caption text-xs text-neutral-500'>
-            The project has no FMU. Import an FMU (FMI 2.0 or 3.0), then link its inputs to PLC outputs and its outputs
-            to PLC inputs.
-          </p>
-        )}
+        {fmus.length === 0 && <p className='p-4 font-caption text-xs text-neutral-500'>{tr('fmu.none')}</p>}
       </div>
     </div>
   )

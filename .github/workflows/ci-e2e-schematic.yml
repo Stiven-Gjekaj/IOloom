@@ -79,8 +79,9 @@ jobs:
           mkdir -p release/app/configs/dll
           cp release/app/dist/main/preload.js release/app/configs/dll/preload.js
 
-      # The live schematic spec builds the firmware of the simulator. It needs arduino-cli in
-      # resources/bin and the AVR core in the arduino-cli data folder of the source profile.
+      # The live schematic spec and the direct address spec (P12) build the firmware of the simulator.
+      # They need arduino-cli in resources/bin and the AVR core in the arduino-cli data folder of the
+      # source profile.
       - name: Download arduino-cli and the AVR core of the simulator
         run: |
           npx ts-node scripts/download-binaries.ts --arch x64
@@ -99,10 +100,10 @@ jobs:
             https://raw.githubusercontent.com/beremiz/beremiz/b857b7f7552de165a3755022aac30c6624feb412/plcopen/tc6_xml_v201.xsd
           echo "591b92ba65018a77c32ab9e606abf27bd810cb1f7761d972a85689531c51e20f  $RUNNER_TEMP/tc6_xml_v201.xsd" | sha256sum --check
 
-      - name: Run the schematic, PLCopen, single-stepping and live HMI specs
+      - name: Run the schematic, PLCopen, single-stepping, direct address and live HMI specs
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" npx playwright test
-          schematic- plcopen- scan-stepping-simulator hmi-simulator-live
+          schematic- plcopen- scan-stepping-simulator direct-address-simulator hmi-simulator-live
         env:
           NODE_ENV: production
           OPENPLC_E2E_SOURCE_USER_DATA: ${{ runner.temp }}/editor-profile

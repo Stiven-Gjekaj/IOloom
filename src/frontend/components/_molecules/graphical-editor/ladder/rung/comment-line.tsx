@@ -1,5 +1,6 @@
 import { commentFirstLine, LADDER_STYLE, LADDER_TYPOGRAPHY } from '@root/middleware/shared/utils/ladder-layout'
 import { type ReactNode, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useOpenPLCStore } from '../../../../../store'
 import { searchMatchRanges } from '../../../../_atoms/graphical-editor/ladder/ladder-text'
@@ -32,6 +33,7 @@ type RungCommentLineProps = {
 
 /** The rung comment: one muted line above the rung, "Add comment" on hover when empty, or a field while editing. */
 export const RungCommentLine = ({ comment, editing, onCommit, onEditingChange }: RungCommentLineProps) => {
+  const { t } = useTranslation('ui')
   const searchQuery = useOpenPLCStore((state) => state.searchQuery)
   const [value, setValue] = useState(comment)
   const style = {
@@ -49,7 +51,7 @@ export const RungCommentLine = ({ comment, editing, onCommit, onEditingChange }:
           autoFocus
           className='w-full rounded-[2px] bg-transparent px-1 text-neutral-700 outline outline-1 outline-brand dark:text-neutral-300'
           value={value}
-          placeholder='Rung comment'
+          placeholder={t('rung.commentPlaceholder')}
           onFocus={() => setValue(comment)}
           onChange={(event) => setValue(event.target.value)}
           onBlur={() => {
@@ -79,11 +81,11 @@ export const RungCommentLine = ({ comment, editing, onCommit, onEditingChange }:
       {comment === '' ? (
         <button
           type='button'
-          aria-label='Add comment'
+          aria-label={t('rung.addComment')}
           className='opacity-0 transition-opacity focus-visible:opacity-60 group-hover:opacity-60'
           onClick={() => onEditingChange(true)}
         >
-          Add comment
+          {t('rung.addComment')}
         </button>
       ) : (
         highlighted(commentFirstLine(comment), searchQuery)

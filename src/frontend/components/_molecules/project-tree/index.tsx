@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover'
 import { useProject } from '@root/middleware/shared/providers'
 import { ComponentPropsWithoutRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ArrowIcon } from '../../../assets/icons/interface/Arrow'
 import { CloseIcon } from '../../../assets/icons/interface/Close'
@@ -126,6 +127,21 @@ const BranchSources = {
   'remote-device': { BranchIcon: RemoteDeviceIcon, label: 'Remote Devices' },
   hmi: { BranchIcon: HmiScreenIcon, label: 'HMI' },
 }
+/** The key of each branch label in the `ui` namespace. */
+const BRANCH_KEYS = {
+  'data-type': 'dataTypes',
+  'global-variable-list': 'globalVariables',
+  function: 'functions',
+  'function-block': 'functionBlocks',
+  interface: 'interfaces',
+  program: 'programs',
+  resource: 'resource',
+  device: 'device',
+  server: 'servers',
+  'remote-device': 'remoteDevices',
+  hmi: 'hmi',
+} as const satisfies Record<ProjectTreeBranchProps['branchTarget'], string>
+
 const ProjectTreeBranch = ({ branchTarget, children, ...res }: ProjectTreeBranchProps) => {
   const {
     project: {
@@ -135,6 +151,9 @@ const ProjectTreeBranch = ({ branchTarget, children, ...res }: ProjectTreeBranch
   } = useOpenPLCStore()
   const [branchIsOpen, setBranchIsOpen] = useState(false)
   const { BranchIcon, label } = BranchSources[branchTarget]
+  const { t } = useTranslation('ui')
+  // The file lookup keeps the English label; only the text on the screen changes with the language.
+  const shownLabel = t(`tree.${BRANCH_KEYS[branchTarget]}`)
   const handleBranchVisibility = useCallback(() => setBranchIsOpen(!branchIsOpen), [branchIsOpen])
   const hasAssociatedPou =
     pous.some((pou) => pou.pouType === branchTarget) ||
@@ -175,7 +194,7 @@ const ProjectTreeBranch = ({ branchTarget, children, ...res }: ProjectTreeBranch
             isUnsaved(associatedFile) && 'italic',
           )}
         >
-          {handleLabel(label) || ''}
+          {handleLabel(shownLabel) || ''}
         </span>
       </div>
 

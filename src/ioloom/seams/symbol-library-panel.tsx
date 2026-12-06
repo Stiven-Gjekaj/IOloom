@@ -1,5 +1,6 @@
 // Seam: the symbol library panel of the explorer. A pick places the symbol on the schematic.
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useOpenPLCStoreApi } from '../../frontend/store'
 import type { SymbolEntry } from '../library/library-index'
@@ -15,9 +16,11 @@ const button =
 /** Shows the library browser. It shows nothing if the IOloom API is not there. */
 export function SymbolLibraryPanel(): ReactElement | null {
   const store = useOpenPLCStoreApi()
+  const { t, i18n } = useTranslation('ioloom')
   const api = window.ioloom?.symbols
   if (!api) return null
-  const lang = navigator.language || 'en'
+  // The names of the symbols follow the language of the interface, and fall back to English.
+  const lang = i18n.language || 'en'
 
   const pick = async (entry: SymbolEntry) => {
     try {
@@ -37,7 +40,7 @@ export function SymbolLibraryPanel(): ReactElement | null {
     <div className='flex h-full w-full flex-col overflow-hidden'>
       <div className='px-1 pt-1'>
         <button type='button' className={button} onClick={() => openSchematicTab(store)}>
-          Open schematic
+          {t('symbols.openSchematic')}
         </button>
       </div>
       <div className='min-h-0 flex-1'>

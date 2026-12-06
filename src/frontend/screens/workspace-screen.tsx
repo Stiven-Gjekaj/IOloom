@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ImperativePanelHandle } from 'react-resizable-panels'
 import { useShallow } from 'zustand/react/shallow'
 
+import { AnalogInputsSeam } from '../../ioloom/seams/analog-inputs'
 import { SchematicEditorTab } from '../../ioloom/seams/schematic-tab'
 import { isRemoteProjectPath, projectCapabilities } from '../../middleware/shared/ports/types'
 import {
@@ -970,7 +971,13 @@ const WorkspaceScreen = () => {
                             </ResizablePanel>
                             <ResizableHandle className='w-2 bg-transparent' />
                             <ResizablePanel minSize={20} defaultSize={80} className='h-full w-full'>
-                              <Debugger graphList={graphList} />
+                              {/* IOloom seam: the sliders of the analog inputs (roadmap P14). */}
+                              <div className='flex h-full w-full flex-col gap-1 overflow-y-auto'>
+                                <AnalogInputsSeam />
+                                <div className='min-h-0 flex-1'>
+                                  <Debugger graphList={graphList} />
+                                </div>
+                              </div>
                             </ResizablePanel>
                           </ResizablePanelGroup>
                         </Tabs.Content>

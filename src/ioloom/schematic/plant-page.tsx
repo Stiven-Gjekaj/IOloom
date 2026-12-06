@@ -1,6 +1,7 @@
 // The Plant page of the schematic editor: the tanks of the plant model, their links to devices,
 // their live levels, and the faults of the exercise. It uses only React and the stores.
 import { type ReactElement, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 
 import { demandFlow, levelPercent, newTank } from '../model/plant'
@@ -75,6 +76,7 @@ function DeviceSelect({
   value: string | undefined
   onChange: (deviceId: string | undefined) => void
 }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   return (
     <label className={labelText}>
       {label}
@@ -84,7 +86,7 @@ function DeviceSelect({
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
       >
-        <option value=''>None</option>
+        <option value=''>{tr('plant.none')}</option>
         {schematic.devices.map((d) => (
           <option key={d.id} value={d.id}>
             {d.designation}
@@ -135,6 +137,7 @@ function DeviceList({
  * while the plant runs, and the next step of the plant uses it.
  */
 function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank) => void }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const time = useStore(plantView, (v) => v.time)
   const steps = t.demand?.steps ?? []
   const setDemand = (f: (d: Demand) => Demand | undefined) =>
@@ -146,15 +149,14 @@ function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank
       return y
     })
   return (
-    <div className='flex w-full flex-col gap-1' aria-label={`Demand of ${t.name}`} role='group'>
+    <div className='flex w-full flex-col gap-1' aria-label={tr('plant.demandOf', { name: t.name })} role='group'>
       <p className='font-caption text-[10px] font-medium'>
-        Demand (a flow out that no PLC output drives): now{' '}
-        <span data-testid={`demand-${t.name}`}>{demandFlow(t.demand, time)}</span> l/s
+        {tr('plant.demandNow')} <span data-testid={`demand-${t.name}`}>{demandFlow(t.demand, time)}</span> l/s
       </p>
       {steps.map((step, i) => (
         <div key={i} className='flex items-end gap-2'>
           <NumberField
-            label={`Demand step ${i + 1} from (s)`}
+            label={tr('plant.demandFrom', { number: i + 1 })}
             value={step.from}
             min={0}
             onCommit={(v) =>
@@ -162,7 +164,7 @@ function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank
             }
           />
           <NumberField
-            label={`Demand step ${i + 1} flow (l/s)`}
+            label={tr('plant.demandFlow', { number: i + 1 })}
             value={step.flow}
             min={0}
             onCommit={(v) =>
@@ -174,7 +176,7 @@ function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank
             className={button}
             onClick={() => setDemand((d) => ({ ...d, steps: d.steps.filter((_, k) => k !== i) }))}
           >
-            Remove step {i + 1}
+            {tr('plant.removeStep', { number: i + 1 })}
           </button>
         </div>
       ))}
@@ -192,11 +194,11 @@ function DemandEditor({ tank: t, set }: { tank: Tank; set: (f: (x: Tank) => Tank
             }))
           }
         >
-          Add demand step
+          {tr('plant.addDemandStep')}
         </button>
         {steps.length > 0 && (
           <NumberField
-            label='Repeat every (s, 0 for no repeat)'
+            label={tr('plant.repeat')}
             value={t.demand?.repeat ?? 0}
             min={0}
             onCommit={(v) => setDemand((d) => ({ ...d, repeat: v }))}
@@ -217,6 +219,7 @@ function FeedbackEditor({
   schematic: Schematic
   set: (f: (x: Tank) => Tank) => void
 }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const feedbacks = t.feedbacks ?? []
   const setFeedbacks = (f: (list: NonNullable<Tank['feedbacks']>) => NonNullable<Tank['feedbacks']>) =>
     set((x) => {
@@ -232,7 +235,7 @@ function FeedbackEditor({
       {feedbacks.map((fb, i) => (
         <div key={i} className='flex items-end gap-2'>
           <DeviceSelect
-            label={`Feedback ${i + 1}`}
+            label={tr('plant.feedback', { number: i + 1 })}
             schematic={schematic}
             value={fb.deviceId}
             onChange={(id) =>
@@ -242,7 +245,7 @@ function FeedbackEditor({
             }
           />
           <DeviceSelect
-            label={`Feedback ${i + 1} of`}
+            label={tr('plant.feedbackOf', { number: i + 1 })}
             schematic={schematic}
             value={fb.of}
             onChange={(id) =>
@@ -267,13 +270,14 @@ function FeedbackEditor({
           ])
         }
       >
-        Add feedback
+        {tr('plant.addFeedback')}
       </button>
     </div>
   )
 }
 
 function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const level = useStore(plantView, (v) => v.levels.get(t.id))
   const litres = level ?? t.initial
   const percent = Math.round(levelPercent(t, litres))
@@ -292,13 +296,13 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
     }))
   return (
     <section
-      aria-label={`Tank ${t.name}`}
+      aria-label={tr('plant.tankNamed', { name: t.name })}
       className='flex gap-4 border-b border-neutral-200 p-3 dark:border-neutral-800'
     >
       <div className='flex w-24 flex-col items-center gap-1'>
         <div
           role='meter'
-          aria-label={`Level of ${t.name}`}
+          aria-label={tr('plant.levelOf', { name: t.name })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
@@ -319,53 +323,53 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
       </div>
       <div className='flex flex-1 flex-wrap content-start gap-2'>
         <label className={labelText}>
-          Name
+          {tr('plant.name')}
           <input
-            aria-label='Tank name'
+            aria-label={tr('plant.tankName')}
             className={`${input} w-32`}
             defaultValue={t.name}
             onBlur={(e) => e.target.value.trim() !== '' && set((x) => ({ ...x, name: e.target.value.trim() }))}
           />
         </label>
         <NumberField
-          label='Capacity (l)'
+          label={tr('plant.capacity')}
           value={t.capacity}
           min={1}
           onCommit={(v) => set((x) => ({ ...x, capacity: v }))}
         />
         <NumberField
-          label='Initial level (l)'
+          label={tr('plant.initial')}
           value={t.initial}
           min={0}
           onCommit={(v) => set((x) => ({ ...x, initial: Math.min(v, x.capacity) }))}
         />
         <NumberField
-          label='Fill rate (l/s)'
+          label={tr('plant.fillRate')}
           value={t.fillRate}
           min={0}
           onCommit={(v) => set((x) => ({ ...x, fillRate: v }))}
         />
         <NumberField
-          label='Drain rate (l/s)'
+          label={tr('plant.drainRate')}
           value={t.drainRate}
           min={0}
           onCommit={(v) => set((x) => ({ ...x, drainRate: v }))}
         />
         <DeviceList
-          label='Fill device'
+          label={tr('plant.fillDevice')}
           schematic={schematic}
           value={t.fillDeviceIds}
           onChange={(ids) => set((x) => ({ ...x, fillDeviceIds: ids }))}
         />
         <DeviceList
-          label='Drain device'
+          label={tr('plant.drainDevice')}
           schematic={schematic}
           value={t.drainDeviceIds}
           onChange={(ids) => set((x) => ({ ...x, drainDeviceIds: ids }))}
         />
         <DemandEditor tank={t} set={set} />
         <DeviceList
-          label='Flow switch'
+          label={tr('plant.flowSwitch')}
           schematic={schematic}
           value={t.flowSwitchIds ?? []}
           onChange={(ids) =>
@@ -378,7 +382,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
         />
         <FeedbackEditor tank={t} schematic={schematic} set={set} />
         <DeviceSelect
-          label='Level transmitter'
+          label={tr('plant.transmitter')}
           schematic={schematic}
           value={t.transmitter?.deviceId}
           onChange={(id) =>
@@ -390,7 +394,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
         />
         {t.transmitter && (
           <NumberField
-            label='Transmitter value at empty'
+            label={tr('plant.transmitterMin')}
             value={t.transmitter.min ?? 0}
             min={0}
             below={t.transmitter.max}
@@ -406,7 +410,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
         )}
         {t.transmitter && (
           <NumberField
-            label='Transmitter value at full'
+            label={tr('plant.transmitterMax')}
             value={t.transmitter.max}
             min={1}
             above={t.transmitter.min ?? 0}
@@ -418,7 +422,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
           {t.switches.map((sw, i) => (
             <div key={i} className='flex items-end gap-2'>
               <DeviceSelect
-                label={`Switch ${i + 1}`}
+                label={tr('plant.switch', { number: i + 1 })}
                 schematic={schematic}
                 value={sw.deviceId}
                 onChange={(id) =>
@@ -431,7 +435,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
                 }
               />
               <NumberField
-                label={`Switch ${i + 1} level (%)`}
+                label={tr('plant.switchLevel', { number: i + 1 })}
                 value={sw.at}
                 min={0}
                 onCommit={(v) =>
@@ -439,27 +443,27 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
                 }
               />
               <label className={labelText}>
-                {`Switch ${i + 1} operates`}
+                {tr('plant.switchOperates', { number: i + 1 })}
                 <select
-                  aria-label={`Switch ${i + 1} operates`}
+                  aria-label={tr('plant.switchOperates', { number: i + 1 })}
                   className={`${input} w-28`}
                   value={sw.below ? 'below' : 'above'}
                   onChange={(e) => setSwitch(i, { below: e.target.value === 'below' })}
                 >
-                  <option value='above'>At or above</option>
-                  <option value='below'>Below</option>
+                  <option value='above'>{tr('plant.above')}</option>
+                  <option value='below'>{tr('plant.below')}</option>
                 </select>
               </label>
               <label className={labelText}>
-                {`Switch ${i + 1} contact`}
+                {tr('plant.switchContact', { number: i + 1 })}
                 <select
-                  aria-label={`Switch ${i + 1} contact`}
+                  aria-label={tr('plant.switchContact', { number: i + 1 })}
                   className={`${input} w-36`}
                   value={sw.contact ?? 'NO'}
                   onChange={(e) => setSwitch(i, { contact: e.target.value === 'NC' ? 'NC' : 'NO' })}
                 >
-                  <option value='NO'>Normally open</option>
-                  <option value='NC'>Normally closed</option>
+                  <option value='NO'>{tr('plant.normallyOpen')}</option>
+                  <option value='NC'>{tr('plant.normallyClosed')}</option>
                 </select>
               </label>
             </div>
@@ -473,7 +477,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
                 set((x) => ({ ...x, switches: [...x.switches, { deviceId: schematic.devices[0].id, at: 50 }] }))
               }
             >
-              Add switch
+              {tr('plant.addSwitch')}
             </button>
             <button
               type='button'
@@ -482,7 +486,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
                 schematicStore.getState().apply((s) => ({ ...s, tanks: s.tanks.filter((x) => x.id !== t.id) }))
               }
             >
-              Delete tank
+              {tr('plant.deleteTank')}
             </button>
           </div>
         </div>
@@ -493,6 +497,7 @@ function TankCard({ tank: t, schematic }: { tank: Tank; schematic: Schematic }):
 
 /** The Plant page: the tanks and the faults. */
 export function PlantPage({ host }: { host?: SchematicHost }): ReactElement {
+  const { t: tr } = useTranslation('ioloom')
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const plant = useStore(plantView)
   const online = useStore(liveView, (v) => v.online)
@@ -509,24 +514,28 @@ export function PlantPage({ host }: { host?: SchematicHost }): ReactElement {
               .apply((s) => ({ ...s, tanks: [...s.tanks, newTank(`Tank ${s.tanks.length + 1}`)] }))
           }
         >
-          Add tank
+          {tr('plant.addTank')}
         </button>
         <button type='button' className={button} onClick={resetLevels}>
-          Reset levels
+          {tr('plant.resetLevels')}
         </button>
         {run && (
           <button
             type='button'
             className={button}
             disabled={!online}
-            title='Stop and start the simulated PLC. Only the RETAIN variables keep their values.'
+            title={tr('plant.powerCycleHelp')}
             onClick={() => void powerCycle(run)}
           >
-            Power cycle
+            {tr('plant.powerCycle')}
           </button>
         )}
-        <span role='status' aria-label='Plant state' className='ml-auto font-caption text-[10px] text-neutral-500'>
-          {plant.running ? 'The plant runs.' : 'The plant runs while a debug session runs.'}
+        <span
+          role='status'
+          aria-label={tr('plant.state')}
+          className='ml-auto font-caption text-[10px] text-neutral-500'
+        >
+          {plant.running ? tr('plant.running') : tr('plant.idle')}
           {plant.message ? ` ${plant.message}` : ''}
         </span>
       </div>
@@ -535,28 +544,23 @@ export function PlantPage({ host }: { host?: SchematicHost }): ReactElement {
           <TankCard key={t.id} tank={t} schematic={schematic} />
         ))}
         {schematic.tanks.length === 0 && (
-          <p className='p-4 font-caption text-xs text-neutral-500'>
-            No tanks. Add a tank, then pick the devices of the schematic that fill it, empty it, and measure it.
-          </p>
+          <p className='p-4 font-caption text-xs text-neutral-500'>{tr('plant.noTanks')}</p>
         )}
-        <section aria-label='Faults' className='flex flex-col gap-1 p-3'>
+        <section aria-label={tr('plant.faults')} className='flex flex-col gap-1 p-3'>
           <div className='flex items-center gap-2'>
-            <p className='font-caption text-xs font-medium'>Faults</p>
+            <p className='font-caption text-xs font-medium'>{tr('plant.faults')}</p>
             <button type='button' className={button} disabled={plant.faults.length === 0} onClick={clearFaults}>
-              Clear all
+              {tr('plant.clearAll')}
             </button>
           </div>
           {plant.faults.length === 0 && (
-            <p className='font-caption text-[10px] text-neutral-500'>
-              No faults. Select a wire to break it, a device to trip it, or an input signal of a device to make it
-              stick.
-            </p>
+            <p className='font-caption text-[10px] text-neutral-500'>{tr('plant.noFaults')}</p>
           )}
           {plant.faults.map((f, i) => (
             <div key={i} className='flex items-center gap-2 font-caption text-xs'>
               <span className='text-red-500'>{faultText(schematic, f)}</span>
               <button type='button' className={button} onClick={() => removeFault(f)}>
-                Clear
+                {tr('plant.clear')}
               </button>
             </div>
           ))}

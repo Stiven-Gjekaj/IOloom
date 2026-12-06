@@ -1,0 +1,85 @@
+{
+  "file": {
+    "label": "Skedari",
+    "submenu": {
+      "newProject": "Projekt i ri",
+      "openProject": "Hap projekt",
+      "examples": {
+        "label": "Udhëzime dhe shembuj",
+        "submenu": {
+          "arduino": "1: Arduino_Cloud",
+          "blink": "2: Blink",
+          "blinkP1AM": "3: Blink_P1AM",
+          "multiLanguage": "4: Multi_Language",
+          "randomGeneratorPragma": "5: Random_Generator_Pragma",
+          "tcpSocket": "6: TCP_Socket",
+          "trafficLightFBD": "7: Traffic_Light_FBD"
+        }
+      },
+      "save": "Ruaj skedarin",
+      "saveProject": "Ruaj projektin",
+      "retrieveProject": "Merr projektin nga PLC-ja…",
+      "saveAs": "Ruaj si",
+      "closeTab": "Mbyll skedën",
+      "closeProject": "Mbyll projektin",
+      "exportToPLCOpenXml": "Eksporto në PLCopen XML",
+      "importFromPLCOpenXml": "Importo PLCopen XML",
+      "importElements": "Importo POU dhe tipe të dhënash…",
+      "pageSetup": "Rregullimi i faqes",
+      "preview": "Parapamje",
+      "print": "Printo",
+      "updates": "Kontrollo për përditësime",
+      "quit": "Dil"
+    }
+  },
+  "edit": {
+    "label": "Ndrysho",
+    "submenu": {
+      "undo": "Zhbëj",
+      "redo": "Ribëj",
+      "cut": "Prit",
+      "copy": "Kopjo",
+      "paste": "Ngjit",
+      "find": "Gjej",
+      "findNext": "Gjej tjetrin",
+      "findPrevious": "Gjej të mëparshmin",
+      "findInProject": "Gjej në projekt",
+      "addElement": {
+        "label": "Shto element",
+        "submenu": {
+          "function": "Funksion",
+          "functionBlock": "Bllok funksional",
+          "program": "Program",
+          "dataType": "Tip të dhënash",
+          "cExtension": "Shtesë C"
+        }
+      },
+      "selectAll": "Zgjidh të gjitha",
+      "delete": "Fshi",
+      "deletePou": "Fshi POU-në ose tipin e të dhënave"
+    }
+  },
+  "display": {
+    "label": "Pamja",
+    "submenu": {
+      "refresh": "Rifresko",
+      "clearErrors": "Pastro gabimet",
+      "zoomIn": "Zmadho",
+      "zoomOut": "Zvogëlo",
+      "switchPerspective": "Ndrysho perspektivën",
+      "fullScreen": "Ekran i plotë",
+      "resetPerspective": "Rivendos perspektivën",
+      "sortAlpha": "Rendit sipas alfabetit",
+      "theme": "Ndrysho temën"
+    }
+  },
+  "help": {
+    "label": "Ndihmë",
+    "submenu": {
+      "communitySupport": "Mbështetja e komunitetit",
+      "documentation": "Dokumentacioni",
+      "about": "Rreth programit"
+    }
+  },
+  "recent": "Të fundit"
+}

@@ -455,4 +455,30 @@ describe('agreeing with the schema projection the build uses', () => {
     expect(viaPort).toContain('VAR CONSTANT')
     expect(viaPort).toBe(viaSchema)
   })
+
+  it('declares the variable behind a direct address in a ladder contact and coil', () => {
+    const rung = LADDER_BODY.rungs[0]
+    const nodes = rung.nodes.map((node) =>
+      node.type === 'contact'
+        ? { ...node, data: { variant: 'default', variable: { name: '%IX0.0' } } }
+        : node.type === 'coil'
+          ? { ...node, data: { variant: 'default', variable: { name: '%QX0.0' } } }
+          : node,
+    )
+    const ir = fromPortShape({
+      dataTypes: [],
+      pous: [pou({ name: 'main', body: { language: 'ld', value: { rungs: [{ ...rung, nodes }] } } })],
+      configurations: EMPTY_RESOURCE,
+    })
+
+    expect(ir.configuration.globalVariables.map((v) => [v.name, v.location])).toEqual([
+      ['_IX0_0', '%IX0.0'],
+      ['_QX0_0', '%QX0.0'],
+    ])
+    expect(ir.pous[0].interface.variables.map((v) => [v.name, v.class])).toEqual([
+      ['_IX0_0', 'external'],
+      ['_QX0_0', 'external'],
+    ])
+    expect(transpileToSt(ir).programSt).toContain('_QX0_0 := _IX0_0;')
+  })
 })

@@ -351,4 +351,10 @@ describe('resolveDebugKey', () => {
   it('leaves a name with no declaration in the POU as it is', () => {
     expect(resolveDebugKey(variables, 'R_TRIG0.Q', local)).toBe('main:R_TRIG0.Q')
   })
+
+  it('gives a direct address the global key of the address, or the variable of the POU at it (roadmap P12)', () => {
+    const located = [...variables, { name: 'Start', class: 'local' as const, location: '%IX0.1' }]
+    expect(resolveDebugKey(located, ' %ix0.0 ', local)).toBe('Config0:%IX0.0')
+    expect(resolveDebugKey(located, '%IX0.1', local)).toBe('main:Start')
+  })
 })

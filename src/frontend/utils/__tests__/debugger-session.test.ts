@@ -341,6 +341,28 @@ describe('deriveVariableIndexMap', () => {
     expect(warnings).toHaveLength(0)
   })
 
+  it('keys each direct address of the code by the address, with the value of its variable (roadmap P12)', () => {
+    const pou = makePou('POU_2', 'program', [makeBaseVariable('_IX0_0', 'BOOL', 'external')])
+    const map = makeMap([
+      { path: '_IX0_0', type: 'BOOL', size: 1 },
+      { path: 'START', type: 'BOOL', size: 1 },
+    ])
+    const start = { ...makeBaseVariable('Start', 'BOOL', 'global'), location: '%IX0.1' }
+    const { treeMap } = buildDebugVariableTreeMap(
+      [pou],
+      [makeInstance('INSTANCE0', 'POU_2')],
+      debugMapToEntries(map),
+      { dataTypes: [], pous: [pou], configurations: { resource: { globalVariables: [start] } } },
+      SYSTEM_LIBS,
+    )
+    const indexMap = deriveVariableIndexMap(treeMap, map)
+
+    expect(treeMap.get('Config0:%IX0.0')).toMatchObject({ name: '%IX0.0', fullPath: '_IX0_0', type: 'BOOL' })
+    expect(indexMap.get('Config0:%IX0.0')).toBe(addr(0, 0))
+    // A global variable that the user declares at an address gives the value of that address.
+    expect(indexMap.get('Config0:%IX0.1')).toBe(addr(0, 1))
+  })
+
   it('warns when no instance is found for a program POU', () => {
     const pou = makePou('Orphan', 'program', [makeBaseVariable('X', 'INT')])
     const { warnings } = derive([pou], [], makeMap([]))

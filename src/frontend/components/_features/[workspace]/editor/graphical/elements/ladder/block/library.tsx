@@ -4,6 +4,7 @@ import { useOpenPLCStore } from '@root/frontend/store'
 import { buildLibraryTree, type LibraryTreeNode } from '@root/frontend/utils/library-tree'
 import type { SystemLibraryPou } from '@root/middleware/shared/ports/library-types'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { InputWithRef } from '../../../../../../../_atoms/input'
 import { LibraryFile, LibraryFolder, LibraryRoot } from '../../../../../../../_molecules/library-tree'
@@ -16,6 +17,7 @@ export const ModalBlockLibrary = ({
   selectedFileKey: string | null
   setSelectedFileKey: (string: string) => void
 }) => {
+  const { t } = useTranslation('ui')
   const pouName = useBoundPou()
   const pous = useOpenPLCStore((state) => state.project.data.pous)
   const user = useOpenPLCStore((state) => state.libraries.user)
@@ -48,7 +50,7 @@ export const ModalBlockLibrary = ({
         <InputWithRef
           className='h-full w-full bg-inherit outline-none'
           id='Search-File'
-          placeholder='Search'
+          placeholder={t('blockModal.search')}
           type='text'
           value={filterText}
           onChange={handleFilterChange}

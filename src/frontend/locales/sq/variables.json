@@ -1,0 +1,13 @@
+{
+  "all": "Të gjitha",
+  "interface": "Ndërfaqja",
+  "input": "Hyrje",
+  "output": "Dalje",
+  "inOut": "Hyrje-dalje",
+  "externals": "Të jashtme",
+  "variables": "Variablat",
+  "local": "Lokale",
+  "temp": "Të përkohshme",
+  "description": "Përshkrimi",
+  "addVariable": "Shto variabël"
+}

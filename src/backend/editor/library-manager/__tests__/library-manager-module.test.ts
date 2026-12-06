@@ -100,12 +100,14 @@ let testRoot: string
 let librariesDir: string
 let bundledDir: string
 let hmiWidgetsDir: string
+let plcLibrariesDir: string
 
 beforeEach(() => {
   testRoot = mkdtempSync(join(tmpdir(), 'library-manager-test-'))
   librariesDir = join(testRoot, 'libraries')
   bundledDir = join(testRoot, 'bundled')
   hmiWidgetsDir = join(testRoot, 'hmi-widgets')
+  plcLibrariesDir = join(testRoot, 'plc-libraries')
 })
 
 afterEach(() => {
@@ -115,7 +117,7 @@ afterEach(() => {
 function makeModule(): LibraryManagerModule {
   // Constructor calls mkdirSync(librariesDir, { recursive: true });
   // bundledDir is consulted lazily, so it can be empty/missing.
-  return new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir })
+  return new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, plcLibrariesDir })
 }
 
 /** An archive whose one chunk needs the HMI core at `version`, as a widget library's do. */
@@ -401,6 +403,28 @@ describe('LibraryManagerModule', () => {
     })
   })
 
+  describe('pre-installed IOloom PLC libraries', () => {
+    it('lists and builds with them after the strucpp libraries and before the HMI widgets', () => {
+      writeBundled(makeArchive('iec-standard-fb'))
+      writeHmiWidget(makeArchive('hmi-alarms'))
+      require('fs').mkdirSync(plcLibrariesDir, { recursive: true })
+      writeFileSync(join(plcLibrariesDir, 'ioloom-bcd.stlib'), JSON.stringify(makeArchive('ioloom-bcd')), 'utf-8')
+      require('fs').mkdirSync(join(plcLibrariesDir, 'sources'), { recursive: true })
+      const mod = makeModule()
+
+      expect(mod.listInstalled().map((r) => [r.name, r.bundled])).toEqual([
+        ['iec-standard-fb', true],
+        ['ioloom-bcd', true],
+        ['hmi-alarms', true],
+      ])
+      expect(mod.loadEnabledArchives([]).archives.map((a) => a.manifest.name)).toEqual([
+        'iec-standard-fb',
+        'ioloom-bcd',
+        'hmi-alarms',
+      ])
+    })
+  })
+
   describe('pre-installed HMI libraries', () => {
     it('lists the HMI widgets release as bundled rows, after the strucpp libraries', () => {
       writeBundled(makeArchive('iec-standard-fb'))
@@ -511,7 +535,13 @@ describe('LibraryManagerModule', () => {
         'pub-1': makeArchive('alpha-lib', '1.0.0'),
         'pub-2': makeArchive('beta-lib', '2.0.0'),
       })
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       const batch = await mod.installFromCatalog([
         makePublicLibrary({ id: 'pub-1', name: 'alpha-lib' }),
@@ -535,7 +565,13 @@ describe('LibraryManagerModule', () => {
       // separate metadata store on this platform — so the override
       // has to land inside the .stlib file itself to be visible.
       const transport = makeStubTransport({ 'pub-1': makeArchive('alpha-lib', '1.0.0') })
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       await mod.installFromCatalog([
         makePublicLibrary({
@@ -557,7 +593,13 @@ describe('LibraryManagerModule', () => {
     it('leaves the archive untouched when catalog metadata matches the manifest already', async () => {
       const archive = makeArchive('alpha-lib', '1.0.0')
       const transport = makeStubTransport({ 'pub-1': archive })
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       await mod.installFromCatalog([
         makePublicLibrary({
@@ -577,7 +619,13 @@ describe('LibraryManagerModule', () => {
         { 'pub-good': makeArchive('good-lib', '1.0.0') },
         { 'pub-bad': 'Catalog request failed: 503 Service Unavailable' },
       )
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       const batch = await mod.installFromCatalog([
         makePublicLibrary({ id: 'pub-bad' }),
@@ -601,7 +649,13 @@ describe('LibraryManagerModule', () => {
 
     it('returns an empty batch when called with no ids', async () => {
       const transport = makeStubTransport({})
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       const batch = await mod.installFromCatalog([])
 
@@ -614,7 +668,13 @@ describe('LibraryManagerModule', () => {
       const transport = makeStubTransport({
         'pub-x': makeArchive('iec-standard-fb', '9.9.9'),
       })
-      const mod = new LibraryManagerModule({ librariesDir, bundledDir, hmiWidgetsDir, catalogTransport: transport })
+      const mod = new LibraryManagerModule({
+        librariesDir,
+        bundledDir,
+        hmiWidgetsDir,
+        plcLibrariesDir,
+        catalogTransport: transport,
+      })
 
       const batch = await mod.installFromCatalog([makePublicLibrary({ id: 'pub-x', name: 'iec-standard-fb' })])
 
