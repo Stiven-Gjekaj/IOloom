@@ -5,6 +5,14 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### Changed
+
+- IOloom has no Autonomy Edge account. The sign-in, the cloud projects, version
+  control (which works on cloud projects only) and the AI assistant (which runs
+  through the account) are gone from the interface. Local projects do not
+  change.
+- Help > Documentation and Help > Community support open the IOloom repository.
+
 ## 1.2.0 "Latch" (2026-12-06)
 
 This release closes the gaps for class work: direct addresses, SFC, the
