@@ -10,6 +10,7 @@ import { createStoreWrapper, createTestStore } from '../testing'
 let store: OpenPLCStore
 
 beforeEach(() => {
+  localStorage.clear()
   store = createTestStore()
   store.getState().hmiActions.create('screen', 'Overview')
 })
@@ -89,6 +90,23 @@ describe('HMI designer state', () => {
       selection: ['Title'],
       lastValidSource: 'S',
     })
+  })
+
+  it('opens each screen on the device that the user chose last, also after a restart', () => {
+    store.getState().hmiActions.create('screen', 'Alarms')
+    store.getState().hmiDesignerActions.setDevice('screen', 'Overview', 'panel-7')
+    expect(hmiDesignerEntry(store.getState(), 'screen', 'Alarms').device).toBe('panel-7')
+    expect(hmiDesignerEntry(store.getState(), 'screen', 'Alarms')).toBe(
+      hmiDesignerEntry(store.getState(), 'screen', 'Alarms'),
+    )
+
+    const restarted = createTestStore()
+    restarted.getState().hmiActions.create('screen', 'Overview')
+    expect(hmiDesignerEntry(restarted.getState(), 'screen', 'Overview').device).toBe('panel-7')
+
+    // A device that is not a preset does not stay.
+    localStorage.setItem('ioloom-hmi-device', 'no-such-device')
+    expect(hmiDesignerEntry(restarted.getState(), 'screen', 'Missing').device).toBe('browser')
   })
 
   it('follows a renamed screen, forgets a deleted one and clears on close', async () => {

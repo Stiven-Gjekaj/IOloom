@@ -1,9 +1,9 @@
 import { produce } from 'immer'
 import { StateCreator } from 'zustand'
 
-import { DEFAULT_HMI_DEVICE } from '../../../../middleware/shared/utils/hmi/device-presets'
 import type { HmiElementKind } from '../../../../middleware/shared/utils/hmi/references'
 import { emptyHistory, recordStep, redoStep, undoStep } from '../../../../middleware/shared/utils/hmi/source-history'
+import { lastHmiDevice, rememberHmiDevice } from '../../../utils/hmi-last-device'
 import type { ProjectSlice } from '../project'
 import type { SharedSlice } from '../shared'
 import { HMI_SETTINGS_TAB_NAME } from '../tabs/utils'
@@ -15,22 +15,31 @@ type HmiDesignerRootState = HmiDesignerSlice & ProjectSlice & SharedSlice
 export const hmiDesignerKey = (kind: HmiElementKind, name: string): string => `${kind}:${name.toUpperCase()}`
 
 /** A new designer state, for a screen or widget block that has none yet. */
-const newEntry = (): HmiDesignerEntry => ({
+const newEntry = (device = lastHmiDevice()): HmiDesignerEntry => ({
   history: emptyHistory(),
   view: 'design',
-  device: DEFAULT_HMI_DEVICE,
+  device,
   zoom: null,
   selection: [],
   lastValidSource: null,
   collapsedLayers: [],
 })
 
-/** What a screen or widget block without designer state reads; one object, so a store selector returning it is stable. */
-const DEFAULT_ENTRY: HmiDesignerEntry = Object.freeze(newEntry())
+/** What a screen or widget block without designer state reads: one object for each device, so a store selector returning it is stable. */
+const DEFAULT_ENTRIES = new Map<string, HmiDesignerEntry>()
+function defaultEntry(): HmiDesignerEntry {
+  const device = lastHmiDevice()
+  let entry = DEFAULT_ENTRIES.get(device)
+  if (!entry) {
+    entry = Object.freeze(newEntry(device))
+    DEFAULT_ENTRIES.set(device, entry)
+  }
+  return entry
+}
 
 /** The designer's state of a screen or widget block, defaults when it has none yet. */
 export function hmiDesignerEntry(state: HmiDesignerSlice, kind: HmiElementKind, name: string): HmiDesignerEntry {
-  return state.hmiDesigner[hmiDesignerKey(kind, name)] ?? DEFAULT_ENTRY
+  return state.hmiDesigner[hmiDesignerKey(kind, name)] ?? defaultEntry()
 }
 
 function sourceOf(state: ProjectSlice, kind: HmiElementKind, name: string): string | undefined {
@@ -96,7 +105,10 @@ export const createHmiDesignerSlice: StateCreator<HmiDesignerRootState, [], [], 
         getState().sharedWorkspaceActions.handleFileAndWorkspaceSavedState(HMI_SETTINGS_TAB_NAME)
       },
       setView: (kind, name, view) => update(kind, name, (entry) => void (entry.view = view)),
-      setDevice: (kind, name, device) => update(kind, name, (entry) => void (entry.device = device)),
+      setDevice: (kind, name, device) => {
+        rememberHmiDevice(device)
+        update(kind, name, (entry) => void (entry.device = device))
+      },
       setZoom: (kind, name, zoom) => update(kind, name, (entry) => void (entry.zoom = zoom)),
       select: (kind, name, selection) => update(kind, name, (entry) => void (entry.selection = selection)),
       setLastValidSource: (kind, name, source) => update(kind, name, (entry) => void (entry.lastValidSource = source)),
