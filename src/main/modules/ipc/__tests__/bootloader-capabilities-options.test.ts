@@ -73,6 +73,7 @@ const bridge = new MainProcessBridge({
     autosave: true,
     course_mode: false,
     ui_zoom: 1,
+    language: 'en',
   },
   menuBuilder: new MenuBuilder(new BrowserWindow()),
   compilerModule: new CompilerModule(),

@@ -421,6 +421,10 @@ const rendererProcessBridge = {
   courseModeSetEnabled: (enabled: boolean) => ipcRenderer.send('course-mode:set-enabled', enabled),
   onCourseModeChanged: (callback: (enabled: unknown) => void) =>
     subscribe('course-mode:changed', (_event, enabled) => callback(enabled)),
+  languageGet: (): Promise<unknown> => ipcRenderer.invoke('language:get'),
+  languageSet: (language: string) => ipcRenderer.send('language:set', language),
+  onLanguageChanged: (callback: (language: unknown) => void) =>
+    subscribe('language:changed', (_event, language) => callback(language)),
   uiZoomIn: () => ipcRenderer.send('ui-zoom:zoom-in'),
   uiZoomOut: () => ipcRenderer.send('ui-zoom:zoom-out'),
   uiZoomReset: () => ipcRenderer.send('ui-zoom:reset'),

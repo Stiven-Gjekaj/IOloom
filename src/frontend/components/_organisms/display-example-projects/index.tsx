@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { ExampleProject } from '../../../../middleware/shared/ports/project-port'
 import { useProject } from '../../../../middleware/shared/providers'
@@ -11,6 +12,7 @@ import { toast } from '../../_features/[app]/toast/use-toast'
  * copy runs Save As.
  */
 const DisplayExampleProjects = () => {
+  const { t } = useTranslation('ui')
   const project = useProject()
   const handleOpenProjectResponse = useOpenPLCStore((state) => state.sharedWorkspaceActions.handleOpenProjectResponse)
   const setIsExampleProject = useOpenPLCStore((state) => state.workspaceActions.setIsExampleProject)
@@ -36,7 +38,7 @@ const DisplayExampleProjects = () => {
     const opened = copy?.success && copy.path ? await project.openProjectByPath(copy.path) : null
     if (!copy?.path || !opened?.success || !opened.data) {
       toast({
-        title: 'Cannot open the example.',
+        title: t('start.exampleOpenFailed'),
         description: copy?.error ?? opened?.error?.description ?? `The example ${example.name} could not be copied.`,
         variant: 'fail',
       })
@@ -51,7 +53,7 @@ const DisplayExampleProjects = () => {
   return (
     <section aria-label='Example projects' className='flex w-full shrink-0 select-none flex-col pb-4 pr-9 4xl:pr-0'>
       <h2 className='mb-4 flex cursor-default justify-start font-caption text-xl font-medium text-neutral-1000 dark:text-white'>
-        Examples
+        {t('start.examples')}
       </h2>
       <div className='flex w-full gap-4 overflow-x-auto pb-2'>
         {examples.map((example) => (

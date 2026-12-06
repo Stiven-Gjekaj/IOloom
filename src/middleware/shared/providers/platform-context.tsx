@@ -128,6 +128,10 @@ export function useCourseModePort() {
   return usePlatform().courseMode
 }
 
+export function useLanguagePort() {
+  return usePlatform().language
+}
+
 export function useUiZoom() {
   return usePlatform().uiZoom
 }

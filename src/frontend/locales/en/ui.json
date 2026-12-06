@@ -1,0 +1,184 @@
+{
+  "start": {
+    "newProject": "New Project",
+    "open": "Open",
+    "localProject": "Local project…",
+    "edgeProject": "Autonomy Edge project…",
+    "documentation": "Documentation",
+    "exit": "Exit",
+    "exampleOpenFailed": "Cannot open the example.",
+    "examples": "Examples",
+    "orderBy": "Order by",
+    "orderRecent": "Recent",
+    "orderName": "Name",
+    "search": "Search for a project"
+  },
+  "language": {
+    "ld": "Ladder Diagram",
+    "st": "Structured Text",
+    "il": "Instruction List",
+    "fbd": "Functional Block Diagram",
+    "sfc": "Sequential Functional Chart",
+    "python": "Python",
+    "cpp": "C/C++"
+  },
+  "newProject": {
+    "typeQuestion": "What type of project will you be working on?",
+    "plcProject": "PLC Project",
+    "library": "Library",
+    "nameQuestion": "Give a name for the project:",
+    "namePlaceholder": "Project Name",
+    "folderQuestion": "Choose an empty directory for your project:",
+    "choosePath": "Choose path",
+    "createLibrary": "Create Library",
+    "languageQuestion": "Choose the language for the base program:",
+    "languagePlaceholder": "Select a language",
+    "cycleQuestion": "Define the time for the cyclic task:",
+    "create": "Create Project"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "next": "Next",
+    "previous": "Prev",
+    "create": "Create"
+  },
+  "build": {
+    "options": "Build options",
+    "only": "Build only",
+    "onlyHelp": "Compile the program without uploading.",
+    "upload": "Build and upload",
+    "uploadHelp": "Compile and upload to the target device.",
+    "clean": "Clean build and upload",
+    "cleanHelp": "Invalidate the cache, fully recompile, then upload."
+  },
+  "activity": {
+    "search": "Search",
+    "toolbox": "Open/Close Toolbox",
+    "startSimulator": "Start Simulator",
+    "startPlc": "Start PLC",
+    "debugger": "Debugger",
+    "aiChat": "AI Chat",
+    "explorer": "Explorer",
+    "sourceControl": "Source Control",
+    "stopSimulator": "Stop Simulator",
+    "stopPlc": "Stop PLC"
+  },
+  "toolbox": {
+    "block": "Block",
+    "inputVariable": "Input Variable",
+    "outputVariable": "Output Variable",
+    "connector": "Connector",
+    "continuation": "Continuation",
+    "comment": "Comment",
+    "coil": "Coil",
+    "contact": "Contact",
+    "deleteSelected": "Delete selected elements"
+  },
+  "pou": {
+    "nameLabel": "POU name:",
+    "nameExists": "POU name already exists",
+    "nameRule": "Name must follow CamelCase, PascalCase, or snake_case",
+    "languageLabel": "Language:",
+    "created": "Pou created successfully",
+    "createdHelp": "The POU has been created"
+  },
+  "pouType": {
+    "program": "Program",
+    "function": "Function",
+    "functionBlock": "Function Block"
+  },
+  "tree": {
+    "dataTypes": "Data Types",
+    "globalVariables": "Global Variables",
+    "functions": "Functions",
+    "functionBlocks": "Function Blocks",
+    "interfaces": "Interfaces",
+    "programs": "Programs",
+    "resource": "Resource",
+    "device": "Device",
+    "servers": "Servers",
+    "remoteDevices": "Remote Devices",
+    "hmi": "HMI"
+  },
+  "variablesTable": {
+    "name": "Name",
+    "class": "Class",
+    "flags": "Flags",
+    "type": "Type",
+    "location": "Location",
+    "initialValue": "Initial Value",
+    "documentation": "Documentation",
+    "debug": "Debug",
+    "add": "Add variable"
+  },
+  "ladderModal": {
+    "contactTitle": "Edit Contact Values",
+    "coilTitle": "Edit Coil Values",
+    "modifier": "Modifier",
+    "preview": "Preview",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "contact": {
+      "default": "default",
+      "negated": "negated",
+      "risingEdge": "rising Edge",
+      "fallingEdge": "falling Edge",
+      "negatedRisingEdge": "negated Rising Edge",
+      "negatedFallingEdge": "negated Falling Edge"
+    },
+    "coil": {
+      "default": "default",
+      "negated": "negated",
+      "risingEdge": "rising Edge",
+      "fallingEdge": "falling Edge",
+      "set": "set",
+      "reset": "reset"
+    }
+  },
+  "ladderMenu": {
+    "contact": {
+      "default": "Normally open",
+      "negated": "Negated",
+      "risingEdge": "Rising edge",
+      "fallingEdge": "Falling edge"
+    },
+    "coil": {
+      "default": "Normal",
+      "negated": "Negated",
+      "set": "Set",
+      "reset": "Reset",
+      "risingEdge": "Rising edge",
+      "fallingEdge": "Falling edge"
+    }
+  },
+  "rung": {
+    "duplicate": "Duplicate rung",
+    "editComment": "Edit comment",
+    "delete": "Delete rung",
+    "commentPlaceholder": "Rung comment",
+    "addComment": "Add comment",
+    "end": "End",
+    "create": "Create new rung"
+  },
+  "panel": {
+    "console": "Console",
+    "debug": "Debugger",
+    "search": "Search",
+    "plcLogs": "PLC Logs"
+  },
+  "blockModal": {
+    "title": "Block Properties",
+    "name": "Name:",
+    "inputs": "Inputs:",
+    "executionControl": "Execution Control:",
+    "preview": "Preview",
+    "cancel": "Cancel",
+    "ok": "Ok",
+    "search": "Search"
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search",
+    "userPous": "User-defined POUs"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "dialog": {
+    "title": "Zgjidh një projekt PLC për ta hapur"
+  },
+  "errors": {
+    "failedToOpenFile": {
+      "title": "Skedari nuk u hap",
+      "description": "Skedarët e projektit nuk u hapën"
+    },
+    "readFile": {
+      "title": "Skedari nuk u lexua!",
+      "description": "Skedari nuk u lexua: {{filePath}}"
+    }
+  }
+}

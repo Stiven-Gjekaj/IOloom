@@ -1,4 +1,5 @@
 import type { Node } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 
 import { pouLabelSource } from '../../../../middleware/shared/utils/ladder-layout'
 import { useIsEditingLocked } from '../../../hooks/use-editing-lock'
@@ -16,6 +17,7 @@ import { ContactButton } from '../../_molecules/workspace-activity-bar/ladder/co
 import { TooltipSidebarWrapperButton } from '../../_molecules/workspace-activity-bar/tooltip-button'
 
 export const LadderToolbox = () => {
+  const { t } = useTranslation('ui')
   const {
     editor,
     editorActions: { updateModelVariables },
@@ -125,17 +127,17 @@ export const LadderToolbox = () => {
 
   return (
     <>
-      <TooltipSidebarWrapperButton tooltipContent='Block'>
+      <TooltipSidebarWrapperButton tooltipContent={t('toolbox.block')}>
         <BlockButton onDragStart={(event) => handleDragStart(event, 'block')} />
       </TooltipSidebarWrapperButton>
-      <TooltipSidebarWrapperButton tooltipContent='Coil'>
+      <TooltipSidebarWrapperButton tooltipContent={t('toolbox.coil')}>
         <CoilButton onDragStart={(event) => handleDragStart(event, 'coil')} />
       </TooltipSidebarWrapperButton>
-      <TooltipSidebarWrapperButton tooltipContent='Contact'>
+      <TooltipSidebarWrapperButton tooltipContent={t('toolbox.contact')}>
         <ContactButton onDragStart={(event) => handleDragStart(event, 'contact')} />
       </TooltipSidebarWrapperButton>
       <DividerActivityBar />
-      <TooltipSidebarWrapperButton tooltipContent='Delete selected elements'>
+      <TooltipSidebarWrapperButton tooltipContent={t('toolbox.deleteSelected')}>
         <DeleteElementButton
           onClick={handleRemoveNodes}
           disabled={isEditingLocked}
