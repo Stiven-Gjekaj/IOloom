@@ -361,6 +361,19 @@ jobs:
             resources/qet-elements
           key: binaries-Linux-x64-${{ hashFiles('binary-versions.json') }}
 
+      # The headers of Electron 45 do not compile with GCC 11, the default
+      # compiler of Ubuntu 22.04. Native modules with no prebuilt binary for
+      # Electron, such as cpu-features (an optional dependency of ssh2), are
+      # compiled at install. GCC 12 comes from the Ubuntu archive, and Ubuntu
+      # 22.04 already ships its libstdc++, so the installers keep the glibc and
+      # libstdc++ that Ubuntu 22.04 has.
+      - name: Use GCC 12 for native modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-12 g++-12
+          echo "CC=gcc-12" >> "$GITHUB_ENV"
+          echo "CXX=g++-12" >> "$GITHUB_ENV"
+
       - name: Install dependencies
         run: npm ci
 
