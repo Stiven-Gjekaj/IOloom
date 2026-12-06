@@ -227,6 +227,13 @@ characters. The `layout.json` serves only the `trust-module` job's check-site te
 
 ## `release.yml`: new releases
 
+> **In IOloom:** the `trust-module` job runs in no Environment and reads no secret. Its generator step makes a random
+> 64-character seed secret with `openssl rand -hex 32`, for that step only, and never prints or stores it. IOloom has
+> no `rebuild-release.yml` and runs no `seed-audit.mjs`, so nothing needs the seed again. A dispatch with
+> `release_mode: true` runs the `trust-module` and `cross-seed` jobs and builds with `OPENPLC_RELEASE_BUILD=1`, as a
+> tag build does, and publishes nothing. IOloom's `release.yml` does not run `read-fuses.mjs`,
+> `scan-trust-literals.mjs` or the `packaged-checks` job. The text below describes upstream's workflow.
+
 A `v*` tag push builds in release mode:
 
 - the `trust-module` job runs in the Environment `release-trust`. It installs with `npm ci --ignore-scripts` and no

@@ -89,6 +89,13 @@ Each release note has these parts:
 A run of the release workflow by hand builds, hashes, and attests the files
 of the platforms that you choose, and publishes nothing. The files are in the
 `release-files` artifact of the run. Use it to test the workflow.
+Set `release_mode` to build as a tag build does: the run bundles a release
+trust module and runs the cross-seed check, and it still publishes nothing.
+
+A tag build, or a run in release mode, makes a random trust seed for that run
+only. IOloom keeps no seed secret. The run never prints or stores the seed, and
+nothing needs it again, so a release cannot be rebuilt with the same trust
+module.
 
 The builds carry no certificate while the repository has no Apple secrets.
 Then the macOS job skips the signature and the notarization.
