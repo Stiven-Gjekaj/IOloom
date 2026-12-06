@@ -85,8 +85,8 @@ describe('schematicToAml', () => {
       expect(interfaceIds).toContain(l['@RefPartnerSideA'])
       expect(interfaceIds).toContain(l['@RefPartnerSideB'])
     }
-    // 2 links of signals and 1 of a field device, 4 of the tank, 4 of the wire ends.
-    expect(links).toHaveLength(11)
+    // 2 links of signals and 1 of a field device, 5 of the tank (2 fill devices), 4 of the wire ends.
+    expect(links).toHaveLength(12)
   })
 
   it('keeps the symbols in a SystemUnitClass library, with their .elmt text', () => {

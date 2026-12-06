@@ -18,6 +18,8 @@ export type SimulatorThreadRequest =
   | { type: 'stop' }
   | { type: 'python-read'; request: number; id: number }
   | { type: 'python-write'; id: number; bytes: Uint8Array }
+  /** IOloom: start the module of the run again in a new instance, with the RETAIN values of the run. */
+  | { type: 'power-cycle' }
 
 /** What a simulator thread reports. */
 export type SimulatorThreadReply =
@@ -28,6 +30,10 @@ export type SimulatorThreadReply =
   | { type: 'stopped'; reason: string }
   | ({ type: 'python-block' } & SimulatorPythonBlock)
   | { type: 'python-input'; request: number; bytes: Uint8Array | null }
+  /** IOloom: the power cycle is done, and the new instance runs. */
+  | { type: 'power-cycled' }
+  /** IOloom: the thread did no power cycle, and the run goes on as it was. */
+  | { type: 'power-cycle-refused'; message: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -39,6 +45,7 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 export function parseSimulatorThreadRequest(value: unknown): SimulatorThreadRequest | null {
   if (!isRecord(value)) return null
   if (value.type === 'stop') return { type: 'stop' }
+  if (value.type === 'power-cycle') return { type: 'power-cycle' }
   if (value.type === 'start' && isBytes(value.module)) return { type: 'start', module: value.module }
   if (value.type === 'rx' && isBytes(value.bytes)) return { type: 'rx', bytes: value.bytes }
   if (value.type === 'python-read' && isCount(value.request) && isCount(value.id)) {
@@ -56,6 +63,10 @@ export function parseSimulatorThreadReply(value: unknown): SimulatorThreadReply 
   switch (value.type) {
     case 'started':
       return { type: 'started' }
+    case 'power-cycled':
+      return { type: 'power-cycled' }
+    case 'power-cycle-refused':
+      return typeof value.message === 'string' ? { type: 'power-cycle-refused', message: value.message } : null
     case 'start-failed':
       return typeof value.message === 'string' ? { type: 'start-failed', message: value.message } : null
     case 'tx':
@@ -93,6 +104,9 @@ export function serveSimulatorThread(
   createModule: () => WasmSimulatorModule = () => new WasmSimulatorModule(),
 ): void {
   let simulator: WasmSimulatorModule | null = null
+  // IOloom: the module of the run and whether it started Python blocks, for a power cycle.
+  let module: Uint8Array | null = null
+  let python = false
   let outgoing: number[] = []
   const reply = (message: SimulatorThreadReply): void => channel.post(message)
   const flush = (): void => {
@@ -117,31 +131,60 @@ export function serveSimulatorThread(
       simulator?.writePythonOutput(request.id, request.bytes)
       return
     }
+    if (request.type === 'power-cycle') {
+      const old = simulator
+      if (!old || !module || python) {
+        const message = python ? 'A program with Python blocks cannot do a power cycle.' : 'The simulator does not run.'
+        reply({ type: 'power-cycle-refused', message })
+        return
+      }
+      const retain = old.retainArea()
+      old.stop()
+      simulator = null
+      // A new instance that cannot start ends the run, as a trap does.
+      start(module, retain, { type: 'power-cycled' }, (message) => ({ type: 'stopped', reason: message }))
+      return
+    }
     simulator?.stop()
     simulator = null
+    module = null
     if (request.type === 'stop') return
+    module = request.module
+    start(request.module, null, { type: 'started' }, (message) => ({ type: 'start-failed', message }))
+  })
+
+  function start(
+    bytes: Uint8Array,
+    retain: Uint8Array | null,
+    started: SimulatorThreadReply,
+    failed: (message: string) => SimulatorThreadReply,
+  ): void {
     const run = createModule()
     simulator = run
+    python = false
     run.onUartByte = (byte) => {
       if (outgoing.length === 0) queueMicrotask(flush)
       outgoing.push(byte)
     }
     run.onLog = (line, stream) => reply({ type: 'log', line, stream })
-    run.onPythonBlock = (block) => reply({ type: 'python-block', ...block })
+    run.onPythonBlock = (block) => {
+      python = true
+      reply({ type: 'python-block', ...block })
+    }
     run.onStopped = (reason) => {
       if (simulator === run) simulator = null
       flush()
       reply({ type: 'stopped', reason })
     }
-    run.loadAndRun(request.module).then(
-      () => reply({ type: 'started' }),
+    run.loadAndRun(bytes, retain).then(
+      () => reply(started),
       (error: unknown) => {
         run.stop()
         if (simulator === run) simulator = null
-        reply({ type: 'start-failed', message: describe(error) })
+        reply(failed(describe(error)))
       },
     )
-  })
+  }
 }
 
 /**
@@ -163,6 +206,8 @@ export class ThreadedSimulator implements UartSimulator, SimulatorPythonBus {
   /** Fails the start in progress, if any. */
   private abandonStart: (() => void) | null = null
   private reads = 0
+  /** IOloom: answers the power cycle in progress, if any. */
+  private pendingPowerCycle: ((done: boolean) => void) | null = null
   private readonly pendingReads = new Map<number, (bytes: Uint8Array | null) => void>()
 
   constructor(private readonly mechanism: SimulatorThreadMechanism) {}
@@ -232,6 +277,11 @@ export class ThreadedSimulator implements UartSimulator, SimulatorPythonBus {
             this.pendingReads.get(message.request)?.(message.bytes)
             this.pendingReads.delete(message.request)
             return
+          case 'power-cycled':
+          case 'power-cycle-refused':
+            this.pendingPowerCycle?.(message.type === 'power-cycled')
+            this.pendingPowerCycle = null
+            return
         }
       })
       thread.post({ type: 'start', module } satisfies SimulatorThreadRequest)
@@ -259,6 +309,19 @@ export class ThreadedSimulator implements UartSimulator, SimulatorPythonBus {
     this.thread.post({ type: 'python-write', id, bytes } satisfies SimulatorThreadRequest)
   }
 
+  /**
+   * IOloom: a power cycle of the run. The thread starts the module again in a new instance, which keeps only the
+   * RETAIN values. The serial line stays, so the debug session goes on. Resolves false when there is no power cycle.
+   */
+  powerCycle(): Promise<boolean> {
+    const thread = this.thread
+    if (!this.running || !thread || this.pendingPowerCycle) return Promise.resolve(false)
+    return new Promise((resolve) => {
+      this.pendingPowerCycle = resolve
+      thread.post({ type: 'power-cycle' } satisfies SimulatorThreadRequest)
+    })
+  }
+
   stop(): void {
     this.stops++
     this.thread?.post({ type: 'stop' } satisfies SimulatorThreadRequest)
@@ -276,6 +339,8 @@ export class ThreadedSimulator implements UartSimulator, SimulatorPythonBus {
     const thread = this.thread
     this.thread = null
     this.running = false
+    this.pendingPowerCycle?.(false)
+    this.pendingPowerCycle = null
     for (const resolve of this.pendingReads.values()) resolve(null)
     this.pendingReads.clear()
     if (thread) void Promise.resolve(thread.terminate()).catch(() => undefined)

@@ -5,6 +5,51 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.1.0 "Kelvin" (2026-12-06)
+
+IOloom now holds OpenPLC Editor 4.4.0. This release also adds the plant model
+of the pump station projects, and the AutomationML and FMU exchange.
+
+### New
+
+- OpenPLC Editor 4.4.0: the HMI designer, for operator screens with buttons,
+  lamps, numeric displays and inputs, tanks, pumps, and an alarm list. The
+  screens run on the OpenPLC Runtime v4 and on boards with a local panel.
+  Course mode keeps the designer. A course example shows a traffic light with
+  an HMI screen.
+- The simulator runs as WebAssembly in its own thread. It needs no Arduino
+  core.
+- The plant model: a tank can have more than one fill device and drain
+  device, for example two pumps. A demand takes water from a tank with no PLC
+  output, and the teacher can change it during a debug session. A level
+  switch can operate below its level and can have a normally closed contact.
+  A level transmitter can have a live zero, for example 4 mA, so a broken
+  wire does not read as an empty tank.
+- Faults of analog signals: a stuck value and a value out of range.
+- Feedback signals and flow switches: an input is TRUE while the plant runs a
+  device, for example the feedback of a pump. A tripped pump gives no
+  feedback and no flow.
+- A power cycle of the simulator, on the Plant page. RETAIN variables keep
+  their values, and each other variable starts again from its initial value.
+- AutomationML (CAEX 3.0): the schematic editor exports the devices, the
+  signals and their PLC links, the wires, and the tanks as one `.aml` file,
+  and imports such a file into an empty schematic.
+- FMU (FMI 2.0 and 3.0): the schematic editor imports an FMU, lists its
+  inputs, outputs, and parameters, and links them to signals. During a debug
+  session, the FMU drives the inputs of the program and reads its outputs.
+
+### Fixed
+
+- Find Unused did not open the results panel.
+
+### Known limits
+
+- The HMI screens do not run on the simulator yet. A later release adds
+  this.
+- IOloom runs only the Reference FMUs (BouncingBall, Dahlquist, VanDerPol,
+  Stair, and Feedthrough) for now. Another FMU links to signals and saves
+  with the project, but does not run yet.
+
 ## 1.0.0 "Jumper" (2026-12-05)
 
 The first stable release of IOloom. From this release, a minor release opens

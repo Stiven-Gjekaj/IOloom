@@ -8,21 +8,17 @@
  * the program read HighLevel as FALSE in a full tank, so it opens the valve again and the tank
  * overflows.
  *
- * The build needs the Arduino AVR core and arduino-cli, as in schematic-live.spec.ts.
+ * The Debugger button builds the program as WebAssembly for the simulator, which needs no Arduino core.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { SOURCE_USER_DATA } from './helpers/arduino-build-project'
 import { launch, quitApp } from './helpers/ethercat-project'
 import { writeStProgramProject } from './helpers/st-program-project'
 
-const AVR_CORE = join(SOURCE_USER_DATA, 'arduino', 'data', 'packages', 'arduino', 'hardware', 'avr')
 const EXAMPLE = join(__dirname, '..', 'resources', 'examples', 'tank_fill', 'ioloom')
-
-test.skip(!existsSync(AVR_CORE), `no Arduino AVR core in ${AVR_CORE}`)
 
 /** The ID of the wire that joins the level switch -B2 to its input channel, from the example files. */
 function wireOfB2(): string {
