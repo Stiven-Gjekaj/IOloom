@@ -117,8 +117,8 @@ fails when the two files do not have the same keys.
 The translation covers the screens that a student uses in seminars 5 to 8
 and the traffic light. These parts still show English text:
 
-- The signal table of the schematic editor. Phase P15 changes this file.
-  Translate it after that merge.
+- The findings of the signal checks (the wire check, the polarity check and
+  the board check). The model makes these texts, not the signal table.
 - The messages of the schematic exchange (imports, exports, reports) and the
   fault texts of the plant model.
 - The device and board configuration, Modbus, EtherCAT, OPC UA, S7, and the
