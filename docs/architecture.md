@@ -347,6 +347,10 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   priority. The transition after a simultaneous convergence fires only when
   all steps before it are active. S sets an action until an R resets it, and
   R wins when both are active in the same scan.
+- A transition condition, a named action and an action target can name a
+  direct address, for example `%IX0.0 AND NOT %IX0.1` or N `%QX0.0`. The
+  rewrite of 4.9 runs on the generated ST, so it treats them as in any ST
+  body.
 - Each line of the generated ST names the element that it comes from. A
   compile error of the body selects that step or transition in the chart. A
   fault of the structure of the chart, for example a jump to a step that
