@@ -20,18 +20,113 @@ on:
           - macos
           - windows
           - linux
+      release_mode:
+        description: 'Build as a tag build does: bundle a release trust module and run the cross-seed check. A manual run publishes nothing.'
+        required: false
+        type: boolean
+        default: false
 
 env:
   NODE_VERSION: '22.x'
 
 jobs:
   # =============================================================================
+  # Release trust module: tag builds and manual runs in release mode only.
+  # Every other run bundles the development module.
+  # =============================================================================
+  trust-module:
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install STruC++
+        run: npm run setup:strucpp
+
+      # IOloom keeps no seed secret. Each run makes a random seed, uses it in
+      # this step only, and never prints or stores it. Nothing needs the same
+      # seed later: IOloom has no rebuild workflow, and the installed editor
+      # checks packages with the keys that the module holds, not with the seed.
+      - name: Generate the trust module with a random seed
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          # The same version as the platform jobs write into package.json.
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(node -p "require('./package.json').version")
+          fi
+          OPENPLC_TRUST_SEED_SECRET="$(openssl rand -hex 32)" \
+            npx ts-node --transpile-only scripts/package-trust/cli.ts generate-release \
+              --version "$VERSION" --commit "$GITHUB_SHA" --out release/package-trust/package-trust-anchor.ts
+
+      - name: Check the trust module at every check site
+        run: |
+          OPENPLC_TRUST_MODULE_UNDER_TEST="$GITHUB_WORKSPACE/release/package-trust/package-trust-anchor.ts" \
+            npx jest --config jest.config.json --ci src/backend/editor/package-trust/__tests__/check-sites.test.ts
+
+      - name: Upload the trust module
+        uses: actions/upload-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust/package-trust-anchor.ts
+          retention-days: 1
+          if-no-files-found: error
+
+  # =============================================================================
+  # Cross-seed check: tag builds and manual runs in release mode only. Two
+  # public seeds must give different trust call sites.
+  # =============================================================================
+  cross-seed:
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install STruC++
+        run: npm run setup:strucpp
+
+      - name: Check that two seeds give different call sites
+        run: npx ts-node --transpile-only scripts/package-trust/cli.ts cross-seed-check --root "$GITHUB_WORKSPACE"
+
+  # =============================================================================
   # macOS Build - Builds both x64 and arm64
   # =============================================================================
   build-macos:
     runs-on: macos-latest
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos' }}
+    needs: trust-module
+    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos') }}
     env:
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
       # With no certificate in the secrets, the build is unsigned: electron-builder
       # does not look for an identity, and scripts/notarize.js does nothing.
       IOLOOM_UNSIGNED_MAC: ${{ secrets.APPLE_CERTIFICATE_P12 == '' }}
@@ -115,6 +210,13 @@ jobs:
           # Clean up
           rm $RUNNER_TEMP/certificate.p12
 
+      - name: Download the trust module
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust
+
       - name: Build and package
         env:
           CI: 'true'
@@ -160,7 +262,10 @@ jobs:
     # future runner rotation.  Pinning both today is cheaper than
     # debugging the same class of failure again in a few months.
     runs-on: windows-2022
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
+    needs: trust-module
+    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
+    env:
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -214,6 +319,13 @@ jobs:
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
+      - name: Download the trust module
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust
+
       - name: Build and package
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -252,7 +364,10 @@ jobs:
     # When node-gyp / electron-builder ship a fix we can revert to
     # `windows-latest`.
     runs-on: windows-2022
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
+    needs: trust-module
+    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
+    env:
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -306,6 +421,13 @@ jobs:
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
+      - name: Download the trust module
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust
+
       - name: Build application
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -341,7 +463,10 @@ jobs:
   # =============================================================================
   build-linux-x64:
     runs-on: ubuntu-22.04
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
+    needs: trust-module
+    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
+    env:
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -360,6 +485,22 @@ jobs:
             resources/arduino-core
             resources/qet-elements
           key: binaries-Linux-x64-${{ hashFiles('binary-versions.json') }}
+
+      # The headers of Electron 45 do not compile with GCC 11 or GCC 12, the
+      # compilers of Ubuntu 22.04: they put an attribute where GCC 13 is the
+      # first version to accept it. Native modules with no prebuilt binary for
+      # Electron, such as cpu-features (an optional dependency of ssh2), are
+      # compiled at install. Clang 15 comes from the Ubuntu archive and links
+      # with the libstdc++ of Ubuntu 22.04, so the installers keep the glibc and
+      # libstdc++ that Ubuntu 22.04 has.
+      - name: Use Clang 15 for native modules
+        run: |
+          if ! command -v clang++-15 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang-15
+          fi
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: npm ci
@@ -391,6 +532,13 @@ jobs:
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
+      - name: Download the trust module
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust
+
       - name: Build and package
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -417,7 +565,10 @@ jobs:
   # =============================================================================
   build-linux-arm64:
     runs-on: ubuntu-24.04-arm
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
+    needs: trust-module
+    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
+    env:
+      OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -467,6 +618,13 @@ jobs:
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
           cd release/app && npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
+      - name: Download the trust module
+        if: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: trust-module
+          path: release/package-trust
+
       - name: Build application
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -507,7 +665,7 @@ jobs:
   # Release files: one folder with each installer and its SHA256SUMS
   # =============================================================================
   release-files:
-    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64]
+    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, cross-seed]
     # A run by hand can build some platforms only. Hash what was built, but not
     # after a failed or cancelled build.
     if: ${{ !cancelled() && !failure() }}
@@ -526,6 +684,8 @@ jobs:
         run: |
           # A rerun of this job also downloads its own output of an earlier attempt.
           rm -rf artifacts/release-files
+          # A release-mode run also has the trust module, which is not a release file.
+          rm -rf artifacts/trust-module
           mkdir release-files
           find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
             -exec mv -n {} release-files/ \;
