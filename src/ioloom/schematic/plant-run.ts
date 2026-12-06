@@ -47,6 +47,20 @@ export const clearFaults = (): void => plantView.setState({ faults: [] })
 /** Puts each tank back to its initial level, and starts the demands again. */
 export const resetLevels = (): void => plantView.setState({ levels: new Map(), time: 0 })
 
+/**
+ * Forgets the plant of a project when another project opens or the project closes: the faults,
+ * the levels, and the demands. The faults are part of an exercise on one project, so they do not
+ * go to the next project. Gives the function that stops the watch.
+ */
+export function forgetPlantOnProjectChange(project: {
+  getState(): { projectPath: string | null }
+  subscribe(listener: (state: { projectPath: string | null }, prev: { projectPath: string | null }) => void): () => void
+}): () => void {
+  return project.subscribe((state, prev) => {
+    if (state.projectPath !== prev.projectPath) plantView.setState({ faults: [], ...idle() })
+  })
+}
+
 let busy = false
 /**
  * The time of the ticks that came while the last tick still forced its values, in seconds. The

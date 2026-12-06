@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { useOpenPLCStoreApi } from '../../frontend/store'
 import { useDebugger } from '../../middleware/shared/providers'
 import { liveView } from '../schematic/live'
-import { plantTick } from '../schematic/plant-run'
+import { forgetPlantOnProjectChange, plantTick } from '../schematic/plant-run'
 import { schematicStore } from '../schematic/store'
 import { createLiveHost } from './schematic-live'
 
@@ -26,6 +26,10 @@ export function usePlantRun(): void {
       last = now
       void plantTick(schematicStore.getState().history.present, liveView.getState(), host, dt)
     }, PLANT_TICK_MS)
-    return () => clearInterval(timer)
+    const stopForget = forgetPlantOnProjectChange(schematicStore)
+    return () => {
+      clearInterval(timer)
+      stopForget()
+    }
   }, [store, debuggerPort])
 }

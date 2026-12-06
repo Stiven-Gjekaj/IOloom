@@ -1,9 +1,11 @@
 import { emptySchematic, type Schematic, type Signal, type Tank } from '../../model/schematic'
+import { createSchematicStore } from '../store'
 import type { LiveHost, LiveValue, LiveViewState } from '../live'
 import {
   addFault,
   clearFaults,
   faultText,
+  forgetPlantOnProjectChange,
   plantTick,
   powerCycle,
   plantView,
@@ -183,5 +185,26 @@ describe('the run of the plant', () => {
     // 0.4 seconds of missed ticks and 0.1 seconds of this tick: 5 litres.
     expect(plantView.getState().levels.get('t')).toBe(56)
     expect(plantView.getState().time).toBeCloseTo(1.6)
+  })
+
+  it('forgets the faults and the levels when another project opens', () => {
+    const project = createSchematicStore()
+    project.getState().open('/projects/1A', {})
+    const stop = forgetPlantOnProjectChange(project)
+    addFault({ kind: 'tripped', deviceId: 'K1' })
+    plantView.setState({ levels: new Map([['t', 70]]), time: 12 })
+
+    project.getState().open('/projects/1A', {})
+    expect(plantView.getState().faults).toHaveLength(1)
+
+    project.getState().open('/projects/1B', {})
+    expect(plantView.getState().faults).toEqual([])
+    expect(plantView.getState().levels.size).toBe(0)
+    expect(plantView.getState().time).toBe(0)
+
+    addFault({ kind: 'tripped', deviceId: 'K1' })
+    project.getState().close()
+    expect(plantView.getState().faults).toEqual([])
+    stop()
   })
 })
