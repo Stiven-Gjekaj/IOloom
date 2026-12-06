@@ -74,6 +74,7 @@ export function applyCodesysPouExtras(pouXml: unknown, pous: PLCPou[], warnings:
       pou.declarationClauses = clauses
     }
 
+    const sfc = pou.body.language === 'sfc'
     const lost: Array<[string, string]> = [
       ...addDataEntries(entry.addData, 'method').flatMap((data) =>
         asArray(data.Method).map((m): [string, string] => ['method', asString(asRecord(m)['@name'])]),
@@ -81,14 +82,19 @@ export function applyCodesysPouExtras(pouXml: unknown, pous: PLCPou[], warnings:
       ...addDataEntries(entry.addData, 'property').flatMap((data) =>
         asArray(data.Property).map((p): [string, string] => ['property', asString(asRecord(p)['@name'])]),
       ),
-      ...asArray(asRecord(entry.actions).action).map((a): [string, string] => [
-        'action',
-        asString(asRecord(a)['@name']),
-      ]),
-      ...asArray(asRecord(entry.transitions).transition).map((t): [string, string] => [
-        'transition',
-        asString(asRecord(t)['@name']),
-      ]),
+      // An SFC POU reads its actions and transitions into its chart (see language/sfc-xml.ts).
+      ...(sfc
+        ? []
+        : asArray(asRecord(entry.actions).action).map((a): [string, string] => [
+            'action',
+            asString(asRecord(a)['@name']),
+          ])),
+      ...(sfc
+        ? []
+        : asArray(asRecord(entry.transitions).transition).map((t): [string, string] => [
+            'transition',
+            asString(asRecord(t)['@name']),
+          ])),
     ]
     for (const [kind, member] of lost) {
       warnings.push(`POU "${name}": the ${kind} "${member}" was not imported, because IOloom has no ${kind}s`)
