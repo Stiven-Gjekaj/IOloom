@@ -5,6 +5,45 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.2.0 "Latch" (2026-12-06)
+
+This release closes the gaps for class work: direct addresses, SFC, the
+Albanian interface, the course tools, live HMI screens on the simulator, board
+maps with Modbus TCP remote I/O, and real FMUs.
+
+### New
+
+- Direct addresses: ST, IL, ladder and FBD can use `%IX0.0`, `%QX0.1`,
+  `%IW0` and the other direct addresses with no variable. A debug session
+  shows the value of each direct address in the editor and in the debug tree.
+- The IEC BCD conversion functions, as a library that IOloom installs.
+- SFC: the SFC editor draws steps, transitions, actions, branches and jumps.
+  The program compiles through readable ST, and a debug session shows the
+  active steps. SFC charts go through PLCopen XML and back as SFC.
+- The interface in Albanian. Display > Language selects English or Albanian.
+  [docs/glossary-sq.md](docs/glossary-sq.md) holds the terms.
+- The truth table of BOOL ladder and FBD logic, with a check against a table
+  that the student types.
+- Sliders for the analog inputs of the simulator, with a scaled value.
+- The course examples of seminars 5 to 8 and a pressure sensor example.
+- The import of a Machine Expert PLCopen export reads its CODESYS parts.
+- The HMI screens run live on the simulator during a debug session, with the
+  alarm list. The simulator program has a real-time clock.
+- Board maps: the signal table selects a board and shows the board terminal
+  of each signal.
+- Remote I/O over Modbus TCP: during a debug session, the simulator reads and
+  writes the I/O of a remote device. A course example shows a traffic light
+  with remote I/O.
+- Each FMU runs in its own helper process. An FMU with a binary for the
+  computer runs, not only the Reference FMUs. A fault of an FMU stops only
+  that FMU.
+- AutomationML carries the pump station fields of a tank.
+
+### Known limits
+
+- Remote I/O and the board maps are not tested on real hardware yet.
+- Some messages of the signal checks are still in English.
+
 ## 1.1.0 "Kelvin" (2026-12-06)
 
 IOloom now holds OpenPLC Editor 4.4.0. This release also adds the plant model
