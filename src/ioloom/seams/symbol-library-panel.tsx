@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useOpenPLCStoreApi } from '../../frontend/store'
-import type { SymbolEntry } from '../library/library-index'
+import { nameIn, type SymbolEntry } from '../library/library-index'
 import { SymbolLibrary } from '../library/symbol-library'
 import { schematicStore } from '../schematic/store'
 import { schematicCopyId } from '../schematic/symbol-copy'
@@ -29,7 +29,7 @@ export function SymbolLibraryPanel(): ReactElement | null {
       schematicStore.getState().ensureSheet()
       schematicStore.getState().startPlacing({
         symbol: { id: schematicCopyId(entry.id), source: { library: entry.id, uuid: entry.uuid }, xml },
-        englishName: entry.names.en || Object.values(entry.names)[0] || entry.id,
+        englishName: nameIn(entry.names, 'en') || entry.id,
       })
     } catch (e) {
       schematicStore.getState().setMessage(`The symbol did not load. ${e instanceof Error ? e.message : String(e)}`)

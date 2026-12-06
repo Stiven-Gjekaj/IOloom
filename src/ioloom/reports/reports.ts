@@ -4,6 +4,7 @@
 //
 // The schematic has no cable object. A device with the letter W (for example -W1) is a cable, and
 // its terminals are its cores. A device with the letter X (for example -X1) is a terminal strip.
+import { nameIn } from '../library/library-index'
 import { letterOf } from '../model/designation'
 import { wireNumbers } from '../model/nets'
 import type { Placement, Schematic, Signal, WireEnd } from '../model/schematic'
@@ -89,7 +90,7 @@ export function partsList(s: Schematic): Report {
       return [
         d.designation,
         d.description,
-        symbol ? (symbol.names.en ?? Object.values(symbol.names)[0] ?? '') : '',
+        symbol ? nameIn(symbol.names, 'en') : '',
         copy?.source.library ?? '',
         String(placements.length),
         names.places(d.id),

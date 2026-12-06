@@ -1,5 +1,5 @@
 import type { ElementSymbol } from '../../qet/model'
-import { displayName, fold, searchSymbols, type SymbolEntry, toEntry } from '../library-index'
+import { displayName, fold, nameIn, searchSymbols, type SymbolEntry, toEntry } from '../library-index'
 
 const entry = (id: string, names: Record<string, string>): SymbolEntry => ({
   id,
@@ -42,6 +42,23 @@ describe('displayName', () => {
     expect(displayName(button, 'it')).toBe('Bouton poussoir NF')
     expect(displayName(entry('x.elmt', { es: 'Motor' }), 'it')).toBe('Motor')
     expect(displayName(unnamed, 'it')).toBe('my_part')
+  })
+})
+
+describe('nameIn', () => {
+  // The names in the order of a QElectroTech element: the Arabic name comes first.
+  const names = { ar: 'كونتاكتور', de: 'Schütz', en: 'Contactor', fr: 'Contacteur' }
+
+  it('does not give the first name of the file when the language or English has a name', () => {
+    expect(nameIn(names, 'sq')).toBe('Contactor')
+    expect(nameIn(names, 'en')).toBe('Contactor')
+    expect(nameIn(names, 'de')).toBe('Schütz')
+    expect(nameIn({ ar: 'كونتاكتور', fr: 'Contacteur' }, 'sq')).toBe('Contacteur')
+  })
+
+  it('gives the first name, then nothing', () => {
+    expect(nameIn({ ar: 'كونتاكتور' }, 'en')).toBe('كونتاكتور')
+    expect(nameIn({}, 'en')).toBe('')
   })
 })
 

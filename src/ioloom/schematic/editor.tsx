@@ -16,6 +16,7 @@ import { schematicPdf } from '../export/pdf'
 import { svgToPng } from '../export/png'
 import { reportPdf } from '../export/report-pdf'
 import { writeXlsx } from '../export/xlsx'
+import { nameIn } from '../library/library-index'
 import { addFmu } from '../model/fmu'
 import { toCsv } from '../model/io-list'
 import { findDevices, type Found } from '../model/ops'
@@ -217,7 +218,7 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
 }
 
 function Properties({ host }: { host: SchematicHost }): ReactElement {
-  const { t } = useTranslation('ioloom')
+  const { t, i18n } = useTranslation('ioloom')
   const s = useStore(schematicStore)
   const schematic = s.history.present
   const sheet = schematic.sheets[s.sheetIndex]
@@ -244,7 +245,7 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
           onCommit={(v) => s.setDescription(device.id, v)}
         />
         <p className='font-caption text-[10px] text-neutral-500'>
-          {symbol ? Object.values(symbolOf(symbol).names)[0] : ''}
+          {symbol ? nameIn(symbolOf(symbol).names, i18n.language || 'en') : ''}
           {others > 0 ? ` · ${t('schematic.moreSymbols', { count: others })}` : ''}
         </p>
         <p className='font-caption text-[10px] text-neutral-500'>{t('schematic.joinHelp')}</p>

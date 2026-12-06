@@ -4,6 +4,7 @@
 // dependency on Node, Electron, or React.
 import { XMLParser } from 'fast-xml-parser'
 
+import { nameIn } from '../library/library-index'
 import { designationLetter, nextDesignation } from '../model/designation'
 import { ids } from '../model/ops'
 import type { Device, Placement, Rotation, Schematic, Sheet, SymbolCopy, Wire } from '../model/schematic'
@@ -160,11 +161,7 @@ export function qetToSchematic(xml: string): QetImport {
       const info = new Map(
         list(rec(e.elementInformations).elementInformation).map((i) => [str(i['@name']), text(i)] as const),
       )
-      const device = deviceFor(
-        info.get('label') ?? '',
-        info.get('comment') ?? '',
-        symbol.names.en ?? Object.values(symbol.names)[0] ?? '',
-      )
+      const device = deviceFor(info.get('label') ?? '', info.get('comment') ?? '', nameIn(symbol.names, 'en'))
       const turn = ((num(e['@orientation']) % 4) + 4) % 4
       const placement: Placement = {
         id: ids.next(),

@@ -26,9 +26,17 @@ const baseName = (id: string): string => (id.split('/').pop() ?? id).replace(/\.
  * the first name, and last the file name are used.
  */
 export function displayName(entry: SymbolEntry, lang: string): string {
+  return nameIn(entry.names, lang) || baseName(entry.id)
+}
+
+/**
+ * Gives a name from the names of an element by language code: the name in the language, then the
+ * English name, then the French name, then the first name. Gives '' when the element has no name.
+ * Most QElectroTech elements give the Arabic name first, so the first name is the last choice.
+ */
+export function nameIn(names: Readonly<Record<string, string>>, lang: string): string {
   const short = lang.toLowerCase().split(/[-_]/)[0]
-  const n = entry.names
-  return n[lang] || n[short] || n.en || n.fr || Object.values(n).find(Boolean) || baseName(entry.id)
+  return names[lang] || names[short] || names.en || names.fr || Object.values(names).find(Boolean) || ''
 }
 
 /** Makes a text ready for a search: lower case, with no accents. */
