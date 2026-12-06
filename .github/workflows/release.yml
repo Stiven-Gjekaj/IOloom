@@ -684,6 +684,8 @@ jobs:
         run: |
           # A rerun of this job also downloads its own output of an earlier attempt.
           rm -rf artifacts/release-files
+          # A release-mode run also has the trust module, which is not a release file.
+          rm -rf artifacts/trust-module
           mkdir release-files
           find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
             -exec mv -n {} release-files/ \;
