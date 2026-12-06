@@ -124,6 +124,31 @@ describe('the live schematic seam', () => {
     expect(store.getState().workspace.debugForcedVariables.has('Config0:Start')).toBe(false)
   })
 
+  it('puts a released input back to its rest value on a debugger that takes a plain write', async () => {
+    debugState([], [])
+    const setVariable = jest.fn().mockResolvedValue({ success: true })
+    const writeVariable = jest.fn().mockResolvedValue({ success: true })
+    const host = createLiveHost(store, { setVariable, writeVariable } as unknown as DebuggerPort)
+    expect(await host.force('start', 'TRUE')).toBeNull()
+    expect(await host.release('start')).toBeNull()
+    expect(setVariable).toHaveBeenLastCalledWith(3, false)
+    expect(writeVariable).toHaveBeenLastCalledWith(3, new Uint8Array([0]))
+    expect(await host.release('Level')).toBeNull()
+    expect(writeVariable).toHaveBeenLastCalledWith(7, new Uint8Array([0, 0]))
+
+    // An output keeps the value that the program gives it.
+    schematicStore.getState().apply((sc) => ({
+      ...sc,
+      signals: sc.signals.map((g) => (g.name === 'start' ? { ...g, direction: 'Q' as const } : g)),
+    }))
+    writeVariable.mockClear()
+    expect(await host.release('start')).toBeNull()
+    expect(writeVariable).not.toHaveBeenCalled()
+
+    writeVariable.mockResolvedValue({ success: false })
+    expect(await host.release('Level')).toBe('Level is released, but it keeps its last value.')
+  })
+
   it('names a signal that it cannot force', async () => {
     debugState([], [])
     const setVariable = jest.fn().mockResolvedValue({ success: false })

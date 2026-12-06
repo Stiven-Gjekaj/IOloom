@@ -146,7 +146,17 @@ export function createLiveHost(store: OpenPLCStore, debuggerPort: DebuggerPort):
       const t = target(name)
       if ('error' in t) return t.error
       const ok = await releaseDebugVariable(store, debuggerPort, t.key, t.index)
-      return ok ? null : `The debugger did not release ${name}.`
+      if (!ok) return `The debugger did not release ${name}.`
+      // The simulator has no field wiring: a released input keeps its last forced value. Thus an
+      // input goes back to its rest value, FALSE or 0, as an open contact gives. A plant that
+      // drives the input forces it again on its next tick. A real PLC reads its inputs again.
+      const signal = signals().find((s) => liveKey(s.name) === liveKey(name))
+      if (signal?.direction === 'I' && debuggerPort.writeVariable && t.type !== '') {
+        const rest = t.type === 'BOOL' ? new Uint8Array([0]) : encodeForceValue('0', t.type)
+        const written = await debuggerPort.writeVariable(t.index, rest)
+        if (!written.success) return `${name} is released, but it keeps its last value.`
+      }
+      return null
     },
   }
 }
