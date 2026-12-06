@@ -10,6 +10,8 @@ export interface SimulatorRunner extends UartSimulator {
   loadAndRun(module: Uint8Array): Promise<void>
   stop(): void
   isRunning(): boolean
+  /** IOloom: a power cycle of the run, which keeps only the RETAIN values. A runner with none has no power cycle. */
+  powerCycle?(): Promise<boolean>
 }
 
 /** The debugger's Modbus address in the simulator, fixed by its `defines.h` (`MBSERIAL_SLAVE`). */

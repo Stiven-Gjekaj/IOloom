@@ -50,8 +50,9 @@ export const amlId = {
   terminal: (placementId: string, terminalId: string) => `${placementId}:terminal:${terminalId}`,
   value: (signalId: string) => `${signalId}:value`,
   wireEnd: (wireId: string, end: 1 | 2) => `${wireId}:end${end}`,
-  fill: (tankId: string) => `${tankId}:fill`,
-  drain: (tankId: string) => `${tankId}:drain`,
+  // The first fill or drain device keeps the ID of a tank with one device.
+  fill: (tankId: string, n = 1) => (n === 1 ? `${tankId}:fill` : `${tankId}:fill${n}`),
+  drain: (tankId: string, n = 1) => (n === 1 ? `${tankId}:drain` : `${tankId}:drain${n}`),
   transmitter: (tankId: string) => `${tankId}:transmitter`,
   switch: (tankId: string, index: number) => `${tankId}:switch:${index}`,
 }
@@ -184,14 +185,14 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
     }
   }
   for (const t of s.tanks) {
-    if (t.fillDeviceId) {
-      plantDevices.add(t.fillDeviceId)
-      link(`Fill ${t.name}`, amlId.fill(t.id), amlId.plant(t.fillDeviceId))
-    }
-    if (t.drainDeviceId) {
-      plantDevices.add(t.drainDeviceId)
-      link(`Drain ${t.name}`, amlId.drain(t.id), amlId.plant(t.drainDeviceId))
-    }
+    t.fillDeviceIds.forEach((d, i) => {
+      plantDevices.add(d)
+      link(i === 0 ? `Fill ${t.name}` : `Fill ${i + 1} ${t.name}`, amlId.fill(t.id, i + 1), amlId.plant(d))
+    })
+    t.drainDeviceIds.forEach((d, i) => {
+      plantDevices.add(d)
+      link(i === 0 ? `Drain ${t.name}` : `Drain ${i + 1} ${t.name}`, amlId.drain(t.id, i + 1), amlId.plant(d))
+    })
     t.switches.forEach((w, i) => {
       plantDevices.add(w.deviceId)
       link(`Switch ${i + 1} ${t.name}`, amlId.switch(t.id, i + 1), amlId.plant(w.deviceId))
@@ -297,8 +298,12 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
         number('DrainRate', t.drainRate, 'l/s'),
       ],
       interfaces: [
-        ...(t.fillDeviceId ? [iface('Fill', amlId.fill(t.id), AML.plantConnection)] : []),
-        ...(t.drainDeviceId ? [iface('Drain', amlId.drain(t.id), AML.plantConnection)] : []),
+        ...t.fillDeviceIds.map((_, i) =>
+          iface(i === 0 ? 'Fill' : `Fill${i + 1}`, amlId.fill(t.id, i + 1), AML.plantConnection),
+        ),
+        ...t.drainDeviceIds.map((_, i) =>
+          iface(i === 0 ? 'Drain' : `Drain${i + 1}`, amlId.drain(t.id, i + 1), AML.plantConnection),
+        ),
         ...t.switches.map((w, i) =>
           iface(`Switch${i + 1}`, amlId.switch(t.id, i + 1), AML.plantConnection, [number('At', w.at, '%')]),
         ),

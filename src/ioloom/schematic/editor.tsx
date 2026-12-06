@@ -110,6 +110,65 @@ function StuckButtons({ signalId, name }: { signalId: string; name: string }): R
   )
 }
 
+/**
+ * The faults of an analog input signal: a stuck value, and, for the signal of a transmitter, a value
+ * above or below its range.
+ */
+function AnalogFaults({
+  signalId,
+  name,
+  transmitter,
+}: {
+  signalId: string
+  name: string
+  transmitter: boolean
+}): ReactElement {
+  const fault = useStore(plantView, (v) =>
+    v.faults.find((f) => (f.kind === 'stuck' || f.kind === 'range') && f.signalId === signalId),
+  )
+  const [text, setText] = useState('0')
+  const value = Number(text)
+  const valid = text.trim() !== '' && Number.isFinite(value)
+  let state = ''
+  if (fault?.kind === 'stuck') state = `stuck at ${String(fault.value)}`
+  if (fault?.kind === 'range') state = fault.high ? 'above its range' : 'below its range'
+  return (
+    <div className='flex flex-wrap items-center gap-1' aria-label={`Analog fault of ${name}`}>
+      {state && <span className='text-red-500'>{state}</span>}
+      <input
+        aria-label={`Stuck value of ${name}`}
+        className='h-5 w-16 rounded border border-neutral-300 bg-transparent px-1 dark:border-neutral-700'
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.stopPropagation()}
+      />
+      <button
+        type='button'
+        className={button}
+        disabled={!valid}
+        onClick={() => addFault({ kind: 'stuck', signalId, value })}
+      >
+        Stuck at value
+      </button>
+      {transmitter && (
+        <>
+          <button type='button' className={button} onClick={() => addFault({ kind: 'range', signalId, high: true })}>
+            Above range
+          </button>
+          <button type='button' className={button} onClick={() => addFault({ kind: 'range', signalId, high: false })}>
+            Below range
+          </button>
+        </>
+      )}
+      {fault && (
+        <button type='button' className={button} onClick={() => removeFault(fault)}>
+          No fault
+        </button>
+      )}
+    </div>
+  )
+}
+
 function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHost }): ReactElement | null {
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const program = useStore(programView, (v) => v.program)
@@ -127,6 +186,13 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
             {uses.length === 0 ? <span className='text-neutral-500'> · not used in the program</span> : null}
             <LiveForce signal={g} host={host.live} />
             {g.direction === 'I' && g.dataType === 'BOOL' && <StuckButtons signalId={g.id} name={g.name} />}
+            {g.direction === 'I' && g.dataType !== 'BOOL' && (
+              <AnalogFaults
+                signalId={g.id}
+                name={g.name}
+                transmitter={schematic.tanks.some((t) => t.transmitter?.deviceId === g.fieldDevice?.deviceId)}
+              />
+            )}
             <div className='flex flex-wrap gap-1'>
               {uses.map((u, i) => (
                 <button
@@ -722,7 +788,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
       {s.page === 'signals' ? (
         <SignalTable host={host} projectName={projectName} />
       ) : s.page === 'plant' ? (
-        <PlantPage />
+        <PlantPage host={host} />
       ) : s.page === 'fmu' ? (
         <FmuPage onImport={() => void runImport('fmu')} />
       ) : (
