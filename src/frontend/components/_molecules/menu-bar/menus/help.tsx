@@ -1,6 +1,7 @@
 import '../../../../locales/i18n'
 
 import * as MenuPrimitive from '@radix-ui/react-menubar'
+import { IOLOOM_DOCUMENTATION_URL, IOLOOM_SUPPORT_URL } from '@root/frontend/data/constants/help-links'
 import { useTranslation } from 'react-i18next'
 
 import { useCapabilities } from '../../../../../middleware/shared/providers'
@@ -18,7 +19,7 @@ export const HelpMenu = () => {
 
   const handleOpenCommunitySupport = () => {
     try {
-      window.open('https://edge.autonomylogic.com/forum', '_blank')
+      window.open(IOLOOM_SUPPORT_URL, '_blank')
     } catch (error) {
       console.error('Error opening link:', error)
     }
@@ -26,7 +27,7 @@ export const HelpMenu = () => {
 
   const handleOpenDocumentation = () => {
     try {
-      window.open('https://edge.autonomylogic.com/docs', '_blank')
+      window.open(IOLOOM_DOCUMENTATION_URL, '_blank')
     } catch (error) {
       console.error('Error opening link:', error)
     }

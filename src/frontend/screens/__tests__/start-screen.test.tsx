@@ -109,7 +109,7 @@ describe('the Documentation entry', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /documentation/i }))
 
-    expect(openedLinks).toEqual(['https://edge.autonomylogic.com/docs'])
+    expect(openedLinks).toEqual(['https://github.com/Stiven-Gjekaj/IOloom#readme'])
   })
 
   it('sits with the project actions, above the account', async () => {

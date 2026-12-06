@@ -1,4 +1,5 @@
 import * as PrimitiveDropdown from '@radix-ui/react-dropdown-menu'
+import { IOLOOM_DOCUMENTATION_URL } from '@root/frontend/data/constants/help-links'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,7 +21,7 @@ import { StartSideContent } from '../components/_templates/[start]/side-content'
 import { useOpenPLCStore } from '../store'
 
 /** Public docs on Autonomy Edge; the same page for every environment, so not derived from the API URL. */
-const DOCUMENTATION_URL = 'https://edge.autonomylogic.com/docs'
+const DOCUMENTATION_URL = IOLOOM_DOCUMENTATION_URL
 
 const StartScreen = () => {
   const { t } = useTranslation('ui')

@@ -2,6 +2,7 @@ import { i18n } from '@root/frontend/locales/i18n'
 import { BrowserWindow, Menu, MenuItemConstructorOptions, nativeTheme, shell } from 'electron'
 
 import { ProjectService } from '../backend/editor/services'
+import { IOLOOM_DOCUMENTATION_URL, IOLOOM_SUPPORT_URL } from '../frontend/data/constants/help-links'
 import { LANGUAGE_NAMES, LANGUAGES } from '../frontend/locales/languages'
 import type { AutosaveSetting } from './modules/autosave'
 import type { CourseModeSetting } from './modules/course-mode'
@@ -658,11 +659,11 @@ export default class MenuBuilder {
       submenu: [
         {
           label: i18n.t('menu:help.submenu.communitySupport'),
-          click: () => void this.handleOpenExternalLink('https://openplc.discussion.community/'),
+          click: () => void this.handleOpenExternalLink(IOLOOM_SUPPORT_URL),
         },
         {
           label: i18n.t('menu:help.submenu.documentation'),
-          click: () => void this.handleOpenExternalLink('https://edge.autonomylogic.com/docs'),
+          click: () => void this.handleOpenExternalLink(IOLOOM_DOCUMENTATION_URL),
         },
         {
           label: i18n.t('menu:help.submenu.about'),
@@ -960,11 +961,11 @@ export default class MenuBuilder {
         submenu: [
           {
             label: i18n.t('menu:help.submenu.communitySupport'),
-            click: () => void this.handleOpenExternalLink('https://openplc.discussion.community/'),
+            click: () => void this.handleOpenExternalLink(IOLOOM_SUPPORT_URL),
           },
           {
             label: i18n.t('menu:help.submenu.documentation'),
-            click: () => void this.handleOpenExternalLink('https://edge.autonomylogic.com/docs'),
+            click: () => void this.handleOpenExternalLink(IOLOOM_DOCUMENTATION_URL),
           },
           {
             label: i18n.t('menu:help.submenu.about'),
