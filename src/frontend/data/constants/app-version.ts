@@ -1,5 +1,5 @@
 /** The IOloom version, shown in the About window and by `--cli --version`. Equal to package.json. */
-export const APP_VERSION = '1.2.0'
+export const APP_VERSION = '1.3.0'
 
 /**
  * The OpenPLC Editor version that this build holds. Upstream packages, the runtime and
