@@ -291,3 +291,30 @@ JSON with one file for each sheet gives small git diffs. Each file has a
   - An AutomationML file does not hold the FMUs of the project.
   - The import of AutomationML from another tool reads only the elements
     with an IOloom role.
+
+### 4.9 Direct addresses and BCD in the code
+
+- A body can name a direct address, as the class writes it in Machine
+  Expert: `%QX0.0 := %IX0.0 AND %IX0.1;`. A ladder contact or coil and an
+  FBD variable box can hold a direct address too.
+- STruC++ reads a direct address only in a declaration. So the compile path
+  changes the transpiler IR before it writes ST
+  (`src/backend/shared/transpilers/direct-addresses.ts`). Each address gets
+  one hidden global variable, for example `_IX0_0 AT %IX0.0 : BOOL`, and
+  each POU that uses it gets a `VAR_EXTERNAL`. The body names the variable
+  in place of the address. The name has the length of the address, so a
+  compile error keeps the line and the column that the user typed.
+- A variable that the user declares at the address wins over the hidden
+  one: first a variable of the POU, then a global variable of the project.
+  STruC++ refuses two variables at one address.
+- The debugger shows the address: the key of its value is
+  `Config0:%IX0.0`. A force of a contact on `%IX0.0` forces the input. The
+  ST editor shows the value beside each address, and its diagnostics accept
+  the addresses.
+- The BCD functions of IEC 61131-3 (`INT_TO_BCD`, `BCD_TO_INT`, and the
+  BYTE, WORD and DWORD forms) are in the library `ioloom-bcd`. Its ST
+  sources are in `resources/plc-libraries/sources/`, and
+  `npm run build:plc-libraries` makes the `.stlib` file. Each build uses
+  it, as it uses the libraries of STruC++.
+- Limits: an address in an SFC action is not rewritten. The ST editor shows
+  the hidden name, for example `_IX0_0`, in a hover.

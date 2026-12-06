@@ -18,6 +18,7 @@ import type {
   PLCVariableType,
   VariableClass,
 } from '../../../middleware/shared/ports/types'
+import { withDirectAddressVariables } from './direct-addresses'
 import type {
   TranspileBody,
   TranspileBodyLanguage,
@@ -39,7 +40,8 @@ export function fromPortShape(data: PLCProjectData): TranspileProject {
   // Empty lists are skipped — an empty STRUCT is not a legal type.
   const lists = (data.globalVariableLists ?? []).filter((list) => list.variables.length > 0)
 
-  return {
+  // A direct address in a body (`%QX0.0 := %IX0.0;`) becomes a hidden located variable: see `./direct-addresses`.
+  return withDirectAddressVariables({
     pous: data.pous.map((pou) => withGlobalListExternals(projectPou(pou), lists)),
     dataTypes: [...(data.dataTypes ?? []).map(projectDataType), ...lists.map(globalListStruct)],
     configuration: {
@@ -47,7 +49,7 @@ export function fromPortShape(data: PLCProjectData): TranspileProject {
       instances: (resource?.instances ?? []).map(projectInstance),
       globalVariables: [...(resource?.globalVariables ?? []).map(projectVariable), ...lists.map(globalListInstance)],
     },
-  }
+  })
 }
 
 /** The struct backing a list. Member addresses are dropped: a struct member cannot be bound to I/O. */

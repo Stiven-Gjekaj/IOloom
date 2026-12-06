@@ -305,7 +305,11 @@ export const LadderCellElement = ({ kind, ...block }: LadderCellProps & { kind: 
   const symbolKind = symbolKindOf(kind, data.variant) ?? kind
 
   return (
-    <div className={cn('relative', { 'opacity-40': id.startsWith('copycat') })}>
+    <div
+      className={cn('relative', { 'opacity-40': id.startsWith('copycat') })}
+      data-testid={`ld-cell-${id}`}
+      data-debug-state={debugState}
+    >
       <LadderCellVisual
         nodeId={id}
         kind={symbolKind}

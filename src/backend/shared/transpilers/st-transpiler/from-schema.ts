@@ -16,6 +16,7 @@ import {
   globalVariableListTypeName,
   referenceSearchText,
 } from '../../../../frontend/utils/PLC/global-variable-list-serializer'
+import { withDirectAddressVariables } from '../direct-addresses'
 import type {
   TranspileBody,
   TranspileDataType,
@@ -38,7 +39,8 @@ export function fromSchemaShape(data: SchemaPLCProjectData): TranspileProject {
   // type, so there would be nothing to instantiate.
   const usableLists = (data.globalVariableLists ?? []).filter((list) => list.variables.length > 0)
 
-  return {
+  // A direct address in a body (`%QX0.0 := %IX0.0;`) becomes a hidden located variable: see `../direct-addresses`.
+  return withDirectAddressVariables({
     pous: data.pous.map((pou) => withGlobalListExternals(projectPou(pou), usableLists)),
     dataTypes: [...(data.dataTypes ?? []).map(projectDataType), ...usableLists.map(globalListStruct)],
     configuration: {
@@ -49,7 +51,7 @@ export function fromSchemaShape(data: SchemaPLCProjectData): TranspileProject {
         ...usableLists.map(globalListInstance),
       ],
     },
-  }
+  })
 }
 
 /* ───────────────────── global variable lists (GVLs) ─────────────────────── */

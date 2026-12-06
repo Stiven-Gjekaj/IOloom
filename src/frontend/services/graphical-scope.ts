@@ -20,6 +20,7 @@
  */
 
 import type { PLCVariable } from '../../middleware/shared/ports/types'
+import { directAddressType, isDirectAddress } from '../../middleware/shared/utils/direct-addresses'
 import type { OpenPLCStore } from '../store'
 import type { BoundBlockPin } from '../utils/PLC/validate-variable-type'
 import {
@@ -162,10 +163,14 @@ export async function resolveScopeExpressionType(
   expression: string,
   constantTypes: Map<string, string> = new Map(),
 ): Promise<ScopeTypeResult> {
+  const expr = expression.trim()
+  // A direct address (`%IX0.0`) needs no declaration: the compile path declares its variable. The size letter
+  // gives the type.
+  if (isDirectAddress(expr)) return { status: 'resolved', type: directAddressType(expr) }
+
   const api = getScopedQueryApi()
   if (!api) return { status: 'unavailable' }
 
-  const expr = expression.trim()
   if (!expr) return { status: 'unknown' }
 
   const { anchor, segment } = splitExpression(expr)
