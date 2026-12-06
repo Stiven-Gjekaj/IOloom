@@ -9,6 +9,7 @@ import type {
   HmiPointerKind,
   HmiPreviewReply,
   HmiPreviewRequestMessage,
+  HmiTagValue,
 } from '../../../../middleware/shared/ports/hmi-preview-types'
 import { HmiPreviewInstance } from './preview-instance'
 
@@ -69,6 +70,12 @@ function parseList<T>(value: unknown, parse: (entry: unknown) => T | null): T[] 
   return out
 }
 
+/** A tag value of an exchange, or null when it is malformed. */
+function parseTagValue(value: unknown): HmiTagValue | null {
+  if (!isRecord(value) || !isInteger(value.tag) || value.tag < 0 || !(value.bytes instanceof Uint8Array)) return null
+  return { tag: value.tag, bytes: value.bytes }
+}
+
 /** Checks a message that crossed the Worker boundary. */
 export function parseHmiPreviewRequest(value: unknown): HmiPreviewRequestMessage | null {
   if (!isRecord(value) || !isNumber(value.id)) return null
@@ -117,6 +124,12 @@ export function parseHmiPreviewRequest(value: unknown): HmiPreviewRequestMessage
       const detach = parseList(value.detach, parseLiveDetach)
       const elements = parseList(value.elements, parseLiveElement)
       return detach && elements ? { id, type: 'change', detach, elements } : null
+    }
+    case 'tags':
+      return { id, type: 'tags' }
+    case 'exchange': {
+      const values = parseList(value.values, parseTagValue)
+      return values ? { id, type: 'exchange', values } : null
     }
     default:
       return null
@@ -176,6 +189,10 @@ async function answer(
       const added = instance.changeLive(request.detach, request.elements)
       return { reply: added ? { id, ok: true, applied: true, added } : { id, ok: true, applied: false }, transfer: [] }
     }
+    case 'tags':
+      return { reply: { id, ok: true, tags: instance.tags() }, transfer: [] }
+    case 'exchange':
+      return { reply: { id, ok: true, writes: instance.exchange(request.values) }, transfer: [] }
   }
   return { reply: { id, ok: true }, transfer: [] }
 }

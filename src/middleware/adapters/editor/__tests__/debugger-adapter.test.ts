@@ -22,6 +22,7 @@ beforeEach(() => {
       data: [1, 0, 255, 0, 1],
     }),
     debuggerSetVariable: jest.fn().mockResolvedValue({ success: true }),
+    debuggerWriteVariable: jest.fn().mockResolvedValue({ success: true }),
     debuggerVerifyMd5: jest.fn().mockResolvedValue({
       success: true,
       match: true,
@@ -206,6 +207,27 @@ describe('setVariable', () => {
     const result = await adapter.setVariable(5, true, new Uint8Array([1]))
 
     expect(result).toEqual({ success: false, error: 'Write failed' })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// writeVariable (IOloom): a plain write, as an HMI writes it
+// ---------------------------------------------------------------------------
+
+describe('writeVariable', () => {
+  it('delegates to the bridge with the index and the value', async () => {
+    const buffer = new Uint8Array([0x1e, 0x00])
+    const result = await adapter.writeVariable?.(7, buffer)
+
+    expect(window.bridge.debuggerWriteVariable).toHaveBeenCalledWith(7, buffer)
+    expect(window.bridge.debuggerSetVariable).not.toHaveBeenCalled()
+    expect(result).toEqual({ success: true })
+  })
+
+  it('catches bridge errors', async () => {
+    ;(window.bridge.debuggerWriteVariable as jest.Mock).mockRejectedValue(new Error('Write failed'))
+
+    expect(await adapter.writeVariable?.(7, new Uint8Array([1]))).toEqual({ success: false, error: 'Write failed' })
   })
 })
 

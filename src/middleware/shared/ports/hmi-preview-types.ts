@@ -224,6 +224,20 @@ export interface HmiPreviewFrame {
 }
 
 /** Messages a preview session sends its Worker; each gets one reply with the same id. */
+/** IOloom: a tag of the running unit (`hmi_tags`): its canonical path, `hmi_tag_type` and bytes in buffers. */
+export interface HmiPreviewTag {
+  tag: number
+  path: string
+  type: number
+  size: number
+}
+
+/** IOloom: a value of a tag in its buffer format (`hmi_tag_size` bytes, little endian). */
+export interface HmiTagValue {
+  tag: number
+  bytes: Uint8Array
+}
+
 export type HmiPreviewRequestMessage =
   | { id: number; type: 'load'; wasm: Uint8Array; width: number; height: number; page: number; design: boolean }
   | { id: number; type: 'frame'; timeMs: number; surface: HmiPreviewSurface }
@@ -234,13 +248,24 @@ export type HmiPreviewRequestMessage =
   | { id: number; type: 'setNumber'; screen: number; setter: number; value: number; element?: number }
   | { id: number; type: 'setText'; screen: number; setter: number; value: string; element?: number }
   | { id: number; type: 'change'; detach: HmiLiveDetach[]; elements: HmiLiveElement[] }
+  | { id: number; type: 'tags' }
+  | { id: number; type: 'exchange'; values: HmiTagValue[] }
 
 /**
  * The Worker's reply to one request; `fatal` when the module faulted and can no longer run. A `change` is answered with
- * `applied` and, when applied, `added`: the ids of its elements in order.
+ * `applied` and, when applied, `added`: the ids of its elements in order. `tags` answers `tags`, `writes` answers
+ * `exchange`.
  */
 export type HmiPreviewReply =
-  | { id: number; ok: true; frame?: HmiPreviewFrame; applied?: boolean; added?: number[] }
+  | {
+      id: number
+      ok: true
+      frame?: HmiPreviewFrame
+      applied?: boolean
+      added?: number[]
+      tags?: HmiPreviewTag[]
+      writes?: HmiTagValue[]
+    }
   | { id: number; ok: false; error: string; fatal?: boolean }
 
 export type HmiPropertyGroup = 'data' | 'display' | 'layout'

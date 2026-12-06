@@ -63,6 +63,14 @@ export interface DebuggerPort {
   setVariable(index: number, force: boolean, valueBuffer?: Uint8Array): Promise<DebugSetResult>
 
   /**
+   * IOloom: write a value without a force, as an HMI writes it; the PLC program can change it on the next scan.
+   * Optional: only the simulator's firmware, which this repository builds, takes a plain write.
+   * @param index — Variable debug index
+   * @param valueBuffer — Raw value bytes in the target's order
+   */
+  writeVariable?(index: number, valueBuffer: Uint8Array): Promise<DebugSetResult>
+
+  /**
    * Verify that the running program matches the expected MD5 hash.
    * Used to detect program mismatch before starting a debug session.
    * @param config — Connection target used for the verification request.

@@ -62,6 +62,14 @@ export function createEditorDebuggerAdapter(): DebuggerPort {
       }
     },
 
+    async writeVariable(index: number, valueBuffer: Uint8Array): Promise<DebugSetResult> {
+      try {
+        return await window.bridge.debuggerWriteVariable(index, valueBuffer)
+      } catch (err) {
+        return { success: false, error: getErrorMessage(err) }
+      }
+    },
+
     async verifyMd5(expectedMd5: string): Promise<Md5VerifyResult> {
       try {
         return await window.bridge.debuggerVerifyMd5(expectedMd5)

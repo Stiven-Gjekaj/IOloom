@@ -126,6 +126,8 @@ function fakePreview() {
       changes.push({ detach, elements })
       return Promise.resolve(elements.map((e) => e.element ?? nextId++))
     },
+    tags: () => Promise.resolve([]),
+    exchange: () => Promise.resolve([]),
     onStop: () => () => undefined,
     close: () => undefined,
   }

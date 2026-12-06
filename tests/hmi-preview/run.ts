@@ -526,6 +526,43 @@ async function liveElementChecks(files: HmiPreviewResources, compile: Compile): 
   )
 }
 
+/**
+ * IOloom: live tags of the real host. The page lists the tags, puts PLC values that the screen then draws, and takes
+ * the write of a tap on a two-way widget.
+ */
+async function liveTagChecks(built: Extract<HmiPreviewBuild, { ok: true }>): Promise<void> {
+  const live = await HmiPreviewInstance.create(built.wasm, WIDTH, HEIGHT)
+  const tags = live.tags()
+  const running = tags.find((t) => t.path === 'CONFIG0.RES0.INSTANCE0.MAIN.RUNNING')
+  const speed = tags.find((t) => t.path === 'CONFIG0.RES0.INSTANCE0.MAIN.SPEED')
+  check(running?.type === 1 && running.size === 1, 'the live tags list RUNNING as a BOOL of 1 byte')
+  check(speed?.type === 3 && speed.size === 2, 'the live tags list SPEED as an INT of 2 bytes')
+  if (!running || !speed) return
+  live.show(built.pages.Overview)
+  check(live.exchange([]).length === 0, 'nothing is written before a screen writes')
+  live.frame(0)
+  live.render(WIDTH, HEIGHT, 1)
+  live.exchange([
+    { tag: running.tag, bytes: Uint8Array.of(1) },
+    { tag: speed.tag, bytes: Uint8Array.of(80, 0) },
+  ])
+  live.frame(50)
+  check(live.render(WIDTH, HEIGHT, 1) !== null, 'the screen draws the PLC values that the page puts')
+  const run = built.elementIds.find((e) => e.screen === 'Overview' && e.element === 'Run')
+  const box = live.bounds().find((b) => b.id === run?.id)
+  if (box) {
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    live.pointer('down', x, y)
+    live.frame(100)
+    live.pointer('up', x, y)
+    live.frame(150)
+  }
+  const writes = live.exchange([])
+  const write = writes.find((w) => w.tag === running.tag)
+  check(write !== undefined && write.bytes[0] === 0, 'a tap on the Run switch writes RUNNING := FALSE to the page')
+}
+
 async function main(): Promise<void> {
   const clang = await runner()
   const cache = new BoundedWasmObjectCache(512 * 1024 * 1024)
@@ -645,6 +682,8 @@ async function main(): Promise<void> {
     preview.frame(200)
   }
   check(preview.frame(250).page === rebuilt.pages.Details, 'a tap on Next shows Details')
+
+  await liveTagChecks(rebuilt)
 
   start = performance.now()
   const widget = await buildHmiPreview({ ...sampleProject(), screens: [], widgetPreview: 'Badge' }, files, compile)

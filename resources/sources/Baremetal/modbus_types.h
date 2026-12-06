@@ -59,6 +59,8 @@ protocol, transport, register and debug layers agree on the same contracts.
 // as macros here so the Modbus layer doesn't have to include the C++
 // runtime header when the rest of the protocol is C-style).
 #define MB_DEBUG_SUCCESS                 0x7E
+/* IOloom: the flag of a DEBUG_SET request that writes the value without a force. */
+#define MB_DEBUG_SET_WRITE               2
 #define MB_DEBUG_ERROR_OUT_OF_BOUNDS     0x81
 #define MB_DEBUG_ERROR_OUT_OF_MEMORY     0x82
 // License storage semantic states. The editor distinguishes all three: EMPTY and

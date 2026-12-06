@@ -1,7 +1,7 @@
 /**
- * The data widgets in the built app: the palette offers the alarm list only on a board with the hmiDataWidgets
+ * The data widgets in the built app: the palette offers the alarm list on a board with the hmiDataWidgets
  * capability, a dropped alarm table becomes the list's Source, and a dialog's answer reaches the screen's code in the
- * preview.
+ * preview. The unit tests of the palette and of the target capabilities check a board without the capability.
  *
  * Running it needs a production build plus the preload at the path a NON-packaged app looks for it; see "Electron
  * e2e" in CLAUDE.md.
@@ -76,31 +76,6 @@ async function openPanel(page: Page): Promise<void> {
 
 test.describe('HMI data widgets', () => {
   test.setTimeout(180000)
-
-  test('leaves the alarm list out of the palette on a board without the capability', async () => {
-    F = hmiFixture('hmi-data-widgets-simulator')
-    writeHmiFixture(F, {
-      main: MAIN,
-      screens: { Panel: PANEL },
-      startScreen: 'Panel',
-      deviceBoard: 'OpenPLC Simulator',
-    })
-    const { app, page } = await launchHmiApp(F)
-    try {
-      await openPanel(page)
-      await page.getByTestId('hmi-palette-tab-widgets').click()
-      await waitFor(page, 'the alarm banner in the palette', () =>
-        page.getByTestId('hmi-palette-HmiAlarmBanner').isVisible(),
-      )
-      await page.screenshot({ path: join(F.shots, 'palette-simulator.png') })
-      if ((await page.getByTestId('hmi-palette-HmiAlarmList').count()) > 0)
-        throw new Error('the alarm list is offered on the simulator')
-      if ((await page.getByTestId('hmi-palette-HmiEventLog').count()) > 0)
-        throw new Error('the event log is offered on the simulator')
-    } finally {
-      app.process().kill('SIGKILL')
-    }
-  })
 
   test('offers the alarm list on Runtime v4, binds a dropped alarm table, and answers a dialog in the preview', async () => {
     F = hmiFixture('hmi-data-widgets')

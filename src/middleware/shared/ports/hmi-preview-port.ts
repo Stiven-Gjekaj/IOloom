@@ -13,7 +13,9 @@ import type {
   HmiPreviewFrame,
   HmiPreviewRequest,
   HmiPreviewSurface,
+  HmiPreviewTag,
   HmiSourceFile,
+  HmiTagValue,
   HmiThumbnailResult,
 } from './hmi-preview-types'
 
@@ -49,6 +51,13 @@ export interface HmiPreviewSession {
    * the next module starts or the screen is left.
    */
   change(detach: readonly HmiLiveDetach[], elements: readonly HmiLiveElement[]): Promise<number[] | null>
+  /** IOloom: the tags of the running unit, for a live mode that serves them from a PLC. */
+  tags(): Promise<HmiPreviewTag[]>
+  /**
+   * IOloom: makes screens read and write the tags through the page. Returns the values screens wrote since the last
+   * exchange, then stores `values` as the PLC's values, which screens read from the next frame.
+   */
+  exchange(values: readonly HmiTagValue[]): Promise<HmiTagValue[]>
   /** Called when the running module stops: a fault in screen code, a crashed Worker or a call that took too long. */
   onStop(listener: (reason: string) => void): () => void
   close(): void

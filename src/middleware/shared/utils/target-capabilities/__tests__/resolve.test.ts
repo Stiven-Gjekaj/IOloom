@@ -1,3 +1,4 @@
+import hals from '../../../../../backend/shared/firmware/hals.json'
 import {
   ALL_ADDRESS_PRODUCERS_ACTIVE,
   ARDUINO_CLI_CAPABILITIES,
@@ -306,10 +307,12 @@ describe('the S7 profile', () => {
 })
 
 describe('hmiDataWidgets', () => {
-  it('is on for plain Runtime v4 and off for the simulator, Arduino, Runtime v3 and an unknown board', () => {
+  it('is on for plain Runtime v4 and the simulator, and off for Arduino, Runtime v3 and an unknown board', () => {
     expect(RUNTIME_V4_CAPABILITIES.hmiDataWidgets).toBe(true)
     expect(resolveTargetCapabilities({ compiler: 'openplc-compiler' }).hmiDataWidgets).toBe(true)
-    expect(resolveTargetCapabilities({ compiler: 'simulator' }).hmiDataWidgets).toBe(false)
+    // IOloom: the HMI preview runs live on the simulator, with the alarm list (course project 1C).
+    expect(resolveTargetCapabilities({ compiler: 'simulator' }).hmiDataWidgets).toBe(true)
+    expect(hals['OpenPLC Simulator'].capabilities.hmiDataWidgets).toBe(true)
     expect(resolveTargetCapabilities({ compiler: 'arduino-cli' }).hmiDataWidgets).toBe(false)
     expect(RUNTIME_V3_CAPABILITIES.hmiDataWidgets).toBe(false)
     expect(resolveTargetCapabilities(undefined).hmiDataWidgets).toBe(false)

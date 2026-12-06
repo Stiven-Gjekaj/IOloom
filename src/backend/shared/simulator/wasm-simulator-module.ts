@@ -17,6 +17,10 @@ const ERRNO_SUCCESS = 0
 const ERRNO_BADF = 8
 const ERRNO_NOSYS = 52
 const ERRNO_SPIPE = 70
+const ERRNO_INVAL = 28
+/** WASI clock ids. */
+const CLOCK_REALTIME = 0
+const CLOCK_MONOTONIC = 1
 
 const STDOUT = 1
 const STDERR = 2
@@ -62,6 +66,8 @@ interface PythonBlockBuffers {
 /** The wall clock and timers the simulator paces itself with; `schedule` returns a function that cancels. */
 export interface SimulatorTimers {
   now(): number
+  /** The wall clock as milliseconds since 1970; real time in the program starts there. Date.now when absent. */
+  epochMs?(): number
   schedule(callback: () => void, delayMs: number): () => void
 }
 
@@ -134,6 +140,8 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
   private running = false
   private cancelTimer: (() => void) | null = null
   private clockUs = 0n
+  /** The wall clock at the start, in nanoseconds since 1970: real time in the program starts here. */
+  private epochNs = 0n
   private periodUs = 0
   private intoPeriodUs = 0
   private nextStepAt = 0
@@ -153,6 +161,7 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
   async loadAndRun(module: Uint8Array | WebAssembly.Module, retain: Uint8Array | null = null): Promise<void> {
     if (this.running || this.exports) throw new Error('This simulator run has already started.')
     const compiled = module instanceof WebAssembly.Module ? module : await WebAssembly.compile(module)
+    this.epochNs = BigInt(Math.round(this.timers.epochMs?.() ?? Date.now())) * 1_000_000n
     const instance = await WebAssembly.instantiate(compiled, this.imports(compiled))
     const exports = readExports(instance)
     this.exports = exports
@@ -339,6 +348,8 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
         return () => ERRNO_SUCCESS
       case 'fd_seek':
         return () => ERRNO_SPIPE
+      case 'clock_time_get':
+        return (clockId, _precision, timePointer) => this.clockTimeGet(clockId, timePointer)
       case 'proc_exit':
         return (code) => {
           throw new SimulatorExit(code)
@@ -346,6 +357,20 @@ export class WasmSimulatorModule implements UartSimulator, SimulatorPythonBus {
       default:
         return () => ERRNO_NOSYS
     }
+  }
+
+  /**
+   * WASI clock_time_get: real time is the wall clock of the start plus simulated time, so CURRENT_DT in the program
+   * gives a date and moves with the scans; the monotonic clock is simulated time.
+   */
+  private clockTimeGet(clockId: number, timePointer: number): number {
+    const simulatedNs = this.clockUs * 1000n
+    let ns: bigint
+    if (clockId === CLOCK_REALTIME) ns = this.epochNs + simulatedNs
+    else if (clockId === CLOCK_MONOTONIC) ns = simulatedNs
+    else return ERRNO_INVAL
+    new DataView(this.memoryBuffer()).setBigUint64(timePointer, ns, true)
+    return ERRNO_SUCCESS
   }
 
   private fdWrite(fd: number, iovs: number, iovsLength: number, written: number): number {

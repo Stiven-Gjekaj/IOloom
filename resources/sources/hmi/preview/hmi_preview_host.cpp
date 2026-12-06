@@ -368,3 +368,125 @@ HMI_PV_EXPORT("hmi_pv_live_attach")
 int32_t hmi_pv_live_attach(int32_t element, int32_t parent, int32_t parent_kind, int32_t before, int32_t draw_before) {
     return hmi_unit_live_attach(g_unit, element, parent, parent_kind, before, draw_before);
 }
+
+/*
+ * IOloom: live tags. While a PLC runs behind the preview (a debug session on the simulator), the page puts the PLC's
+ * values of the tags into the module and takes the values that screens wrote. Screens then read and write through
+ * hmi_set_tag_access, as on a runtime. Without hmi_pv_tags_live the unit keeps its own variables, as before.
+ */
+namespace {
+
+struct LiveTags {
+    uint8_t *store;    /**< the value of each tag, at offset[tag] */
+    size_t *offset;
+    uint8_t *known;    /**< a value of the tag was put */
+    uint8_t *written;  /**< a screen wrote the tag since the last hmi_pv_tag_writes_done */
+    int32_t *writes;   /**< the tags written, each once, in the order of their first write */
+    int32_t write_count;
+    uint8_t *io;       /**< hmi_pv_tag_io: the value of one tag, as it crosses to and from the page */
+    size_t io_size;
+};
+
+LiveTags g_tags;
+hmi_tag_access_t g_tag_access;
+
+bool valid_tag(int tag) { return g_tags.store && tag >= 0 && tag < hmi_tag_count; }
+
+bool live_read(void *, int tag, void *dest) {
+    if (!valid_tag(tag) || !g_tags.known[tag]) return false;
+    memcpy(dest, g_tags.store + g_tags.offset[tag], hmi_tag_size(tag));
+    return true;
+}
+
+void live_write(void *, int tag, const void *src) {
+    if (!valid_tag(tag)) return;
+    memcpy(g_tags.store + g_tags.offset[tag], src, hmi_tag_size(tag));
+    g_tags.known[tag] = 1;
+    if (g_tags.written[tag]) return;
+    g_tags.written[tag] = 1;
+    g_tags.writes[g_tags.write_count++] = tag;
+}
+
+}  // namespace
+
+HMI_PV_EXPORT("hmi_pv_tag_count") int32_t hmi_pv_tag_count(void) { return hmi_tag_count; }
+
+/** The canonical path of a tag (hmi_tag_t.path), or null for an unknown tag. */
+HMI_PV_EXPORT("hmi_pv_tag_path") const char *hmi_pv_tag_path(int32_t tag) {
+    return tag >= 0 && tag < hmi_tag_count ? hmi_tags[tag].path : nullptr;
+}
+
+/** The ::hmi_tag_type of a tag, or 0 for an unknown tag. */
+HMI_PV_EXPORT("hmi_pv_tag_type") int32_t hmi_pv_tag_type(int32_t tag) {
+    return tag >= 0 && tag < hmi_tag_count ? hmi_tags[tag].type : 0;
+}
+
+/** Bytes a value of the tag takes in hmi_pv_tag_io (hmi_tag_size). */
+HMI_PV_EXPORT("hmi_pv_tag_size") int32_t hmi_pv_tag_size(int32_t tag) {
+    return static_cast<int32_t>(hmi_tag_size(tag));
+}
+
+/** Makes screens read and write the tags the page serves; returns 0, or -1 when memory is short. Once is enough. */
+HMI_PV_EXPORT("hmi_pv_tags_live") int32_t hmi_pv_tags_live(void) {
+    if (g_tags.store) return 0;
+    const int n = hmi_tag_count > 0 ? hmi_tag_count : 1;
+    size_t total = 0, largest = 1;
+    size_t *offset = static_cast<size_t *>(calloc(static_cast<size_t>(n), sizeof(size_t)));
+    if (!offset) return -1;
+    for (int i = 0; i < hmi_tag_count; i++) {
+        const size_t size = hmi_tag_size(i);
+        offset[i] = total;
+        total += (size + 7u) & ~static_cast<size_t>(7u);
+        if (size > largest) largest = size;
+    }
+    LiveTags tags{};
+    tags.offset = offset;
+    tags.store = static_cast<uint8_t *>(calloc(total > 0 ? total : 1, 1));
+    tags.known = static_cast<uint8_t *>(calloc(static_cast<size_t>(n), 1));
+    tags.written = static_cast<uint8_t *>(calloc(static_cast<size_t>(n), 1));
+    tags.writes = static_cast<int32_t *>(calloc(static_cast<size_t>(n), sizeof(int32_t)));
+    tags.io = static_cast<uint8_t *>(calloc(largest, 1));
+    tags.io_size = largest;
+    if (!tags.store || !tags.known || !tags.written || !tags.writes || !tags.io) {
+        free(tags.offset);
+        free(tags.store);
+        free(tags.known);
+        free(tags.written);
+        free(tags.writes);
+        free(tags.io);
+        return -1;
+    }
+    g_tags = tags;
+    g_tag_access = hmi_tag_access_t{live_read, live_write, nullptr, nullptr};
+    hmi_set_tag_access(&g_tag_access);
+    return 0;
+}
+
+/** The buffer one tag value crosses in: the page writes a value here before hmi_pv_tag_put; null before live. */
+HMI_PV_EXPORT("hmi_pv_tag_io") uint8_t *hmi_pv_tag_io(void) { return g_tags.io; }
+
+/** Stores the value in hmi_pv_tag_io as the PLC's value of the tag; returns 0, or -1 for an unknown tag. */
+HMI_PV_EXPORT("hmi_pv_tag_put") int32_t hmi_pv_tag_put(int32_t tag) {
+    if (!valid_tag(tag)) return -1;
+    memcpy(g_tags.store + g_tags.offset[tag], g_tags.io, hmi_tag_size(tag));
+    g_tags.known[tag] = 1;
+    return 0;
+}
+
+/** How many tags screens wrote since the last hmi_pv_tag_writes_done; hmi_pv_tag_write_list lists them. */
+HMI_PV_EXPORT("hmi_pv_tag_write_count") int32_t hmi_pv_tag_write_count(void) { return g_tags.write_count; }
+
+HMI_PV_EXPORT("hmi_pv_tag_write_list") const int32_t *hmi_pv_tag_write_list(void) { return g_tags.writes; }
+
+/** Copies the current value of the tag into hmi_pv_tag_io; returns 0, or -1 for an unknown tag. */
+HMI_PV_EXPORT("hmi_pv_tag_get") int32_t hmi_pv_tag_get(int32_t tag) {
+    if (!valid_tag(tag)) return -1;
+    memcpy(g_tags.io, g_tags.store + g_tags.offset[tag], hmi_tag_size(tag));
+    return 0;
+}
+
+/** Empties the list of written tags, once the page took them. */
+HMI_PV_EXPORT("hmi_pv_tag_writes_done") void hmi_pv_tag_writes_done(void) {
+    for (int32_t i = 0; i < g_tags.write_count; i++) g_tags.written[g_tags.writes[i]] = 0;
+    g_tags.write_count = 0;
+}

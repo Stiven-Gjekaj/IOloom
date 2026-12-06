@@ -681,6 +681,13 @@ const rendererProcessBridge = {
   ): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('debugger:set-variable', variableIndex, force, valueBuffer),
 
+  /** IOloom: a write without a force, as an HMI writes it (DEBUG_SET flag 2). */
+  debuggerWriteVariable: (
+    variableIndex: number,
+    valueBuffer: Uint8Array,
+  ): Promise<{ success: boolean; error?: string }> =>
+    ipcRenderer.invoke('debugger:write-variable', variableIndex, valueBuffer),
+
   debuggerConnect: (): Promise<{ success: boolean; error?: string }> => ipcRenderer.invoke('debugger:connect'),
 
   debuggerDisconnect: (): Promise<{ success: boolean }> => ipcRenderer.invoke('debugger:disconnect'),

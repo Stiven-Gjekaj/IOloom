@@ -468,6 +468,10 @@ const KNOWN_EXCEPTIONS: Record<string, LayerName[]> = {
   // debug session. Pre-existing; it was invisible until `extractImports` learned
   // to read multi-line imports.
   'frontend/components/_organisms/workspace-activity-bar/default.tsx': ['backend-shared'],
+  // IOloom live HMI preview — finds the debug address of each HMI tag with the same resolver that the HMI device
+  // builds use (backend/shared/hmi/artefact/tag-resolver.ts). A second resolver would drift from the one that the
+  // firmware and the Runtime v4 builds use.
+  'ioloom/seams/hmi-live-tags.ts': ['backend-shared'],
   // ---------------------------------------------------------------------------
   // VPP (Vendor Plugin Package) — DOPE-637/638
   //

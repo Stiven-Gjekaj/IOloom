@@ -111,6 +111,8 @@ describe('HMI palette thumbnails', () => {
       setNumber: () => Promise.resolve(true),
       setText: () => Promise.resolve(true),
       change: () => Promise.resolve(null),
+      tags: () => Promise.resolve([]),
+      exchange: () => Promise.resolve([]),
       onStop: () => () => undefined,
       close: () => {
         closed = true
@@ -169,6 +171,8 @@ describe('HMI palette thumbnails', () => {
         setNumber: () => Promise.resolve(false),
         setText: () => Promise.resolve(false),
         change: () => Promise.resolve(null),
+        tags: () => Promise.resolve([]),
+        exchange: () => Promise.resolve([]),
         onStop: () => () => undefined,
         close: () => {
           closed = true

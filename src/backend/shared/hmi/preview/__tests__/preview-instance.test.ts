@@ -65,6 +65,50 @@ describe('HmiPreviewInstance', () => {
     expect(preview.setText(1, 1, 'y')).toBe(false)
   })
 
+  describe('live tags', () => {
+    it('lists the tags of the unit with their paths, types and sizes', async () => {
+      const preview = await HmiPreviewInstance.create(fakeHost(), 16, 8)
+      expect(preview.tags()).toEqual([
+        { tag: 0, path: 'CONFIG0.RES0.INSTANCE0.MAIN.RUN', type: 1, size: 1 },
+        { tag: 1, path: 'CONFIG0.RES0.INSTANCE0.MAIN.GREEN_S', type: 3, size: 2 },
+      ])
+    })
+
+    it('puts the PLC values, which screens then read, and takes what screens wrote, each once', async () => {
+      const preview = await HmiPreviewInstance.create(fakeHost(), 16, 8)
+      expect(preview.exchange([{ tag: 1, bytes: Uint8Array.of(41, 0) }])).toEqual([])
+      preview.key(3)
+      expect(preview.exchange([])).toEqual([
+        { tag: 1, bytes: Uint8Array.of(42, 0) },
+        { tag: 0, bytes: Uint8Array.of(1) },
+      ])
+      expect(preview.exchange([])).toEqual([])
+    })
+
+    it('keeps the write of a screen over a PLC value of the same exchange, which is older', async () => {
+      const preview = await HmiPreviewInstance.create(fakeHost(), 16, 8)
+      preview.exchange([{ tag: 1, bytes: Uint8Array.of(9, 0) }])
+      preview.key(3)
+      expect(preview.exchange([{ tag: 1, bytes: Uint8Array.of(0, 1) }])).toEqual([
+        { tag: 1, bytes: Uint8Array.of(10, 0) },
+        { tag: 0, bytes: Uint8Array.of(1) },
+      ])
+      preview.key(3)
+      expect(preview.exchange([{ tag: 1, bytes: Uint8Array.of(0, 1) }])[0]).toEqual({
+        tag: 1,
+        bytes: Uint8Array.of(11, 0),
+      })
+      preview.exchange([{ tag: 1, bytes: Uint8Array.of(0, 1) }])
+      preview.key(3)
+      expect(preview.exchange([])[0]).toEqual({ tag: 1, bytes: Uint8Array.of(1, 1) })
+    })
+
+    it('refuses a value of a tag the unit does not have', async () => {
+      const preview = await HmiPreviewInstance.create(fakeHost(), 16, 8)
+      expect(() => preview.exchange([{ tag: 5, bytes: Uint8Array.of(1) }])).toThrow('The preview has no tag 5')
+    })
+  })
+
   describe('live elements', () => {
     const element = (overrides: Partial<HmiLiveElement> = {}): HmiLiveElement => ({
       type: 1,

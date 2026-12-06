@@ -1082,6 +1082,7 @@ class MainProcessBridge implements MainIpcModule {
     this.registerHandle('debugger:read-program-st-md5', this.handleReadProgramStMd5)
     this.registerHandle('debugger:get-variables-list', this.handleDebuggerGetVariablesList)
     this.registerHandle('debugger:set-variable', this.handleDebuggerSetVariable)
+    this.registerHandle('debugger:write-variable', this.handleDebuggerWriteVariable)
     this.registerHandle('debugger:connect', this.handleDebuggerConnect)
     this.registerHandle('debugger:disconnect', this.handleDebuggerDisconnect)
     this.registerHandle('device:connect', this.handleDeviceConnect)
@@ -3052,6 +3053,28 @@ class MainProcessBridge implements MainIpcModule {
       )
     } catch (error) {
       logger.error('[IPC Handler] Modbus setVariable error: ' + getErrorMessage(error))
+      return { success: false, error: getErrorMessage(error) }
+    }
+  }
+
+  /** IOloom: writes a value without a force, as an HMI writes it, over a channel that takes a plain write. */
+  handleDebuggerWriteVariable = async (
+    _event: IpcMainInvokeEvent,
+    variableIndex: number,
+    valueBuffer: Uint8Array,
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      return await this.withDebugChannel(
+        'write variable without a force',
+        async (client) => {
+          if (!client.writeVariable) return { success: false, error: 'This target does not take a plain write.' }
+          const result = await client.writeVariable(variableIndex, Buffer.from(valueBuffer))
+          if (result.success) this.deviceSession.noteTraffic()
+          return result
+        },
+        (reason) => ({ success: false, error: reason.error }),
+      )
+    } catch (error) {
       return { success: false, error: getErrorMessage(error) }
     }
   }
