@@ -31,6 +31,12 @@ uses them as they are:
 | Structured Text | Tekst i strukturuar | ST. |
 | Function Block Diagram | Diagramë blloqesh funksionale | FBD. |
 | Sequential Function Chart | Diagramë funksionale sekuenciale | SFC. |
+| Step | Hap | An SFC step. The same word as Open: the context tells which. |
+| Initial Step | Hapi fillestar | |
+| Transition | Tranzicion | An SFC transition. |
+| Jump | Kërcim | An SFC jump to a step. |
+| Action | Veprim | An action of an SFC step. |
+| Qualifier | Cilësori | N, S, R, P, L, D of an SFC action. |
 | Logic gates | Porta logjike | |
 | Truth Table | Tabela e vërtetësisë | |
 | I/O Table | Tabela e hyrjeve dhe daljeve | |
