@@ -204,6 +204,12 @@
       "description": "Përshkrimi",
       "signal": "Sinjal",
       "value": "Vlera"
+    },
+    "mode": {
+      "native": "IOloom ekzekuton binarin e kësaj FMU-je në procesin e vet ndihmës.",
+      "builtin": "IOloom ekzekuton këtë FMU me modelin e brendshëm të FMU-së së referencës {{model}}.",
+      "idle": "Në një sesion korrigjimi, IOloom ekzekuton binarin e kësaj FMU-je për këtë kompjuter në procesin e vet ndihmës.",
+      "idleFallback": "Pa një binar të tillë, ekzekuton modelin e brendshëm të FMU-së së referencës {{model}}."
     }
   },
   "signals": {

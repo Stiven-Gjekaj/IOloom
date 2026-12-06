@@ -1,6 +1,7 @@
 import type { FmuSetup } from '../../model/fmu'
 import { emptySchematic, type Schematic, type Signal } from '../../model/schematic'
 import { fmuTick, fmuView, resetFmus } from '../fmu-run'
+import type { FmuNativeHost } from '../host'
 import type { LiveHost, LiveValue, LiveViewState } from '../live'
 
 const signal = (id: string, name: string, dataType: Signal['dataType'], direction: 'I' | 'Q'): Signal => ({
@@ -98,5 +99,106 @@ describe('fmuTick', () => {
     await fmuTick(schematic([{ ...feedthrough, modelIdentifier: 'Tank' }]), live({}), host, 0.2)
     expect(fmuView.getState().problems.get('f')).toMatch('IOloom cannot run Feedthrough.fmu')
     expect(host.force).not.toHaveBeenCalled()
+  })
+})
+
+describe('fmuTick with the FMU helper', () => {
+  const tank: FmuSetup = { ...feedthrough, id: 'tank', modelIdentifier: 'Tank', token: '{tank}', fileName: 'Tank.fmu' }
+
+  const nativeHost = (
+    tick: FmuNativeHost['tick'],
+    start?: FmuNativeHost['start'],
+  ): FmuNativeHost & Record<string, jest.Mock> =>
+    ({
+      store: jest.fn(async () => undefined),
+      start: jest.fn(start ?? (async () => ({ status: 'ready' as const }))),
+      tick: jest.fn(tick),
+      stop: jest.fn(async () => undefined),
+    }) as never
+
+  it('runs the binary of the FMU in the helper, with the inputs as text and the outputs as values', async () => {
+    const native = nativeHost(async () => ({ time: 0.2, end: false, values: ['2.6', '2.6', '1', '1'] }))
+    await fmuTick(schematic([tank]), live({ SPEED: '2.6', RUN: 'TRUE' }), host, 0.2, native)
+    expect(native.start).toHaveBeenCalledWith(tank)
+    expect(native.tick).toHaveBeenCalledWith(
+      'tank',
+      [
+        { type: 'Real', vr: 7, value: '2.6' },
+        { type: 'Boolean', vr: 27, value: '1' },
+      ],
+      0.2,
+      [
+        { type: 'Real', vr: 7 },
+        { type: 'Real', vr: 8 },
+        { type: 'Boolean', vr: 27 },
+        { type: 'Boolean', vr: 28 },
+      ],
+    )
+    expect(host.force.mock.calls).toEqual([
+      ['Echo', '3'],
+      ['Running', 'TRUE'],
+    ])
+    expect(fmuView.getState().modes.get('tank')).toBe('native')
+  })
+
+  it('runs the built-in model of a Reference FMU when the helper has no binary for this computer', async () => {
+    const native = nativeHost(
+      async () => {
+        throw new Error('no tick')
+      },
+      async () => ({ status: 'unavailable', reason: 'Feedthrough.fmu has no binary for this computer.' }),
+    )
+    await fmuTick(schematic([feedthrough]), live({ SPEED: '1', RUN: 'TRUE' }), host, 0.2, native)
+    expect(fmuView.getState().modes.get('f')).toBe('builtin')
+    expect(fmuView.getState().notes.get('f')).toBe('Feedthrough.fmu has no binary for this computer.')
+    expect(host.force.mock.calls).toEqual([
+      ['Echo', '1'],
+      ['Running', 'TRUE'],
+    ])
+    // With no binary and no built-in model, the FMU does not run, and the page says why.
+    await fmuTick(schematic([{ ...feedthrough, modelIdentifier: 'Tank' }]), live({}), host, 0.2, native)
+    expect(fmuView.getState().problems.get('f')).toMatch(/no binary for this computer\. IOloom cannot run/)
+  })
+
+  it('stops only the FMU whose helper crashes, releases its forces, and keeps the other FMUs', async () => {
+    let crash = false
+    const native = nativeHost(async (id) => {
+      if (id === 'tank' && crash) throw new Error('The FMU stopped: the helper stopped with the signal SIGSEGV.')
+      return { time: 0.2, end: false, values: ['1', '1', '1', '1'] }
+    })
+    const other = { ...tank, id: 'other', links: [{ variable: 'Boolean_output', signalId: 'running' }] }
+    const crashing = { ...tank, links: [{ variable: 'Float64_continuous_output', signalId: 'echo' }] }
+    const s = schematic([crashing, other])
+    await fmuTick(s, live({}), host, 0.2, native)
+    expect(fmuView.getState().forced).toEqual(
+      new Map([
+        ['Echo', '1'],
+        ['Running', 'TRUE'],
+      ]),
+    )
+    crash = true
+    await fmuTick(s, live({}), host, 0.2, native)
+    expect(fmuView.getState().problems.get('tank')).toBe(
+      'The FMU stopped. The FMU stopped: the helper stopped with the signal SIGSEGV.',
+    )
+    expect(host.release.mock.calls).toEqual([['Echo']])
+    expect(fmuView.getState().forced).toEqual(new Map([['Running', 'TRUE']]))
+    expect(native.stop).toHaveBeenCalledWith('tank')
+    // The FMU stays stopped: the next tick does not start it again.
+    await fmuTick(s, live({}), host, 0.2, native)
+    expect(native.start).toHaveBeenCalledTimes(2)
+    expect(fmuView.getState().modes.get('other')).toBe('native')
+    // A restart of the FMUs starts it again.
+    resetFmus()
+    crash = false
+    await fmuTick(s, live({}), host, 0.2, native)
+    expect(fmuView.getState().modes.get('tank')).toBe('native')
+  })
+
+  it('stops each helper when the debug session ends', async () => {
+    const native = nativeHost(async () => ({ time: 0.2, end: false, values: ['0', '0', '0', '0'] }))
+    await fmuTick(schematic([tank]), live({}), host, 0.2, native)
+    await fmuTick(schematic([tank]), live({}, false), host, 0.2, native)
+    expect(native.stop).toHaveBeenCalledWith('tank')
   })
 })

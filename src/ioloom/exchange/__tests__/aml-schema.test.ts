@@ -10,13 +10,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { schematicToAml } from '../aml-export'
-import { projectFixture } from '../test-fixture'
+import { pumpStationFixture } from '../test-fixture'
 
 const xsd = process.env.CAEX_XSD
 
 ;(xsd ? it : it.skip)('writes an AutomationML file that the CAEX 3.0 schema accepts', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'ioloom-aml-')), 'mixer.aml')
-  writeFileSync(file, schematicToAml(projectFixture(), { title: 'Mixer', addressOf: () => '%IX0.0' }))
+  writeFileSync(file, schematicToAml(pumpStationFixture(), { title: 'Pump station', addressOf: () => '%IX0.0' }))
   // xmllint exits with an error and names each fault when the file does not agree with the schema.
   const out = execFileSync('xmllint', ['--noout', '--schema', xsd!, file], { encoding: 'utf8', stdio: 'pipe' })
   expect(out).toBe('')

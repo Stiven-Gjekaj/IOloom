@@ -55,6 +55,7 @@ const configuration: webpack.Configuration = {
     'clang-worker': join(srcPath, 'backend/editor/wasm-toolchain/clang-worker.ts'),
     'simulator-worker': join(srcPath, 'backend/editor/simulator/simulator-worker.ts'),
     'python-worker': join(srcPath, 'backend/editor/python/python-worker.ts'),
+    'fmu-host-utility': join(srcPath, 'ioloom/seams/fmu-host-utility.ts'),
   },
 
   output: {

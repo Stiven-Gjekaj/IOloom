@@ -108,6 +108,7 @@
     "hardenedRuntime": true,
     "entitlements": "assets/entitlements.mac.plist",
     "entitlementsInherit": "assets/entitlements.mac.plist",
+    "signIgnore": ["ioloom-fmu-host$"],
     "gatekeeperAssess": false,
     "artifactName": "${productName}_${version}.${ext}"
   },

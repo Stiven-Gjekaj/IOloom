@@ -1,8 +1,26 @@
 // Seam: the renderer side of the schematic IPC. The preload script exposes it as `window.ioloom.schematic`.
 import type { IpcRenderer, IpcRendererEvent } from 'electron'
 
-import type { ExportKind, ImportKind, OpenedFile } from '../schematic/host'
+import type { FmuSetup } from '../model/fmu'
+import type {
+  ExportKind,
+  FmuGet,
+  FmuSet,
+  FmuStartResult,
+  FmuTickResult,
+  ImportKind,
+  OpenedFile,
+} from '../schematic/host'
+import { FMU_HOST_CHANNELS } from './fmu-host-channels'
 import { SCHEMATIC_CHANNELS } from './schematic-channels'
+
+/** The FMU helper of the main process. Each FMU runs in its own helper process. */
+export interface FmuBridge {
+  store(projectPath: string, fmuId: string, data: Uint8Array): Promise<void>
+  start(projectPath: string, fmu: FmuSetup): Promise<FmuStartResult>
+  tick(fmuId: string, sets: FmuSet[], h: number, gets: FmuGet[]): Promise<FmuTickResult>
+  stop(fmuId: string): Promise<void>
+}
 
 export interface SchematicBridge {
   load(projectPath: string): Promise<Record<string, string>>
@@ -15,6 +33,8 @@ export interface SchematicBridge {
   /** The Undo and Redo of the Edit menu. Gives a function that stops the listener. */
   onUndo(callback: () => void): () => void
   onRedo(callback: () => void): () => void
+  /** The FMU helper. A window with no helper has none. */
+  fmu?: FmuBridge
 }
 
 // The channels of the Edit menu (src/main/menu.ts).
@@ -39,5 +59,13 @@ export function createSchematicBridge(ipc: Pick<IpcRenderer, 'invoke' | 'on' | '
     powerCycle: () => ipc.invoke(SCHEMATIC_CHANNELS.powerCycle) as Promise<boolean>,
     onUndo: (callback) => listen(UNDO, callback),
     onRedo: (callback) => listen(REDO, callback),
+    fmu: {
+      store: (projectPath, fmuId, data) =>
+        ipc.invoke(FMU_HOST_CHANNELS.store, projectPath, fmuId, data) as Promise<void>,
+      start: (projectPath, fmu) => ipc.invoke(FMU_HOST_CHANNELS.start, projectPath, fmu) as Promise<FmuStartResult>,
+      tick: (fmuId, sets, h, gets) =>
+        ipc.invoke(FMU_HOST_CHANNELS.tick, fmuId, sets, h, gets) as Promise<FmuTickResult>,
+      stop: (fmuId) => ipc.invoke(FMU_HOST_CHANNELS.stop, fmuId) as Promise<void>,
+    },
   }
 }

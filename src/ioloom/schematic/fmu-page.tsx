@@ -69,6 +69,8 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
   const problem = useStore(fmuView, (x) => x.problems.get(fmu.id))
   const time = useStore(fmuView, (x) => x.times.get(fmu.id))
   const model = builtinModelName(fmu)
+  const mode = useStore(fmuView, (x) => x.modes.get(fmu.id))
+  const note = useStore(fmuView, (x) => x.notes.get(fmu.id))
   return (
     <section aria-label={`FMU ${fmu.modelName}`} className='border-b border-neutral-200 p-2 dark:border-neutral-800'>
       <div className='flex items-center gap-2'>
@@ -89,9 +91,11 @@ function FmuCard({ fmu, schematic }: { fmu: FmuSetup; schematic: Schematic }): R
         </button>
       </div>
       <p className='font-caption text-[10px] text-neutral-500'>
-        {model
-          ? `IOloom runs this FMU with the built-in model of the Reference FMU ${model}.`
-          : 'IOloom does not run this FMU: it runs only the Reference FMUs. The links save with the project.'}
+        {mode === 'native'
+          ? tr('fmu.mode.native')
+          : mode === 'builtin'
+            ? tr('fmu.mode.builtin', { model: model ?? '' }) + (note ? ` ${note}` : '')
+            : tr('fmu.mode.idle') + (model ? ` ${tr('fmu.mode.idleFallback', { model })}` : '')}
         {time !== undefined ? ` Time ${valueText(time)} s.` : ''}
         {problem ? ` ${problem}` : ''}
       </p>

@@ -1,7 +1,7 @@
 import { hasOpenEditSessions, releaseAllEditSessions } from '@root/backend/editor/edge-edit-sessions'
 import { isWebUrl } from '@root/backend/editor/utils/is-web-url'
 import { i18n } from '@root/frontend/locales/i18n'
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, shell, utilityProcess } from 'electron'
 import Installer from 'electron-devtools-installer'
 import log from 'electron-log'
 import { existsSync } from 'fs'
@@ -29,6 +29,7 @@ import { getEmbeddedFontSet } from '../backend/shared/print/fonts/embedded-font-
 import { preparePythonRuntime } from '../backend/shared/python/prepare-python'
 import { getErrorMessage } from '../frontend/utils/get-error-message'
 import { registerRemoteIoIpc } from '../ioloom/seams/remote-io-main'
+import { fmuHelperPath, registerFmuHostIpc } from '../ioloom/seams/fmu-host-main'
 import { registerSchematicIpc } from '../ioloom/seams/schematic-main'
 import { registerSymbolLibraryIpc } from '../ioloom/seams/symbol-library-main'
 import type { EdgeOAuthProviderId } from '../middleware/shared/ports/edge-account-port'
@@ -428,6 +429,22 @@ const createMainWindow = async () => {
     powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? Promise.resolve(false),
   })
   registerRemoteIoIpc({ ipcMain })
+  // Each FMU runs in its own helper process, which a utility process starts. A fault of an FMU
+  // stops only that FMU.
+  registerFmuHostIpc({
+    ipcMain,
+    helperPath: fmuHelperPath({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      cwd: process.cwd(),
+      platform: process.platform,
+      arch: process.arch,
+    }),
+    fork: () =>
+      utilityProcess.fork(join(__dirname, 'fmu-host-utility.js'), [], {
+        serviceName: 'IOloom FMU helpers',
+      }),
+  })
   registerSymbolLibraryIpc({
     ipcMain,
     dialog,

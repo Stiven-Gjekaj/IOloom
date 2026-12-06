@@ -119,12 +119,18 @@ jobs:
         run: npx ts-node --transpile-only scripts/package-trust/cli.ts cross-seed-check --root "$GITHUB_WORKSPACE"
 
   # =============================================================================
+  # The FMU helper - one build for each of the six targets of the release
+  # =============================================================================
+  fmu-host:
+    uses: ./.github/workflows/build-fmu-host.yml
+
+  # =============================================================================
   # macOS Build - Builds both x64 and arm64
   # =============================================================================
   build-macos:
     runs-on: macos-latest
-    needs: trust-module
-    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos') }}
+    needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
+    if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos') }}
     env:
       OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
       # With no certificate in the secrets, the build is unsigned: electron-builder
@@ -217,6 +223,34 @@ jobs:
           name: trust-module
           path: release/package-trust
 
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-darwin-*
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+
+      # The helper loads the library of an FMU, which another vendor signed or nobody signed. Only
+      # the helper gets the entitlement for that, not the app. electron-builder keeps this
+      # signature: electron-builder.json names the helper in mac.signIgnore.
+      - name: Sign the FMU helper with its own entitlements
+        if: ${{ env.IOLOOM_UNSIGNED_MAC != 'true' }}
+        run: |
+          for arch in arm64 x64; do
+            codesign --force --timestamp --options runtime --entitlements assets/entitlements.fmu-host.plist \
+              --sign "Developer ID Application" "resources/bin/darwin/$arch/ioloom-fmu-host"
+          done
+      # ---- FMU helper (P16), end ----
+
       - name: Build and package
         env:
           CI: 'true'
@@ -262,8 +296,8 @@ jobs:
     # future runner rotation.  Pinning both today is cheaper than
     # debugging the same class of failure again in a few months.
     runs-on: windows-2022
-    needs: trust-module
-    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
+    needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
+    if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
     env:
       OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
@@ -326,6 +360,23 @@ jobs:
           name: trust-module
           path: release/package-trust
 
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-win32-x64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
+
       - name: Build and package
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -364,8 +415,8 @@ jobs:
     # When node-gyp / electron-builder ship a fix we can revert to
     # `windows-latest`.
     runs-on: windows-2022
-    needs: trust-module
-    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
+    needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
+    if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows') }}
     env:
       OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
@@ -428,6 +479,23 @@ jobs:
           name: trust-module
           path: release/package-trust
 
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-win32-arm64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
+
       - name: Build application
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -463,8 +531,8 @@ jobs:
   # =============================================================================
   build-linux-x64:
     runs-on: ubuntu-22.04
-    needs: trust-module
-    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
+    needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
+    if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
     env:
       OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
@@ -539,6 +607,23 @@ jobs:
           name: trust-module
           path: release/package-trust
 
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-linux-x64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
+
       - name: Build and package
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
@@ -565,8 +650,8 @@ jobs:
   # =============================================================================
   build-linux-arm64:
     runs-on: ubuntu-24.04-arm
-    needs: trust-module
-    if: ${{ !cancelled() && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
+    needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
+    if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
     env:
       OPENPLC_RELEASE_BUILD: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release_mode) && '1' || '' }}
     steps:
@@ -624,6 +709,23 @@ jobs:
         with:
           name: trust-module
           path: release/package-trust
+
+      # ---- FMU helper (P16), begin. Keep this block whole when the job changes. ----
+      # The helper comes from the fmu-host job. An artifact does not keep the mode of a file.
+      - name: Download the FMU helper
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmu-host-linux-arm64
+          path: ${{ runner.temp }}/fmu-host
+
+      - name: Put the FMU helper into resources/bin
+        shell: bash
+        run: |
+          for d in "$RUNNER_TEMP"/fmu-host/fmu-host-*; do
+            n="${d##*/fmu-host-}"; target="resources/bin/${n%-*}/${n##*-}"
+            mkdir -p "$target" && cp "$d"/ioloom-fmu-host* "$target"/ && chmod +x "$target"/ioloom-fmu-host*
+          done
+      # ---- FMU helper (P16), end ----
 
       - name: Build application
         env:
@@ -686,6 +788,8 @@ jobs:
           rm -rf artifacts/release-files
           # A release-mode run also has the trust module, which is not a release file.
           rm -rf artifacts/trust-module
+          # The FMU helpers (P16) are inside the installers, not release files of their own.
+          rm -rf artifacts/fmu-host-*
           mkdir release-files
           find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
             -exec mv -n {} release-files/ \;

@@ -127,6 +127,11 @@ jobs:
   exchange:
     uses: ./.github/workflows/ci-exchange.yml
 
+  fmu-host:
+    uses: ./.github/workflows/build-fmu-host.yml
+    with:
+      test: true
+
   hmi-core:
     uses: ./.github/workflows/ci-hmi-core.yml
 

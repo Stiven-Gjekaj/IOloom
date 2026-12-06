@@ -137,3 +137,47 @@ export function projectFixture(): Schematic {
     ],
   }
 }
+
+/**
+ * The project with a tank of a pump station: two pumps, a demand profile, the feedback of a pump,
+ * a flow switch, a low level switch with a normally closed contact, and a transmitter with a live
+ * zero.
+ */
+export function pumpStationFixture(): Schematic {
+  const s = projectFixture()
+  const [card, button, terminal, lamp] = s.devices
+  return {
+    ...s,
+    tanks: [
+      ...s.tanks,
+      {
+        id: 'tank-pump',
+        name: 'Wet well',
+        capacity: 5000,
+        initial: 1200.5,
+        fillRate: 12.5,
+        drainRate: 8,
+        fillDeviceIds: [lamp.id],
+        drainDeviceIds: [button.id, terminal.id],
+        demand: {
+          steps: [
+            { from: 0, flow: 2 },
+            { from: 60, flow: 7.5 },
+          ],
+          repeat: 120,
+        },
+        switches: [
+          { deviceId: card.id, at: 20, below: true, contact: 'NC' },
+          { deviceId: terminal.id, at: 95, contact: 'NO' },
+          { deviceId: lamp.id, at: 50 },
+        ],
+        feedbacks: [
+          { deviceId: card.id, of: button.id },
+          { deviceId: lamp.id, of: terminal.id },
+        ],
+        flowSwitchIds: [terminal.id],
+        transmitter: { deviceId: card.id, min: 5530, max: 27648 },
+      },
+    ],
+  }
+}

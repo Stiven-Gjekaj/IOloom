@@ -3,7 +3,7 @@
 import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
-import { DEVICES_FILE, ROOT_FILE, SCHEMATIC_FOLDER, SIGNALS_FILE } from '../model/schematic'
+import { DEVICES_FILE, fmuPath, ROOT_FILE, SCHEMATIC_FOLDER, SIGNALS_FILE } from '../model/schematic'
 
 /** The folders that hold one file for each sheet, each symbol, each tank of the plant, and each FMU. */
 const LISTS = ['sheets', 'symbols', 'plant', 'fmu'] as const
@@ -73,6 +73,29 @@ export async function writeSchematicFolder(projectPath: string, files: Record<st
     for (const name of await readdir(join(root, list))) {
       const rel = `${list}/${name}`
       if (isSchematicPath(rel) && !(rel in files)) await rm(join(root, list, name))
+      // The copy of an FMU goes with the file of its setup.
+      if (list === 'fmu' && /^[A-Za-z0-9_-]+\.fmu$/.test(name) && !(rel.replace(/\.fmu$/, '.json') in files))
+        await rm(join(root, list, name))
     }
   }
+}
+
+/** The path of the copy of an FMU in a project folder: `ioloom/fmu/<id>.fmu`, next to its setup. */
+export const fmuFilePath = (projectPath: string, fmuId: string): string =>
+  join(
+    projectPath,
+    SCHEMATIC_FOLDER,
+    ...fmuPath(fmuId)
+      .replace(/\.json$/, '.fmu')
+      .split('/'),
+  )
+
+/**
+ * Writes the copy of an FMU into the project folder. The FMU helper runs the binary from this copy.
+ * The next save of the schematic removes it when the project has no setup of the FMU.
+ */
+export async function writeFmuFile(projectPath: string, fmuId: string, data: Uint8Array): Promise<void> {
+  if (!(data instanceof Uint8Array)) throw new Error('The FMU must be bytes.')
+  await mkdir(join(await projectRoot(projectPath), SCHEMATIC_FOLDER, 'fmu'), { recursive: true })
+  await writeFile(fmuFilePath(projectPath, fmuId), data)
 }

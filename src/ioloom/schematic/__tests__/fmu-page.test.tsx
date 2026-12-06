@@ -34,6 +34,12 @@ const host = (file: OpenedFile | null): SchematicHost => ({
   saveExport: jest.fn(async () => null),
   pdfFont: async () => undefined,
   openImport: jest.fn(async () => file),
+  fmu: {
+    store: jest.fn(async () => undefined),
+    start: jest.fn(),
+    tick: jest.fn(),
+    stop: jest.fn(),
+  },
 })
 
 beforeAll(() => {
@@ -64,10 +70,18 @@ describe('the FMU page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Import FMU' }))
     })
     expect(h.openImport).toHaveBeenCalledWith(['fmu'])
+    // The project keeps a copy of the FMU for the FMU helper.
+    const id = schematicStore.getState().history.present.fmus![0].id
+    expect(h.fmu!.store).toHaveBeenCalledWith(id, expect.any(Uint8Array))
     expect(screen.getByText('Imported Feedthrough.fmu: 2 inputs, 1 outputs, 1 parameters.')).toBeTruthy()
     const card = screen.getByRole('region', { name: 'FMU Feedthrough' })
     expect(within(card).getByText(/binaries for linux64/)).toBeTruthy()
-    expect(within(card).getByText(/built-in model of the Reference FMU Feedthrough/)).toBeTruthy()
+    expect(
+      within(card).getByText(/runs the binary of this FMU for this computer in its own helper process/),
+    ).toBeTruthy()
+    expect(
+      within(card).getByText(/With no such binary, it runs the built-in model of the Reference FMU Feedthrough/),
+    ).toBeTruthy()
     expect(within(card).getAllByRole('row')).toHaveLength(5)
     expect(screen.getByRole('tab', { name: 'FMU (1)' }).getAttribute('aria-selected')).toBe('true')
   })

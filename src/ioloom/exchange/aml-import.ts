@@ -255,11 +255,44 @@ export function amlToSchematic(xml: string): AmlImport {
     const switches: Tank['switches'] = []
     for (let n = 1; interfaceOf(e, `Switch${n}`); n++) {
       const deviceId = device(`Switch${n}`)
-      const at = finite(attributes(interfaceOf(e, `Switch${n}`)!).get('At'))
-      if (deviceId) switches.push({ deviceId, at })
+      const sa = attributes(interfaceOf(e, `Switch${n}`)!)
+      const below = sa.get('Below')
+      const contact = sa.get('Contact')
+      if (deviceId)
+        switches.push({
+          deviceId,
+          at: finite(sa.get('At')),
+          ...(below === 'true' || below === 'false' ? { below: below === 'true' } : {}),
+          ...(contact === 'NO' || contact === 'NC' ? { contact } : {}),
+        })
     }
+    const feedbacks: NonNullable<Tank['feedbacks']> = []
+    for (let n = 1; interfaceOf(e, `Feedback${n}`); n++) {
+      const deviceId = device(`Feedback${n}`)
+      const of = device(`Feedback${n}Of`)
+      if (deviceId && of) feedbacks.push({ deviceId, of })
+    }
+    const flowSwitchIds: string[] = []
+    for (let n = 1; interfaceOf(e, `FlowSwitch${n}`); n++) {
+      const d = device(`FlowSwitch${n}`)
+      if (d) flowSwitchIds.push(d)
+    }
+    // The demand profile: a nested attribute with the repeat time and one attribute for each step.
+    const demandAttribute = list(e.Attribute).find((x) => str(x['@Name']) === 'Demand')
+    const demand: Tank['demand'] = demandAttribute
+      ? {
+          steps: list(demandAttribute.Attribute)
+            .filter((x) => /^Step\d+$/.test(str(x['@Name'])))
+            .map((x) => {
+              const sa = attributes(x)
+              return { from: finite(sa.get('From')), flow: finite(sa.get('Flow')) }
+            }),
+          repeat: finite(attributes(demandAttribute).get('Repeat')),
+        }
+      : undefined
     const transmitter = interfaceOf(e, 'Transmitter')
     const transmitterDevice = device('Transmitter')
+    const min = transmitter ? attributes(transmitter).get('Min') : undefined
     // The keys are in the order of the tank file, so that a save gives the same text.
     const tank: Tank = {
       id: id(e),
@@ -270,9 +303,18 @@ export function amlToSchematic(xml: string): AmlImport {
       drainRate: finite(a.get('DrainRate')),
       fillDeviceIds: devicesOf('Fill'),
       drainDeviceIds: devicesOf('Drain'),
+      ...(demand ? { demand } : {}),
       switches,
+      ...(feedbacks.length > 0 ? { feedbacks } : {}),
+      ...(flowSwitchIds.length > 0 ? { flowSwitchIds } : {}),
       ...(transmitter && transmitterDevice
-        ? { transmitter: { deviceId: transmitterDevice, max: finite(attributes(transmitter).get('Max'), 1) } }
+        ? {
+            transmitter: {
+              deviceId: transmitterDevice,
+              ...(min !== undefined ? { min: finite(min) } : {}),
+              max: finite(attributes(transmitter).get('Max'), 1),
+            },
+          }
         : {}),
     }
     s.tanks.push(tank)

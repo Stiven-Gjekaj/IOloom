@@ -5,7 +5,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { isSchematicPath, readSchematicFolder, writeSchematicFolder } from '../schematic-folder'
+import {
+  fmuFilePath,
+  isSchematicPath,
+  readSchematicFolder,
+  writeFmuFile,
+  writeSchematicFolder,
+} from '../schematic-folder'
 
 let project: string
 beforeEach(() => {
@@ -52,6 +58,27 @@ describe('the schematic folder', () => {
     expect(existsSync(join(project, 'ioloom', 'sheets', 'b.json'))).toBe(false)
     expect(existsSync(join(project, 'ioloom', 'fmu', 'f1.json'))).toBe(false)
     expect(existsSync(join(project, 'ioloom', 'plant', 't1.json'))).toBe(false)
+  })
+
+  it('keeps the copy of an FMU while the project has its setup, and removes it after', async () => {
+    await writeFmuFile(project, 'f-1', new Uint8Array([80, 75]))
+    expect(readFileSync(fmuFilePath(project, 'f-1'))).toEqual(Buffer.from([80, 75]))
+    expect(fmuFilePath(project, 'f-1')).toBe(join(project, 'ioloom', 'fmu', 'f-1.fmu'))
+    await writeSchematicFolder(project, { 'ioloom.json': 'r', 'fmu/f-1.json': 'f' })
+    expect(existsSync(fmuFilePath(project, 'f-1'))).toBe(true)
+    // The copy is not a schematic file: a read does not give it.
+    expect(Object.keys(await readSchematicFolder(project))).toEqual(['ioloom.json', 'fmu/f-1.json'])
+    await writeSchematicFolder(project, { 'ioloom.json': 'r' })
+    expect(existsSync(fmuFilePath(project, 'f-1'))).toBe(false)
+  })
+
+  it('writes the copy of an FMU only into a project folder', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'ioloom-other-'))
+    try {
+      await expect(writeFmuFile(other, 'f', new Uint8Array([1]))).rejects.toThrow('no project.json')
+    } finally {
+      rmSync(other, { recursive: true, force: true })
+    }
   })
 
   it('keeps a file of the user in the folder that is not a schematic file', async () => {

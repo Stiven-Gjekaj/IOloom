@@ -6,6 +6,7 @@ import { useDebugger } from '../../middleware/shared/providers'
 import { SchematicEditor } from '../schematic/editor'
 import type { SchematicHost } from '../schematic/host'
 import { schematicStore } from '../schematic/store'
+import { createFmuNativeHost } from './fmu-native-host'
 import { createProgramHost } from './program-host'
 import { createLiveHost } from './schematic-live'
 import type {} from './symbol-library-preload'
@@ -25,6 +26,7 @@ export function SchematicEditorTab(): ReactElement | null {
             openImport: (kinds) => bridge.openImport(kinds),
             program: createProgramHost(store),
             live: createLiveHost(store, debuggerPort),
+            ...(bridge.fmu ? { fmu: createFmuNativeHost(bridge.fmu) } : {}),
             powerCycle: () => bridge.powerCycle(),
           }
         : null,
