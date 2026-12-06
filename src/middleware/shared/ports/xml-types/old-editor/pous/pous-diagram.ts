@@ -12,12 +12,15 @@ const pousSchema = z.object({
       '@name': z.string(),
       '@pouType': z.enum(['program', 'function', 'functionBlock']),
       interface: interfaceXMLSchema,
+      /** The named actions of an SFC POU (TC6 `actions`). */
+      actions: z.record(z.string(), z.unknown()).optional(),
       body: z.object({
         IL: ilXMLSchema.optional(),
         ST: stXMLSchema.optional(),
         LD: ladderXMLSchema.optional(),
         FBD: fbdXMLSchema.optional(),
-        SFC: z.string().optional(),
+        /** The TC6 SFC objects, by element name (see xml-generator/old-editor/language/sfc-xml.ts). */
+        SFC: z.record(z.string(), z.unknown()).optional(),
       }),
       documentation: z
         .object({

@@ -1,4 +1,5 @@
 import type { PLCPou, PLCVariable, PouType } from '../../../middleware/shared/ports/types'
+import { isSfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import { parseIecStringToVariables } from '../generate-iec-string-to-variables'
 import { getLanguageFromExtension } from './pou-file-extensions'
 import { blankTrivia } from './variable-declarations'
@@ -45,13 +46,21 @@ const formatParseError = (message: string, lineNumber?: number): string => {
  * `value.rung.nodes`. Checking here keeps the failure nameable, and at the one
  * place that already owns "is this POU readable at all".
  */
-export const isGraphicalBodyShape = (value: unknown, language: 'ld' | 'fbd'): boolean => {
+export const isGraphicalBodyShape = (value: unknown, language: 'ld' | 'fbd' | 'sfc'): boolean => {
   if (typeof value !== 'object' || value === null) return false
+  if (language === 'sfc') return isSfcChart(value)
   if (language === 'ld') return 'rungs' in value && Array.isArray(value.rungs)
   if (!('rung' in value)) return false
   const rung = value.rung
   if (typeof rung !== 'object' || rung === null) return false
   return 'nodes' in rung && Array.isArray(rung.nodes)
+}
+
+/** What a graphical body of the language must hold, for an error text. */
+export const graphicalBodyShapeText = (language: 'ld' | 'fbd' | 'sfc'): string => {
+  if (language === 'ld') return 'expected an object with a "rungs" array'
+  if (language === 'fbd') return 'expected an object with a "rung" object holding a "nodes" array'
+  return 'expected an SFC chart with "elements", "links" and "actions" arrays'
 }
 
 /**
@@ -621,16 +630,11 @@ export const parseGraphicalPouFromString = (content: string, language: string, t
     // matters here more than usual: on an unrecoverable POU this text is the
     // Console line that explains why the project opened empty.
     // Narrowing (not `as`) gives TypeScript the literal union for free.
-    if ((language === 'ld' || language === 'fbd') && !isGraphicalBodyShape(parsedBody, language)) {
-      throw new Error(
-        formatParseError(
-          `Invalid graphical body shape: ${
-            language === 'ld'
-              ? 'expected an object with a "rungs" array'
-              : 'expected an object with a "rung" object holding a "nodes" array'
-          }`,
-        ),
-      )
+    if (
+      (language === 'ld' || language === 'fbd' || language === 'sfc') &&
+      !isGraphicalBodyShape(parsedBody, language)
+    ) {
+      throw new Error(formatParseError(`Invalid graphical body shape: ${graphicalBodyShapeText(language)}`))
     }
 
     // returnType is guaranteed non-empty for functions (validated above)
@@ -646,7 +650,7 @@ export const parseGraphicalPouFromString = (content: string, language: string, t
         variables,
       },
       body: {
-        language: language as 'ld' | 'fbd',
+        language: language as 'ld' | 'fbd' | 'sfc',
         value: parsedBody,
       },
       documentation,

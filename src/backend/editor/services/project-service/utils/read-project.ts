@@ -142,7 +142,7 @@ function readAndParseFile(filePath: string, fileName: string, schema: ZodTypeAny
 /**
  * Valid POU file extensions (text-based and JSON for backward compatibility)
  */
-const VALID_POU_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.py', '.cpp', '.json']
+const VALID_POU_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.sfc', '.py', '.cpp', '.json']
 
 /**
  * Helper function to detect POU type from the file path
@@ -246,7 +246,7 @@ function createFallbackPou(content: string, language: string, pouType: string, p
     } else {
       bodyValue = remainingContent.slice(bodyStartIndex).trim()
     }
-  } else if (language === 'ld' || language === 'fbd') {
+  } else if (language === 'ld' || language === 'fbd' || language === 'sfc') {
     const endKeywords = {
       program: 'END_PROGRAM',
       function: 'END_FUNCTION',
@@ -287,10 +287,10 @@ function createFallbackPou(content: string, language: string, pouType: string, p
       type: 'function',
       data: {
         ...commonData,
-        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
         returnType: 'BOOL',
         body: {
-          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
           value: bodyValue,
         },
       },
@@ -300,9 +300,9 @@ function createFallbackPou(content: string, language: string, pouType: string, p
       type: 'function-block',
       data: {
         ...commonData,
-        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
         body: {
-          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
           value: bodyValue,
         },
       },
@@ -312,9 +312,9 @@ function createFallbackPou(content: string, language: string, pouType: string, p
       type: 'program',
       data: {
         ...commonData,
-        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+        language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
         body: {
-          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd',
+          language: language as 'st' | 'il' | 'python' | 'cpp' | 'ld' | 'fbd' | 'sfc',
           value: bodyValue,
         },
       },
@@ -352,7 +352,7 @@ function readAndParsePouFile(filePath: string, fileName: string): PLCPou {
       pou = parseTextualPouFromString(fileContent, language, pouType) as unknown as PLCPou
     } else if (language === 'python' || language === 'cpp') {
       pou = parseHybridPouFromString(fileContent, language, pouType) as unknown as PLCPou
-    } else if (language === 'ld' || language === 'fbd') {
+    } else if (language === 'ld' || language === 'fbd' || language === 'sfc') {
       pou = parseGraphicalPouFromString(fileContent, language, pouType) as unknown as PLCPou
     } else {
       throw new Error(`Unsupported language: ${language}`)

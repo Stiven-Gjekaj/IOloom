@@ -1,4 +1,5 @@
 import type { PLCDataType } from '../../../../middleware/shared/ports/types'
+import { createInitialSfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 import type { EditorModel } from '../editor'
 import type { PouDTO } from '../project'
 
@@ -14,7 +15,9 @@ export function createPouObject({ type, name, language }: PouProps): PouDTO {
       ? { language, value: { name, rungs: [] } }
       : language === 'fbd'
         ? { language, value: { name, rung: { comment: '', edges: [], nodes: [] } } }
-        : { language, value: '' }
+        : language === 'sfc'
+          ? { language, value: createInitialSfcChart(name) }
+          : { language, value: '' }
 
   switch (type) {
     case 'function':

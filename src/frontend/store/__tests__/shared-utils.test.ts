@@ -1,3 +1,4 @@
+import { createInitialSfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import {
   createDatatypeObject,
   createEditorObjectForDatatype,
@@ -60,10 +61,13 @@ describe('shared/utils', () => {
       })
     })
 
-    it('creates a program with SFC language and empty string body', () => {
+    it('creates a program with SFC language and a chart with one initial step', () => {
       const result = createPouObject({ type: 'program', name: 'SfcProg', language: 'sfc' })
       expect(result.type).toBe('program')
-      expect(result.data.body).toEqual({ language: 'sfc', value: '' })
+      expect(result.data.body).toEqual({ language: 'sfc', value: createInitialSfcChart('SfcProg') })
+      expect(createInitialSfcChart('SfcProg').elements).toEqual([
+        expect.objectContaining({ type: 'step', initial: true }),
+      ])
     })
 
     it('creates a function with returnType defaulting to BOOL', () => {

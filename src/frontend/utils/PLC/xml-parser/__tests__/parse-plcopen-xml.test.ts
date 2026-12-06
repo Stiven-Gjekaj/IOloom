@@ -494,12 +494,10 @@ describe('parsePlcopenXml — dialect scope', () => {
   </instances>
 </project>`
 
-  it('produces a warning (does not throw) for an SFC body', () => {
+  it('reads an empty SFC body as an empty chart', () => {
     const result = parsePlcopenXml(baseXml('<SFC/>'))
-    expect(result.projectData.pous.map((p) => p.name)).toEqual(['unsupported'])
-    expect(result.warnings).toEqual([
-      'POU "unsupported": Sequential Function Chart is not supported, so the POU came in as ST with its SFC body in a comment',
-    ])
+    expect(result.projectData.pous.map((p) => [p.name, p.body.language])).toEqual([['unsupported', 'sfc']])
+    expect(result.warnings).toEqual([])
   })
 
   it('produces a warning (does not throw) for a body shape outside the old-editor dialect', () => {

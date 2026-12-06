@@ -1,3 +1,4 @@
+import { createInitialSfcChart } from '../../../../middleware/shared/utils/sfc/schema'
 /**
  * Tests for the pure file-content authoring used by both the
  * Electron and (future) web editor backends when a new project or
@@ -113,9 +114,14 @@ describe('buildProjectFileContent', () => {
         })
       })
 
-      it('seeds an empty textual body for ST/IL/SFC projects', () => {
+      it('seeds an empty textual body for ST/IL projects', () => {
         const il = buildProjectFileContent({ name: 'P', type: 'plc-project', language: 'il', time: 'T#20ms' })
         expect(il.pous[0].data.body).toEqual({ language: 'il', value: '' })
+      })
+
+      it('seeds a chart with one initial step for SFC projects', () => {
+        const sfc = buildProjectFileContent({ name: 'P', type: 'plc-project', language: 'sfc', time: 'T#20ms' })
+        expect(sfc.pous[0].data.body).toEqual({ language: 'sfc', value: createInitialSfcChart('main') })
       })
     })
   })

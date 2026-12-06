@@ -1,0 +1,73 @@
+{
+  "elements": {
+    "step": "Hap",
+    "transition": "Tranzicion",
+    "jump": "Kërcim",
+    "selection-divergence": "Degëzim alternativ",
+    "selection-convergence": "Bashkim alternativ",
+    "simultaneous-divergence": "Degëzim paralel",
+    "simultaneous-convergence": "Bashkim paralel"
+  },
+  "add": {
+    "step": "Shto një hap pas elementit të zgjedhur",
+    "transition": "Shto një tranzicion pas elementit të zgjedhur",
+    "jump": "Shto një kërcim pas elementit të zgjedhur",
+    "selection-divergence": "Shto një degëzim alternativ pas hapit të zgjedhur",
+    "selection-convergence": "Shto bashkimin e një degëzimi alternativ",
+    "simultaneous-divergence": "Shto një degëzim paralel pas tranzicionit të zgjedhur",
+    "simultaneous-convergence": "Shto bashkimin e një degëzimi paralel"
+  },
+  "hint": "Zgjidh një element, pastaj shto elementin pas tij. Tërhiq nga një pikë te një pikë për ta lidhur.",
+  "properties": "Vetitë",
+  "remove": "Hiq",
+  "invalidIdentifier": "Përdor shkronja, shifra dhe nënvija të vetme. Fillo me një shkronjë.",
+  "connectRefused": "Këta elementë nuk mund të lidhen",
+  "pasteFailed": "Kujtesa nuk mban elementë SFC",
+  "noPou": "POU-ja nuk ekziston.",
+  "jumpTo": "Kërce te hapi {{step}}",
+  "legacy": {
+    "message": "Ky trup SFC vjen nga një version më i vjetër dhe nuk është diagramë.",
+    "start": "Zëvendësoje me një diagramë të re"
+  },
+  "step": {
+    "title": "Hap",
+    "name": "Emri",
+    "nameTaken": "Një hap tjetër ka këtë emër.",
+    "initial": "Hapi fillestar",
+    "actions": "Veprimet",
+    "qualifier": "Cilësori",
+    "actionName": "Veprim",
+    "actionNameHint": "Variabël BOOL ose veprim me emër",
+    "duration": "Koha",
+    "durationHint": "Shkruaj një kohë si T#5s.",
+    "addAction": "Shto një veprim"
+  },
+  "qualifiers": {
+    "N": "N: aktiv sa është aktiv hapi",
+    "S": "S: vendos, mbetet aktiv deri te një R",
+    "R": "R: rivendos një veprim që vendosi S",
+    "P": "P: aktiv për një cikël kur fillon hapi",
+    "L": "L: aktiv për një kohë, jo më gjatë se hapi",
+    "D": "D: aktiv pas një kohe, sa është aktiv hapi"
+  },
+  "transition": {
+    "title": "Tranzicion",
+    "condition": "Kushti (ST)",
+    "empty": "Shkruaj një kusht.",
+    "help": "Një shprehje BOOL në Tekst të strukturuar, për shembull X0 AND NOT LS1, ose Hap.T >= T#5s."
+  },
+  "jump": {
+    "title": "Kërcim",
+    "target": "Shko te hapi"
+  },
+  "branch": {
+    "count": "Numri i degëve"
+  },
+  "namedActions": {
+    "title": "Veprimet me emër",
+    "help": "Një hap ekzekuton trupin ST të një veprimi me emër nëpërmjet një veprimi me të njëjtin emër. Zgjidh një element për ta ndryshuar.",
+    "name": "Emri i veprimit",
+    "body": "Trupi i veprimit (ST)",
+    "add": "Shto një veprim me emër"
+  }
+}

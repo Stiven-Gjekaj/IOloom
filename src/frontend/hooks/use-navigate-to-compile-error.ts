@@ -36,6 +36,8 @@
 import type { StructuredCompileError } from '@root/middleware/shared/ports/types'
 import { useCallback } from 'react'
 
+import { generateSfcSt, sfcElementAtLine } from '../../middleware/shared/utils/sfc/generate-st'
+import { isSfcChart } from '../../middleware/shared/utils/sfc/schema'
 import { useOpenPLCStore } from '../store'
 import type { TabsProps } from '../store/slices/tabs'
 import { CreateEditorObjectFromTab } from '../store/slices/tabs/utils'
@@ -46,6 +48,23 @@ import { CreateEditorObjectFromTab } from '../store/slices/tabs/utils'
  *  body-line path. */
 const GRAPHICAL_LANGUAGES = new Set(['ld', 'fbd', 'sfc'])
 
+/**
+ * The chart element of a compile error in an SFC POU: the element of the body line, or the
+ * element that owns the generated variable of a declaration error.
+ */
+export function sfcElementOfError(body: unknown, err: StructuredCompileError): string | undefined {
+  if (!isSfcChart(body)) return undefined
+  const result = generateSfcSt(body)
+  if (err.section === 'body' && err.bodyLine !== undefined && err.bodyLine > 0) {
+    return sfcElementAtLine(result, err.bodyLine)
+  }
+  if (err.variableName) {
+    const name = err.variableName.toUpperCase()
+    return result.variables.find((variable) => variable.name.toUpperCase() === name)?.elementId
+  }
+  return undefined
+}
+
 export function useNavigateToCompileError(): (err: StructuredCompileError) => void {
   const pous = useOpenPLCStore((s) => s.project.data.pous)
   const updateTabs = useOpenPLCStore((s) => s.tabsActions.updateTabs)
@@ -55,6 +74,7 @@ export function useNavigateToCompileError(): (err: StructuredCompileError) => vo
   const getEditorFromEditors = useOpenPLCStore((s) => s.editorActions.getEditorFromEditors)
   const setEditorCursor = useOpenPLCStore((s) => s.editorActions.setEditorCursor)
   const updateModelVariablesForName = useOpenPLCStore((s) => s.editorActions.updateModelVariablesForName)
+  const setEditorGraphicalFocus = useOpenPLCStore((s) => s.editorActions.setEditorGraphicalFocus)
 
   return useCallback(
     (err: StructuredCompileError): void => {
@@ -89,6 +109,14 @@ export function useNavigateToCompileError(): (err: StructuredCompileError) => vo
       }
       setEditor(model)
       setSelectedTab(pou.name)
+
+      // SFC: each line of the ST of a chart names the element that it comes from, so the
+      // chart can select the step or the transition of the error.
+      if (language === 'sfc') {
+        const elementId = sfcElementOfError(pou.body.value, err)
+        if (elementId) setEditorGraphicalFocus(pou.name, { nodeId: elementId })
+        return
+      }
 
       // Graphical languages: opening the tab is the whole story.  The
       // user will land on the diagram view — synthesized ST line
@@ -142,6 +170,7 @@ export function useNavigateToCompileError(): (err: StructuredCompileError) => vo
       getEditorFromEditors,
       setEditorCursor,
       updateModelVariablesForName,
+      setEditorGraphicalFocus,
     ],
   )
 }

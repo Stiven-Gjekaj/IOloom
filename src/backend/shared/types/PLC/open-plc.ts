@@ -16,6 +16,7 @@ import { zodFBDFlowSchema, zodLadderFlowSchema } from '../../../../middleware/sh
 import { baseTypeSchema } from '../../../../middleware/shared/ports/plc-schemas'
 import type { ImageTableKey } from '../../../../middleware/shared/utils/io-image/tables'
 import { IMAGE_TABLES } from '../../../../middleware/shared/utils/io-image/tables'
+import { sfcChartSchema } from '../../../../middleware/shared/utils/sfc/schema'
 
 type BaseType = z.infer<typeof baseTypeSchema>
 
@@ -197,7 +198,8 @@ const bodySchema = z.discriminatedUnion('language', [
   }),
   z.object({
     language: z.literal('sfc'),
-    value: z.string(),
+    // A chart. A project of an older version can hold a string here: it still loads.
+    value: z.union([sfcChartSchema, z.string()]),
   }),
   z.object({
     language: z.literal('fbd'),

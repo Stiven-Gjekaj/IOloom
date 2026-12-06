@@ -22,6 +22,7 @@ import { directAddresses } from '../../middleware/shared/utils/direct-addresses'
 import { globalVariableListExternals } from './debug-global-variable-lists'
 import { buildGlobalCompositeKey, resolveDebugKey } from './debug-variable-finder'
 import { edgeTriggerInstanceName, edgeTriggerTypeForVariant } from './PLC/edge-trigger-instance'
+import { sfcChartOf, sfcWatchedNames } from './sfc/debug'
 
 /**
  * Minimal state shape required by the debug polling filter.
@@ -361,6 +362,13 @@ function computeVisibleVariableKeys(
     collectFbdVisibleKeys(state, makeKey, addLeavesWithPrefix, keys)
   } else if (language === 'st' || language === 'il') {
     collectStIlVisibleKeys(currentPou, makeKey, addLeavesWithPrefix, keys)
+  } else if (language === 'sfc') {
+    // The chart shows the active steps and the condition of each transition.
+    const chart = sfcChartOf(currentPou)
+    for (const watched of chart ? sfcWatchedNames(chart) : []) {
+      const key = makeKey(watched.name)
+      if (key) keys.add(key)
+    }
   }
 
   return keys

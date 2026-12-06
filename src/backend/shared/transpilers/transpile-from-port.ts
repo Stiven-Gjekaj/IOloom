@@ -18,7 +18,9 @@ import type {
   PLCVariableType,
   VariableClass,
 } from '../../../middleware/shared/ports/types'
+import { isSfcChart, type SfcChart } from '../../../middleware/shared/utils/sfc/schema'
 import { withDirectAddressVariables } from './direct-addresses'
+import { lowerSfcPou, withSfcStepType } from './st-transpiler/sfc'
 import type {
   TranspileBody,
   TranspileBodyLanguage,
@@ -43,7 +45,10 @@ export function fromPortShape(data: PLCProjectData): TranspileProject {
   // A direct address in a body (`%QX0.0 := %IX0.0;`) becomes a hidden located variable: see `./direct-addresses`.
   return withDirectAddressVariables({
     pous: data.pous.map((pou) => withGlobalListExternals(projectPou(pou), lists)),
-    dataTypes: [...(data.dataTypes ?? []).map(projectDataType), ...lists.map(globalListStruct)],
+    dataTypes: withSfcStepType(
+      [...(data.dataTypes ?? []).map(projectDataType), ...lists.map(globalListStruct)],
+      data.pous.some((pou) => isSfcBody(pou.body)),
+    ),
     configuration: {
       tasks: (resource?.tasks ?? []).map(projectTask),
       instances: (resource?.instances ?? []).map(projectInstance),
@@ -94,7 +99,7 @@ function withGlobalListExternals(pou: TranspilePou, lists: PLCGlobalVariableList
 
 function projectPou(pou: PLCPou): TranspilePou {
   const variables = (pou.interface?.variables ?? []).map(projectVariable)
-  return {
+  const projected: TranspilePou = {
     name: pou.name,
     pouType: pou.pouType,
     documentation: pou.documentation ?? '',
@@ -110,6 +115,11 @@ function projectPou(pou: PLCPou): TranspilePou {
     },
     body: projectBody(pou.body),
   }
+  return isSfcBody(pou.body) ? lowerSfcPou(projected, pou.body.value) : projected
+}
+
+function isSfcBody(body: PLCBody): body is { language: 'sfc'; value: SfcChart } {
+  return normalizeLanguage(body.language) === 'sfc' && isSfcChart(body.value)
 }
 
 function projectBody(body: PLCBody): TranspileBody {
@@ -125,8 +135,8 @@ function projectBody(body: PLCBody): TranspileBody {
     case 'fbd':
       return { language: 'fbd', value: projectFbdBody(body.value) }
     case 'sfc':
-      // SFC is not ported yet: ST passthrough so legacy fixtures do not crash the transpiler.
-      return { language: 'st', value: String(body.value ?? '') }
+      // A chart becomes ST in `projectPou`. A string is the body of an older version: ST as it is.
+      return { language: 'st', value: isSfcChart(body.value) ? '' : String(body.value ?? '') }
   }
 }
 

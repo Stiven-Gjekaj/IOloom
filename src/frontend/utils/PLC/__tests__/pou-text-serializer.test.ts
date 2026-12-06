@@ -225,7 +225,7 @@ describe('serializeGraphicalPouToString', () => {
 
   it('throws for unsupported language', () => {
     const pou = makeStPou({ body: { language: 'st', value: '' } })
-    expect(() => serializeGraphicalPouToString(pou)).toThrow('only supports LD and FBD')
+    expect(() => serializeGraphicalPouToString(pou)).toThrow('only supports LD, FBD and SFC')
   })
 })
 
@@ -272,8 +272,14 @@ describe('serializePouToText', () => {
     expect(result).toContain('PROGRAM Main')
   })
 
+  it('dispatches SFC to serializeGraphicalPouToString', () => {
+    const chart = { name: 'Main', elements: [], links: [], actions: [] }
+    const pou = makeStPou({ body: { language: 'sfc' as 'st', value: chart as unknown as string } })
+    expect(serializePouToText(pou)).toContain('"elements": []')
+  })
+
   it('throws for unsupported language', () => {
-    const pou = makeStPou({ body: { language: 'sfc' as 'st', value: '' } })
+    const pou = makeStPou({ body: { language: 'other' as 'st', value: '' } })
     expect(() => serializePouToText(pou)).toThrow('Unsupported language')
   })
 })

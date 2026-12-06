@@ -89,16 +89,11 @@ const RemoteDeviceProtocolSources = [
   { value: 'profinet', label: 'PROFINET', disabled: true },
 ] as const
 
-{
-  /** TODO: Need to be implemented - Sequential Functional Chart and Functional Block Diagram */
-}
-
 const getBlockedLanguageStyle = (isBlocked: boolean) =>
   isBlocked ? 'hover:bg-white dark:hover:bg-neutral-950 cursor-not-allowed pointer-events-none opacity-30' : ''
 
 const BlockedLanguagesStyles = {
-  'Sequential Functional Chart':
-    'hover:bg-white dark:hover:bg-neutral-950 cursor-not-allowed pointer-events-none opacity-30',
+  'Sequential Functional Chart': '',
   'Functional Block Diagram': '',
   'Ladder Diagram': '',
   'Structured Text': '',

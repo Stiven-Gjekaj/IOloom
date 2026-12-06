@@ -8,6 +8,7 @@ import {
   detectLanguageFromExtension,
   extractDocumentation,
   extractVariablesSection,
+  graphicalBodyShapeText,
   isGraphicalBodyShape,
   matchPouHeader,
   parseGraphicalPouFromString,
@@ -181,7 +182,7 @@ function createFallbackPou(content: string, language: string, pouType: string, p
 
   const header = matchPouHeader(remainingContent, pouType)
   const endKeyword = POU_END_KEYWORDS[pouType]
-  const isGraphical = language === 'ld' || language === 'fbd'
+  const isGraphical = language === 'ld' || language === 'fbd' || language === 'sfc'
   const section = extractVariablesSection(
     remainingContent,
     header ? header.text.length : 0,
@@ -195,7 +196,7 @@ function createFallbackPou(content: string, language: string, pouType: string, p
   // 2. Extract body content
   let bodyValue: unknown
 
-  if (language === 'ld' || language === 'fbd') {
+  if (language === 'ld' || language === 'fbd' || language === 'sfc') {
     const endRegex = new RegExp(`\\b${endKeyword}\\b`, 'i')
     const endMatch = remainingContent.slice(bodyStartIndex).search(endRegex)
     const bodyContent =
@@ -208,17 +209,13 @@ function createFallbackPou(content: string, language: string, pouType: string, p
       // `JSON.parse` and only fail later, deep in a consumer.
       if (!isGraphicalBodyShape(bodyValue, language)) {
         throw new SyntaxError(
-          `body is not a valid ${language.toUpperCase()} diagram (expected ${
-            language === 'ld'
-              ? 'an object with a "rungs" array'
-              : 'an object with a "rung" object holding a "nodes" array'
-          })`,
+          `body is not a valid ${language.toUpperCase()} diagram (${graphicalBodyShapeText(language)})`,
         )
       }
     } catch (bodyErr) {
       throw new UnrecoverablePouError(
         bodyErr instanceof Error ? bodyErr.message : String(bodyErr),
-        `${pouName}${language === 'ld' ? '.ld' : '.fbd'}`,
+        `${pouName}.${language}`,
       )
     }
   } else if (language === 'st' || language === 'il' || language === 'python' || language === 'cpp') {
@@ -330,7 +327,7 @@ function parsePouFile(
       return parseTextualPouFromString(file.content, language, pouType)
     } else if (language === 'python' || language === 'cpp') {
       return parseHybridPouFromString(file.content, language, pouType)
-    } else if (language === 'ld' || language === 'fbd') {
+    } else if (language === 'ld' || language === 'fbd' || language === 'sfc') {
       return parseGraphicalPouFromString(file.content, language, pouType)
     }
   } catch (err) {

@@ -234,7 +234,7 @@ class ProjectService {
     }
     error?: { title: string; description: string }
   }> {
-    const VALID_POU_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.py', '.cpp', '.json']
+    const VALID_POU_EXTENSIONS = ['.st', '.il', '.ld', '.fbd', '.sfc', '.py', '.cpp', '.json']
 
     try {
       await promises.access(projectPath)
