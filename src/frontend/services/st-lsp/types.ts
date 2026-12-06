@@ -79,6 +79,16 @@ export const RESOURCE_GLOBALS_URI = 'inmemory://globals/__resource__.st'
  */
 export const GLOBAL_VARIABLE_LISTS_URI = 'inmemory://globals/__lists__.st'
 
+/**
+ * URI for the synthesized direct-address document (roadmap P12): a bare top-level `VAR_GLOBAL` with the hidden
+ * variable of each direct address that an ST body uses, for example `_IX0_0 : BOOL;`.
+ *
+ * The POU documents name these variables in place of the addresses, as the compile path does. The name has the same
+ * length as the address, so a diagnostic stays on the text the user typed. The declarations have no `AT`: the
+ * language server only needs the names and the types, and an `AT` could collide with an address the user declares.
+ */
+export const DIRECT_ADDRESSES_URI = 'inmemory://globals/__addresses__.st'
+
 /** Public service the rest of the renderer talks to. */
 export interface StLspService {
   /**

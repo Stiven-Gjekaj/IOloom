@@ -14,6 +14,7 @@ import { createEditorEsiAdapter } from './adapters/editor/esi-adapter'
 import { createEditorEtherCATDiagnosticsAdapter } from './adapters/editor/ethercat-diagnostics-adapter'
 import { createEditorEtherCATScanAdapter } from './adapters/editor/ethercat-scan-adapter'
 import { createEditorHmiPreviewAdapter } from './adapters/editor/hmi-preview-adapter'
+import { createEditorLanguageAdapter } from './adapters/editor/language-adapter'
 import { createEditorLibraryAdapter } from './adapters/editor/library-adapter'
 import { createEditorNavigationAdapter } from './adapters/editor/navigation-adapter'
 import { openFetchedProject } from './adapters/editor/open-fetched-project'
@@ -101,6 +102,7 @@ export function createEditorPorts(store: OpenPLCStore): PlatformPorts {
     appUpdate: createEditorAppUpdateAdapter(),
     autosave: createEditorAutosaveAdapter(),
     courseMode: createEditorCourseModeAdapter(),
+    language: createEditorLanguageAdapter(),
     uiZoom: createEditorUiZoomAdapter(),
     ai: createEditorAIAdapter({
       isFeatureEnabled: true,

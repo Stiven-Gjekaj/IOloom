@@ -12,6 +12,7 @@ import type { EsiPort } from '../ports/esi-port'
 import type { EtherCATDiagnosticsPort } from '../ports/ethercat-diagnostics-port'
 import type { EtherCATScanPort } from '../ports/ethercat-scan-port'
 import type { HmiPreviewPort } from '../ports/hmi-preview-port'
+import type { LanguagePort } from '../ports/language-port'
 import type { LibraryPort } from '../ports/library-port'
 import type { NavigationPort } from '../ports/navigation-port'
 import type { OrchestratorPort } from '../ports/orchestrator-port'
@@ -62,6 +63,8 @@ export interface PlatformPorts {
   autosave?: AutosavePort
   // Desktop only: the course mode setting. Absent on web, where course mode stays off.
   courseMode?: CourseModePort
+  // Desktop only: the language of the interface. Absent on web, where the interface stays in English.
+  language?: LanguagePort
   // Desktop only: the zoom of the whole window. Absent on web, where the browser has its own zoom.
   uiZoom?: UiZoomPort
   runtimeProvisioning?: RuntimeProvisioningPort

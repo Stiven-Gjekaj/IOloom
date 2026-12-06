@@ -1,0 +1,202 @@
+{
+  "formatVersion": 1,
+  "manifest": {
+    "name": "ioloom-bcd",
+    "version": "1.0.0",
+    "namespace": "ioloom_bcd",
+    "functions": [
+      {
+        "name": "DINT_TO_BCD_DWORD",
+        "returnType": "DWORD",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "DINT",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "DWORD_BCD_TO_DINT",
+        "returnType": "DINT",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "DWORD",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "INT_TO_BCD_WORD",
+        "returnType": "WORD",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "INT",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "WORD_BCD_TO_INT",
+        "returnType": "INT",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "WORD",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "SINT_TO_BCD_BYTE",
+        "returnType": "BYTE",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "SINT",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "BYTE_BCD_TO_SINT",
+        "returnType": "SINT",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "BYTE",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "INT_TO_BCD",
+        "returnType": "WORD",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "INT",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "BCD_TO_INT",
+        "returnType": "INT",
+        "parameters": [
+          {
+            "name": "IN",
+            "type": "WORD",
+            "direction": "input"
+          }
+        ]
+      }
+    ],
+    "functionBlocks": [],
+    "interfaces": [],
+    "types": [],
+    "globals": [],
+    "headers": [],
+    "isBuiltin": false,
+    "sourceFiles": [
+      "bcd.st"
+    ]
+  },
+  "chunks": [
+    {
+      "name": "DINT_TO_BCD_DWORD",
+      "kind": "function",
+      "header": "IEC_DWORD DINT_TO_BCD_DWORD(IEC_DINT IN);",
+      "cpp": "IEC_DWORD DINT_TO_BCD_DWORD([[maybe_unused]] IEC_DINT IN) {\n    IEC_DWORD DINT_TO_BCD_DWORD_result;\n    IEC_DINT REST;\n    IEC_INT SHIFT;\n    IEC_DWORD RESULT;\n    if (iec_bool_or(IN < 0, IN > 99999999)) {\n        DINT_TO_BCD_DWORD_result = 0xFFFFFFFF;\n        return DINT_TO_BCD_DWORD_result;\n    }\n    REST = IN;\n    RESULT = 0;\n    SHIFT = 0;\n    while (REST > 0) {\n        RESULT = (RESULT) | (SHL(TO_DWORD(REST % 10), SHIFT));\n        REST = REST / 10;\n        SHIFT = SHIFT + 4;\n    }\n    DINT_TO_BCD_DWORD_result = RESULT;\n    return DINT_TO_BCD_DWORD_result;\n}\n",
+      "deps": []
+    },
+    {
+      "name": "DWORD_BCD_TO_DINT",
+      "kind": "function",
+      "header": "IEC_DINT DWORD_BCD_TO_DINT(IEC_DWORD IN);",
+      "cpp": "IEC_DINT DWORD_BCD_TO_DINT([[maybe_unused]] IEC_DWORD IN) {\n    IEC_DINT DWORD_BCD_TO_DINT_result;\n    IEC_DWORD REST;\n    IEC_DINT DIGIT;\n    IEC_DINT FACTOR;\n    IEC_DINT RESULT;\n    IEC_INT I;\n    REST = IN;\n    RESULT = 0;\n    FACTOR = 1;\n    for (I = 1; I <= 8; I++) {\n        DIGIT = TO_DINT((REST) & (0xF));\n        if (DIGIT > 9) {\n            DWORD_BCD_TO_DINT_result = -1;\n            return DWORD_BCD_TO_DINT_result;\n        }\n        RESULT = RESULT + DIGIT * FACTOR;\n        FACTOR = FACTOR * 10;\n        REST = SHR(REST, 4);\n    }\n    DWORD_BCD_TO_DINT_result = RESULT;\n    return DWORD_BCD_TO_DINT_result;\n}\n",
+      "deps": []
+    },
+    {
+      "name": "INT_TO_BCD_WORD",
+      "kind": "function",
+      "header": "IEC_WORD INT_TO_BCD_WORD(IEC_INT IN);",
+      "cpp": "IEC_WORD INT_TO_BCD_WORD([[maybe_unused]] IEC_INT IN) {\n    IEC_WORD INT_TO_BCD_WORD_result;\n    if (iec_bool_or(IN < 0, IN > 9999)) {\n        INT_TO_BCD_WORD_result = 0xFFFF;\n    } else {\n        INT_TO_BCD_WORD_result = TO_WORD(DINT_TO_BCD_DWORD(TO_DINT(IN)));\n    }\n    return INT_TO_BCD_WORD_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "DINT_TO_BCD_DWORD"
+        }
+      ]
+    },
+    {
+      "name": "WORD_BCD_TO_INT",
+      "kind": "function",
+      "header": "IEC_INT WORD_BCD_TO_INT(IEC_WORD IN);",
+      "cpp": "IEC_INT WORD_BCD_TO_INT([[maybe_unused]] IEC_WORD IN) {\n    IEC_INT WORD_BCD_TO_INT_result;\n    WORD_BCD_TO_INT_result = TO_INT(DWORD_BCD_TO_DINT(TO_DWORD(IN)));\n    return WORD_BCD_TO_INT_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "DWORD_BCD_TO_DINT"
+        }
+      ]
+    },
+    {
+      "name": "SINT_TO_BCD_BYTE",
+      "kind": "function",
+      "header": "IEC_BYTE SINT_TO_BCD_BYTE(IEC_SINT IN);",
+      "cpp": "IEC_BYTE SINT_TO_BCD_BYTE([[maybe_unused]] IEC_SINT IN) {\n    IEC_BYTE SINT_TO_BCD_BYTE_result;\n    if (iec_bool_or(IN < 0, IN > 99)) {\n        SINT_TO_BCD_BYTE_result = 0xFF;\n    } else {\n        SINT_TO_BCD_BYTE_result = TO_BYTE(DINT_TO_BCD_DWORD(TO_DINT(IN)));\n    }\n    return SINT_TO_BCD_BYTE_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "DINT_TO_BCD_DWORD"
+        }
+      ]
+    },
+    {
+      "name": "BYTE_BCD_TO_SINT",
+      "kind": "function",
+      "header": "IEC_SINT BYTE_BCD_TO_SINT(IEC_BYTE IN);",
+      "cpp": "IEC_SINT BYTE_BCD_TO_SINT([[maybe_unused]] IEC_BYTE IN) {\n    IEC_SINT BYTE_BCD_TO_SINT_result;\n    BYTE_BCD_TO_SINT_result = TO_SINT(DWORD_BCD_TO_DINT(TO_DWORD(IN)));\n    return BYTE_BCD_TO_SINT_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "DWORD_BCD_TO_DINT"
+        }
+      ]
+    },
+    {
+      "name": "INT_TO_BCD",
+      "kind": "function",
+      "header": "IEC_WORD INT_TO_BCD(IEC_INT IN);",
+      "cpp": "IEC_WORD INT_TO_BCD([[maybe_unused]] IEC_INT IN) {\n    IEC_WORD INT_TO_BCD_result;\n    INT_TO_BCD_result = INT_TO_BCD_WORD(IN);\n    return INT_TO_BCD_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "INT_TO_BCD_WORD"
+        }
+      ]
+    },
+    {
+      "name": "BCD_TO_INT",
+      "kind": "function",
+      "header": "IEC_INT BCD_TO_INT(IEC_WORD IN);",
+      "cpp": "IEC_INT BCD_TO_INT([[maybe_unused]] IEC_WORD IN) {\n    IEC_INT BCD_TO_INT_result;\n    BCD_TO_INT_result = WORD_BCD_TO_INT(IN);\n    return BCD_TO_INT_result;\n}\n",
+      "deps": [
+        {
+          "library": "ioloom-bcd",
+          "name": "WORD_BCD_TO_INT"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "sources": [
+    {
+      "fileName": "bcd.st",
+      "source": "(* IEC 61131-3 BCD conversion functions.\n   A BCD value holds one decimal digit in each group of 4 bits: 80 is 16#80.\n   A value out of range gives all bits 1 in the BCD result.\n   A BCD value with a digit larger than 9 gives -1. *)\n\nFUNCTION DINT_TO_BCD_DWORD : DWORD\n  VAR_INPUT\n    IN : DINT;\n  END_VAR\n  VAR\n    rest : DINT;\n    shift : INT;\n    result : DWORD;\n  END_VAR\n  IF IN < 0 OR IN > 99999999 THEN\n    DINT_TO_BCD_DWORD := 16#FFFFFFFF;\n    RETURN;\n  END_IF;\n  rest := IN;\n  result := 0;\n  shift := 0;\n  WHILE rest > 0 DO\n    result := result OR SHL(DINT_TO_DWORD(rest MOD 10), shift);\n    rest := rest / 10;\n    shift := shift + 4;\n  END_WHILE;\n  DINT_TO_BCD_DWORD := result;\nEND_FUNCTION\n\nFUNCTION DWORD_BCD_TO_DINT : DINT\n  VAR_INPUT\n    IN : DWORD;\n  END_VAR\n  VAR\n    rest : DWORD;\n    digit : DINT;\n    factor : DINT;\n    result : DINT;\n    i : INT;\n  END_VAR\n  rest := IN;\n  result := 0;\n  factor := 1;\n  FOR i := 1 TO 8 DO\n    digit := DWORD_TO_DINT(rest AND 16#F);\n    IF digit > 9 THEN\n      DWORD_BCD_TO_DINT := -1;\n      RETURN;\n    END_IF;\n    result := result + digit * factor;\n    factor := factor * 10;\n    rest := SHR(rest, 4);\n  END_FOR;\n  DWORD_BCD_TO_DINT := result;\nEND_FUNCTION\n\nFUNCTION INT_TO_BCD_WORD : WORD\n  VAR_INPUT\n    IN : INT;\n  END_VAR\n  IF IN < 0 OR IN > 9999 THEN\n    INT_TO_BCD_WORD := 16#FFFF;\n  ELSE\n    INT_TO_BCD_WORD := DWORD_TO_WORD(DINT_TO_BCD_DWORD(INT_TO_DINT(IN)));\n  END_IF;\nEND_FUNCTION\n\nFUNCTION WORD_BCD_TO_INT : INT\n  VAR_INPUT\n    IN : WORD;\n  END_VAR\n  WORD_BCD_TO_INT := DINT_TO_INT(DWORD_BCD_TO_DINT(WORD_TO_DWORD(IN)));\nEND_FUNCTION\n\nFUNCTION SINT_TO_BCD_BYTE : BYTE\n  VAR_INPUT\n    IN : SINT;\n  END_VAR\n  IF IN < 0 OR IN > 99 THEN\n    SINT_TO_BCD_BYTE := 16#FF;\n  ELSE\n    SINT_TO_BCD_BYTE := DWORD_TO_BYTE(DINT_TO_BCD_DWORD(SINT_TO_DINT(IN)));\n  END_IF;\nEND_FUNCTION\n\nFUNCTION BYTE_BCD_TO_SINT : SINT\n  VAR_INPUT\n    IN : BYTE;\n  END_VAR\n  BYTE_BCD_TO_SINT := DINT_TO_SINT(DWORD_BCD_TO_DINT(BYTE_TO_DWORD(IN)));\nEND_FUNCTION\n\n(* The short names that CODESYS, Machine Expert and IEC 61131-3 edition 2 use. *)\n\nFUNCTION INT_TO_BCD : WORD\n  VAR_INPUT\n    IN : INT;\n  END_VAR\n  INT_TO_BCD := INT_TO_BCD_WORD(IN);\nEND_FUNCTION\n\nFUNCTION BCD_TO_INT : INT\n  VAR_INPUT\n    IN : WORD;\n  END_VAR\n  BCD_TO_INT := WORD_BCD_TO_INT(IN);\nEND_FUNCTION\n"
+    }
+  ]
+}

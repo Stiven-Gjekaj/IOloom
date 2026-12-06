@@ -1,5 +1,6 @@
 import * as PrimitiveDropdown from '@radix-ui/react-dropdown-menu'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useCapabilities, useDevice, useProject, useSystem, useWindow } from '../../middleware/shared/providers'
 import { DocumentationIcon } from '../assets/icons/interface/Documentation'
@@ -22,6 +23,7 @@ import { useOpenPLCStore } from '../store'
 const DOCUMENTATION_URL = 'https://edge.autonomylogic.com/docs'
 
 const StartScreen = () => {
+  const { t } = useTranslation('ui')
   const [searchFilterValue, setSearchFilterProps] = useState<string>('')
   // Held here because the bar orders both lists below it, not just the local one.
   const [orderBy, setOrderBy] = useState<ProjectOrder>('Recent')
@@ -120,14 +122,14 @@ const StartScreen = () => {
         <MenuRoot>
           <MenuSection id='1'>
             <MenuItem onClick={() => handleCreateProject()}>
-              <PlusIcon className='stroke-white' /> New Project
+              <PlusIcon className='stroke-white' /> {t('start.newProject')}
             </MenuItem>
             <PrimitiveDropdown.Root>
               {/* `Button` does not forward a ref, and Radix anchors the menu on the ref; the div is that anchor. */}
               <PrimitiveDropdown.Trigger asChild>
                 <div className='w-fit'>
                   <MenuItem ghosted>
-                    <FolderIcon /> Open
+                    <FolderIcon /> {t('start.open')}
                   </MenuItem>
                 </div>
               </PrimitiveDropdown.Trigger>
@@ -141,20 +143,20 @@ const StartScreen = () => {
                   onSelect={() => void handleOpenProject()}
                   className='cursor-pointer select-none rounded px-3 py-2 outline-none hover:bg-neutral-50 focus:bg-neutral-100 dark:hover:bg-neutral-800 dark:focus:bg-neutral-800'
                 >
-                  Local project…
+                  {t('start.localProject')}
                 </PrimitiveDropdown.Item>
                 <PrimitiveDropdown.Item
                   disabled={!canOpenFromCloud}
                   onSelect={() => setOpenCloudOpen(true)}
                   className='cursor-pointer select-none rounded px-3 py-2 outline-none hover:bg-neutral-50 focus:bg-neutral-100 data-[disabled]:cursor-default data-[disabled]:opacity-50 dark:hover:bg-neutral-800 dark:focus:bg-neutral-800'
                 >
-                  Autonomy Edge project…
+                  {t('start.edgeProject')}
                 </PrimitiveDropdown.Item>
               </PrimitiveDropdown.Content>
             </PrimitiveDropdown.Root>
             <MenuItem ghosted onClick={handleOpenDocumentation}>
               {/* `shrink-0`: this label is the longest in the menu, and a flex row squeezed the icon to zero width. */}
-              <DocumentationIcon className='shrink-0' /> Documentation
+              <DocumentationIcon className='shrink-0' /> {t('start.documentation')}
             </MenuItem>
             {/* Above the divider with the actions; the account is not on the way out. */}
             <StartAccountSection />
@@ -164,7 +166,7 @@ const StartScreen = () => {
               <MenuDivider />
               <MenuSection id='2'>
                 <MenuItem onClick={handleExitAppRequest} ghosted>
-                  <StickArrowIcon className='rotate-180 stroke-brand' /> Exit
+                  <StickArrowIcon className='rotate-180 stroke-brand' /> {t('start.exit')}
                 </MenuItem>
               </MenuSection>
             </>

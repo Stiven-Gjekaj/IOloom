@@ -1,23 +1,14 @@
 {
   "displayName": "src",
   "rootDir": ".",
-  "roots": [
-    "<rootDir>/src"
-  ],
+  "roots": ["<rootDir>/src"],
   "setupFiles": [
     "<rootDir>/src/jest-platform-globals.ts",
-    "<rootDir>/src/jest-vi-shim.ts"
+    "<rootDir>/src/jest-vi-shim.ts",
+    "<rootDir>/src/jest-i18n.ts"
   ],
-  "moduleDirectories": [
-    "node_modules"
-  ],
-  "moduleFileExtensions": [
-    "js",
-    "json",
-    "jsx",
-    "ts",
-    "tsx"
-  ],
+  "moduleDirectories": ["node_modules"],
+  "moduleFileExtensions": ["js", "json", "jsx", "ts", "tsx"],
   "moduleNameMapper": {
     "^@root/(.*)$": "<rootDir>/src/$1",
     "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "<rootDir>/configs/mocks/fileMock.js",
@@ -30,10 +21,7 @@
   "testEnvironmentOptions": {
     "url": "http://localhost/"
   },
-  "testMatch": [
-    "<rootDir>/src/**/?(*.)+(spec|test).(ts|tsx)",
-    "<rootDir>/src/**/__tests__/**/*.(ts|tsx)"
-  ],
+  "testMatch": ["<rootDir>/src/**/?(*.)+(spec|test).(ts|tsx)", "<rootDir>/src/**/__tests__/**/*.(ts|tsx)"],
   "testPathIgnorePatterns": [
     "/node_modules/",
     "src/frontend/utils/__tests__/notify-no-write-permission.test.ts",
@@ -48,6 +36,7 @@
     "src/backend/shared/runtime-provisioning/__tests__/fixtures/",
     "src/backend/editor/runtime-provisioning/__tests__/fixtures/",
     "src/frontend/services/__tests__/fixtures/",
+    "src/ioloom/program/__tests__/fixtures/",
     "src/backend/shared/wasm-toolchain/__tests__/fixtures/",
     "src/backend/shared/hmi/unit/__tests__/fixtures/",
     "src/backend/shared/hmi/preview/__tests__/fixtures/",
@@ -56,9 +45,7 @@
     "src/backend/editor/package-trust/__tests__/fixtures/",
     "src/__tests__/release/helpers/"
   ],
-  "transformIgnorePatterns": [
-    "node_modules/(?!strucpp)"
-  ],
+  "transformIgnorePatterns": ["node_modules/(?!strucpp)"],
   "transform": {
     "\\.(ts|tsx|js|jsx)$": [
       "ts-jest",
@@ -84,12 +71,7 @@
     "!src/jest-vi-shim.ts"
   ],
   "coverageDirectory": "coverage/src",
-  "coverageReporters": [
-    "text",
-    "text-summary",
-    "lcov",
-    "json-summary"
-  ],
+  "coverageReporters": ["text", "text-summary", "lcov", "json-summary"],
   "coverageThreshold": {
     "src/frontend/store/slices/": {
       "branches": 0,

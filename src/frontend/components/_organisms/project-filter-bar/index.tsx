@@ -1,5 +1,6 @@
 import * as PrimitiveDropdown from '@radix-ui/react-dropdown-menu'
 import { ReactNode, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ArrowIcon } from '../../../assets/icons/interface/Arrow'
 import { MagnifierIcon } from '../../../assets/icons/interface/Magnifier'
@@ -20,6 +21,7 @@ interface ProjectFilterBarProps {
 }
 
 const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValue, setOrderBy }): ReactNode => {
+  const { t } = useTranslation('ui')
   const {
     workspace: { recent },
     workspaceActions: { setRecent },
@@ -60,7 +62,7 @@ const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValu
       >
         <div id='project-filter-dropdown-label'>
           <span className='cursor-default whitespace-nowrap font-caption text-base font-normal text-neutral-700 dark:text-neutral-500'>
-            Order by
+            {t('start.orderBy')}
           </span>
         </div>
         <PrimitiveDropdown.Root>
@@ -71,7 +73,7 @@ const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValu
               className='group flex h-full w-full max-w-28 flex-1 items-center justify-around rounded-md'
             >
               <span className='whitespace-nowrap font-caption text-base font-normal text-black dark:text-white'>
-                {projectFilter}
+                {projectFilter === 'Name' ? t('start.orderName') : t('start.orderRecent')}
               </span>
               <ArrowIcon
                 size='md'
@@ -99,7 +101,7 @@ const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValu
               }}
               className='select-none bg-white outline-none hover:cursor-pointer hover:bg-neutral-50 aria-selected:bg-neutral-100 dark:bg-neutral-900 hover:dark:bg-neutral-700 dark:aria-selected:bg-neutral-800'
             >
-              <span>Recent</span>
+              <span>{t('start.orderRecent')}</span>
             </PrimitiveDropdown.Item>
             <PrimitiveDropdown.Item
               id='project-filter-dropdown-item-name'
@@ -109,7 +111,7 @@ const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValu
               }}
               className='select-none bg-white outline-none hover:cursor-pointer hover:bg-neutral-50 aria-selected:bg-neutral-100 dark:bg-neutral-900 hover:dark:bg-neutral-700 dark:aria-selected:bg-neutral-800'
             >
-              <span>Name</span>
+              <span>{t('start.orderName')}</span>
             </PrimitiveDropdown.Item>
           </PrimitiveDropdown.Content>
         </PrimitiveDropdown.Root>
@@ -124,7 +126,7 @@ const ProjectFilterBar: React.FC<ProjectFilterBarProps> = ({ setSearchFilterValu
         <InputWithRef
           id='project-filter-search-input'
           type='text'
-          placeholder='Search for a project'
+          placeholder={t('start.search')}
           className='h-full w-full bg-inherit text-black outline-none placeholder:select-none placeholder:font-caption placeholder:font-normal dark:text-white'
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchFilterValue(e.target.value)}
         />

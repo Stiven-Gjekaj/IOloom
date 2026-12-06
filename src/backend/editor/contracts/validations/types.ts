@@ -32,6 +32,8 @@ const StoreSchema = z.object({
   course_mode: z.boolean(),
   // The zoom factor of the editor window, from 0.5 to 2. 1 by default.
   ui_zoom: z.number(),
+  // The language of the user interface: 'en' or 'sq'. English by default.
+  language: z.string(),
 })
 
 export { StoreSchema, ThemeSchema }

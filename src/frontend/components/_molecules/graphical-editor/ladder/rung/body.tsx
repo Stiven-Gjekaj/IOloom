@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { PLCVariable } from '../../../../../../middleware/shared/ports/types'
 import {
@@ -148,6 +149,7 @@ const rungDebugStatesEqual = (previous: RungDebugStates | null, next: RungDebugS
   mapsEqual(previous.nodeInputStates, next.nodeInputStates)
 
 export const RungBody = ({ rung, className, nodeDivergences = [], isDebuggerActive = false }: RungBodyProps) => {
+  const { t } = useTranslation('ui')
   const store = useOpenPLCStoreApi()
   const pouName = useBoundPou()
   const editor = useBoundEditorModel()
@@ -888,8 +890,8 @@ export const RungBody = ({ rung, className, nodeDivergences = [], isDebuggerActi
     const node = rung.nodes.find((candidate) => candidate.id === elementMenu?.nodeId)
     if (node === undefined || (node.type !== 'contact' && node.type !== 'coil')) return []
     const current = typeof node.data.variant === 'string' ? node.data.variant : 'default'
-    return ELEMENT_MODIFIERS[node.type].map(({ variant, label }) => ({
-      label,
+    return ELEMENT_MODIFIERS[node.type].map(({ variant }) => ({
+      label: t(`ladderMenu.${node.type}.${variant}` as 'ladderMenu.contact.default'),
       shortcut: variant === current ? '✓' : '',
       onSelect: () => {
         if (variant === current) return

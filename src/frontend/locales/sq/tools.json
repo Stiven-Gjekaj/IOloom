@@ -1,0 +1,37 @@
+{
+  "common": {
+    "close": "Mbyll",
+    "tabName": "Mjete"
+  },
+  "menuToolbar": {
+    "title": "Shiriti i menysë",
+    "new": "I ri",
+    "open": "Hap",
+    "save": "Ruaj",
+    "saveAs": "Ruaj si...",
+    "print": "Printo",
+    "undo": "Zhbëj",
+    "redo": "Ribëj",
+    "cut": "Prit",
+    "copy": "Kopjo",
+    "paste": "Ngjit",
+    "search": "Kërko në projekt",
+    "fullScreen": "Ekran i plotë ose jo",
+    "toggleTheme": "Pamje e errët ose e çelët"
+  },
+  "statusToolbar": {
+    "title": "Shiriti i gjendjes",
+    "startSimulation": "Nis simulimin e PLC-së",
+    "generateProgram": "Gjenero programin për OpenPLC Runtime",
+    "transferProgram": "Transfero programin në PLC"
+  },
+  "editorToolbar": {
+    "title": "Shiriti i redaktorit",
+    "select": "Zgjidh një objekt",
+    "move": "Lëviz pamjen",
+    "comment": "Krijo një koment të ri",
+    "variable": "Krijo një variabël të re",
+    "block": "Krijo një bllok të ri",
+    "connection": "Krijo një lidhje të re"
+  }
+}

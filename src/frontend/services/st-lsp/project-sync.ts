@@ -43,8 +43,10 @@ import {
 import { serializePouSignatureToSTWithBodyOffset } from '../../utils/PLC/pou-signature-serializer'
 import { serializeResourceGlobalsToST } from '../../utils/PLC/resource-globals-serializer'
 import { deleteBodyLineOffset, setBodyLineOffset } from '../lsp-shared/body-offsets'
+import { serializeDirectAddressGlobals, withHiddenAddressNames } from './direct-address-sync'
 import {
   DATA_TYPES_URI,
+  DIRECT_ADDRESSES_URI,
   GLOBAL_VARIABLE_LISTS_URI,
   pouUri,
   RESOURCE_GLOBALS_URI,
@@ -235,6 +237,9 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
     seenUris.add(RESOURCE_GLOBALS_URI)
     seenUris.add(SOFTMOTION_GLOBALS_URI)
     seenUris.add(GLOBAL_VARIABLE_LISTS_URI)
+    seenUris.add(DIRECT_ADDRESSES_URI)
+    // Before the POU documents, so that a body that names a new address is analysed with its declaration.
+    reconcileSyntheticDoc(DIRECT_ADDRESSES_URI, serializeDirectAddressGlobals(pous))
 
     for (const pou of pous) {
       seenNames.add(pou.name)
@@ -244,7 +249,9 @@ export function attachProjectSync(store: OpenPLCStore, service: StLspService): P
       // Axes are surfaced as ambient globals (SOFTMOTION_GLOBALS_URI), so the
       // editor documents keep the exact line layout the user wrote and
       // go-to-definition line mapping stays correct.
-      const { text: nextText, bodyLineOffset } = serializePouSignatureToSTWithBodyOffset(pou, resolvedAliases)
+      const { text: stubText, bodyLineOffset } = serializePouSignatureToSTWithBodyOffset(pou, resolvedAliases)
+      // A direct address in the body becomes its hidden name, as in the compile path (roadmap P12).
+      const nextText = pou.body.language === 'st' ? withHiddenAddressNames(stubText, bodyLineOffset) : stubText
 
       // POU name unchanged but URI switched (body language change).
       // Send didClose for the previous URI before didOpen on the new.

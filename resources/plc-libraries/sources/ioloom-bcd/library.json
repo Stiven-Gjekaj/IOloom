@@ -1,0 +1,8 @@
+{
+  "name": "ioloom-bcd",
+  "displayName": "BCD Conversion",
+  "version": "1.0.0",
+  "namespace": "ioloom_bcd",
+  "description": "IEC 61131-3 BCD conversion functions. A value out of range gives all bits 1 (to BCD) or -1 (from BCD).",
+  "isBuiltin": true
+}
