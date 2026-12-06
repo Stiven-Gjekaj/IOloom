@@ -6,11 +6,9 @@
  * the firmware and starts the simulator. Then the force buttons of the schematic press the push
  * buttons, and the schematic shows the state of -K1.
  *
- * The build needs the Arduino AVR core and arduino-cli. The test profile links the arduino-cli data
- * folder of SOURCE_USER_DATA (see arduino-build-project.ts), and the test skips when that folder has
- * no AVR core. CI fills it from `scripts/download-arduino-core.js`.
+ * The Debugger button builds the program as WebAssembly for the simulator, which needs no Arduino core.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Locator, type Page, test } from '@playwright/test'
@@ -18,17 +16,13 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { addSheet, placeSymbol } from '../src/ioloom/model/ops'
 import { emptySchematic, type Schematic, type SymbolCopy, toFiles } from '../src/ioloom/model/schematic'
 import { addSignal, linkFieldDevice } from '../src/ioloom/model/signals'
-import { SOURCE_USER_DATA } from './helpers/arduino-build-project'
 import { launch, quitApp } from './helpers/ethercat-project'
 import { writeStProgramProject } from './helpers/st-program-project'
 
-const AVR_CORE = join(SOURCE_USER_DATA, 'arduino', 'data', 'packages', 'arduino', 'hardware', 'avr')
 const NAME = 'live_schematic'
 const PROGRAM =
   'PROGRAM main\n  VAR_EXTERNAL\n    Start : BOOL;\n    Stop : BOOL;\n    Motor : BOOL;\n  END_VAR\n\n' +
   'Motor := (Start OR Motor) AND NOT Stop;\n\nEND_PROGRAM\n'
-
-test.skip(!existsSync(AVR_CORE), `no Arduino AVR core in ${AVR_CORE}`)
 
 // A symbol with two terminals: a push button or a coil.
 const element = (id: string, name: string): SymbolCopy => ({

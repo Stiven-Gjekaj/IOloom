@@ -95,11 +95,54 @@ export interface Signal {
   fieldDevice?: { deviceId: string }
 }
 
-/** A level switch of a tank: its signal is TRUE when the level is at or above the percent. */
+/**
+ * A level switch of a tank. It operates when the level is at or above the percent, or, with
+ * `below`, when the level is below the percent (a low level switch LSL). A normally open contact
+ * gives TRUE while the switch operates. A normally closed contact gives FALSE while the switch
+ * operates, and TRUE while it does not.
+ */
 export interface LevelSwitch {
   deviceId: string
   /** The level of the switch, in percent of the capacity. */
   at: number
+  /** True when the switch operates below its level. */
+  below?: boolean
+  /** The contact of the switch. With no value, the contact is normally open. */
+  contact?: 'NO' | 'NC'
+}
+
+/** A level transmitter of a tank, with its raw values at 0 % and at 100 %. */
+export interface Transmitter {
+  deviceId: string
+  /** The raw value at 0 %. With no value, 0. */
+  min?: number
+  /** The raw value at 100 %. */
+  max: number
+}
+
+/** A feedback signal: the device `deviceId` gives TRUE while the plant runs the device `of`. */
+export interface Feedback {
+  deviceId: string
+  of: string
+}
+
+/** One step of a demand: from this time on, the flow out of the tank. */
+export interface DemandStep {
+  /** The time from the start of the plant, in seconds. */
+  from: number
+  /** The flow out, in litres per second. */
+  flow: number
+}
+
+/**
+ * A demand that no PLC output drives, for example the water that other processes take. The teacher
+ * sets it. Before the first step, the flow is 0.
+ */
+export interface Demand {
+  /** In the order of their times. */
+  steps: DemandStep[]
+  /** When more than 0, the profile starts again after this time, in seconds. */
+  repeat: number
 }
 
 /**
@@ -113,18 +156,31 @@ export interface Tank {
   capacity: number
   /** The level when the plant starts, in litres. */
   initial: number
-  /** The flow in, in litres per second, while the fill device is on. */
+  /** The flow in, in litres per second, of each fill device that is on. */
   fillRate: number
-  /** The flow out, in litres per second, while the drain device is on. */
+  /** The flow out, in litres per second, of each drain device that is on. */
   drainRate: number
-  /** The device that fills the tank, for example the valve -Y1 or the pump -M1. */
-  fillDeviceId?: string
-  /** The device that empties the tank, for example the valve -Y2. */
-  drainDeviceId?: string
+  /** The devices that fill the tank, for example the valve -Y1, or the pumps P-101A and P-101B. */
+  fillDeviceIds: string[]
+  /** The devices that empty the tank, for example the valve -Y2. */
+  drainDeviceIds: string[]
+  /** The demand, or none. */
+  demand?: Demand
   /** The level switches. */
   switches: LevelSwitch[]
-  /** The level transmitter: its signal goes from 0 at an empty tank to max at a full tank. */
-  transmitter?: { deviceId: string; max: number }
+  /**
+   * The feedback signals: the input device gives TRUE while the plant runs the device `of`, for
+   * example PUMP_FEEDBACK of a pump. A tripped device gives no feedback.
+   */
+  feedbacks?: Feedback[]
+  /** The flow switches, for example FS-101: TRUE while a fill device of the tank runs. */
+  flowSwitchIds?: string[]
+  /**
+   * The level transmitter: its signal goes from min (0 with no value) at an empty tank to max at a
+   * full tank. A live zero, for example 4 mA, is a min above 0: then a broken wire, which gives 0,
+   * reads below the live zero and not as an empty tank.
+   */
+  transmitter?: Transmitter
 }
 
 export interface Schematic {
@@ -191,18 +247,54 @@ const signalSchema = z.object({
 })
 
 const finite = z.number().finite()
-const tankSchema = z.object({
-  id,
-  name: z.string(),
-  capacity: finite.positive(),
-  initial: finite.nonnegative(),
-  fillRate: finite.nonnegative(),
-  drainRate: finite.nonnegative(),
-  fillDeviceId: id.optional(),
-  drainDeviceId: id.optional(),
-  switches: z.array(z.object({ deviceId: id, at: finite })),
-  transmitter: z.object({ deviceId: id, max: finite.positive() }).optional(),
-})
+/**
+ * A tank file of IOloom 1.0 has one fill device in `fillDeviceId` and one drain device in
+ * `drainDeviceId`. They become the first items of the lists.
+ */
+function oldTankDevices(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null) return data
+  const { fillDeviceId, drainDeviceId, ...rest } = data as Record<string, unknown>
+  const list = (key: string, old: unknown) => (key in rest ? rest[key] : old === undefined ? [] : [old])
+  return {
+    ...rest,
+    fillDeviceIds: list('fillDeviceIds', fillDeviceId),
+    drainDeviceIds: list('drainDeviceIds', drainDeviceId),
+  }
+}
+
+const tankSchema = z.preprocess(
+  oldTankDevices,
+  z.object({
+    id,
+    name: z.string(),
+    capacity: finite.positive(),
+    initial: finite.nonnegative(),
+    fillRate: finite.nonnegative(),
+    drainRate: finite.nonnegative(),
+    fillDeviceIds: z.array(id),
+    drainDeviceIds: z.array(id),
+    demand: z
+      .object({
+        steps: z.array(z.object({ from: finite.nonnegative(), flow: finite.nonnegative() })),
+        repeat: finite.nonnegative(),
+      })
+      .optional(),
+    switches: z.array(
+      z.object({
+        deviceId: id,
+        at: finite,
+        below: z.boolean().optional(),
+        contact: z.union([z.literal('NO'), z.literal('NC')]).optional(),
+      }),
+    ),
+    feedbacks: z.array(z.object({ deviceId: id, of: id })).optional(),
+    flowSwitchIds: z.array(id).optional(),
+    transmitter: z
+      .object({ deviceId: id, min: finite.nonnegative().optional(), max: finite.positive() })
+      .refine((x) => (x.min ?? 0) < x.max, { message: 'the value at 0 % must be less than the value at 100 %.' })
+      .optional(),
+  }),
+)
 
 const version = z.number().int().positive()
 const rootFile = z.object({ formatVersion: version, sheets: z.array(id), board: id.optional() })
@@ -258,17 +350,23 @@ export function dropDeadSignalLinks(s: Schematic): Schematic {
   const dead = (deviceId: string | undefined) => deviceId !== undefined && !used.has(deviceId)
   const tanks = s.tanks.map((t) => {
     const switches = t.switches.filter((w) => used.has(w.deviceId))
+    const fillDeviceIds = t.fillDeviceIds.filter((d) => used.has(d))
+    const drainDeviceIds = t.drainDeviceIds.filter((d) => used.has(d))
+    const feedbacks = t.feedbacks?.filter((f) => used.has(f.deviceId) && used.has(f.of))
+    const flowSwitchIds = t.flowSwitchIds?.filter((d) => used.has(d))
     if (
-      !dead(t.fillDeviceId) &&
-      !dead(t.drainDeviceId) &&
+      feedbacks?.length === t.feedbacks?.length &&
+      flowSwitchIds?.length === t.flowSwitchIds?.length &&
+      fillDeviceIds.length === t.fillDeviceIds.length &&
+      drainDeviceIds.length === t.drainDeviceIds.length &&
       !dead(t.transmitter?.deviceId) &&
       switches.length === t.switches.length
     )
       return t
     changed = true
-    const next: Tank = { ...t, switches }
-    if (dead(t.fillDeviceId)) delete next.fillDeviceId
-    if (dead(t.drainDeviceId)) delete next.drainDeviceId
+    const next: Tank = { ...t, switches, fillDeviceIds, drainDeviceIds }
+    if (feedbacks) next.feedbacks = feedbacks
+    if (flowSwitchIds) next.flowSwitchIds = flowSwitchIds
     if (dead(t.transmitter?.deviceId)) delete next.transmitter
     return next
   })
@@ -301,7 +399,7 @@ export function toFiles(s: Schematic): Record<string, string> {
   return files
 }
 
-function parse<T>(schema: z.ZodType<T>, files: Record<string, string>, path: string): T {
+function parse<T>(schema: z.ZodType<T, unknown>, files: Record<string, string>, path: string): T {
   const text = files[path]
   if (text === undefined) throw new SchematicFileError(path, 'the file is missing.')
   let data: unknown

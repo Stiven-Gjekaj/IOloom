@@ -62,9 +62,16 @@ function sample(): Schematic {
         initial: 100,
         fillRate: 50,
         drainRate: 20,
-        fillDeviceId: 'd1',
-        switches: [{ deviceId: 'd1', at: 80 }],
-        transmitter: { deviceId: 'd1', max: 1000 },
+        fillDeviceIds: ['d1'],
+        drainDeviceIds: [],
+        demand: { steps: [{ from: 0, flow: 5 }], repeat: 60 },
+        feedbacks: [{ deviceId: 'd1', of: 'd1' }],
+        flowSwitchIds: ['d1'],
+        switches: [
+          { deviceId: 'd1', at: 80 },
+          { deviceId: 'd1', at: 10, below: true, contact: 'NC' },
+        ],
+        transmitter: { deviceId: 'd1', min: 200, max: 1000 },
       },
     ],
   }
@@ -93,6 +100,25 @@ describe('the schematic files', () => {
     expect(fromFiles(files).tanks).toEqual([])
   })
 
+  it('reads a tank file of IOloom 1.0, which has one fill device and one drain device', () => {
+    const files = toFiles(sample())
+    const { fillDeviceIds: _f, drainDeviceIds: _d, ...old } = sample().tanks[0]
+    files[tankPath('t1')] = JSON.stringify({
+      formatVersion: 1,
+      tank: { ...old, fillDeviceId: 'd1', drainDeviceId: 'd2' },
+    })
+    expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: ['d1'], drainDeviceIds: ['d2'] })
+    files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: old })
+    expect(fromFiles(files).tanks[0]).toEqual({ ...sample().tanks[0], fillDeviceIds: [], drainDeviceIds: [] })
+  })
+
+  it('names a transmitter whose value at 0 % is not less than its value at 100 %', () => {
+    const files = toFiles(sample())
+    const tank = { ...sample().tanks[0], transmitter: { deviceId: 'd1', min: 1000, max: 1000 } }
+    files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank })
+    expect(() => fromFiles(files)).toThrow(/tank\.transmitter: the value at 0 %/)
+  })
+
   it('names a tank file that is not valid', () => {
     const files = toFiles(sample())
     files[tankPath('t1')] = JSON.stringify({ formatVersion: 1, tank: { ...sample().tanks[0], capacity: 0 } })
@@ -103,7 +129,10 @@ describe('the schematic files', () => {
     const s = sample()
     s.tanks[0] = {
       ...s.tanks[0],
-      drainDeviceId: 'd-unused',
+      fillDeviceIds: ['d1', 'd-unused'],
+      drainDeviceIds: ['d-unused'],
+      feedbacks: [...s.tanks[0].feedbacks!, { deviceId: 'd1', of: 'd-unused' }],
+      flowSwitchIds: ['d1', 'd-unused'],
       switches: [...s.tanks[0].switches, { deviceId: 'd-unused', at: 20 }],
     }
     expect(dropDeadSignalLinks(s).tanks).toEqual(sample().tanks)
