@@ -91,19 +91,20 @@ function FaultButton({ fault, on, off }: { fault: Fault; on: string; off: string
 
 /** The buttons that make an input signal stick at TRUE or FALSE, or free it. */
 function StuckButtons({ signalId, name }: { signalId: string; name: string }): ReactElement {
+  const { t } = useTranslation('ioloom')
   const stuck = useStore(plantView, (v) => v.faults.find((f) => f.kind === 'stuck' && f.signalId === signalId))
   return (
     <div className='flex flex-wrap items-center gap-1' aria-label={`Stuck sensor of ${name}`}>
       {stuck?.kind === 'stuck' && <span className='text-red-500'>stuck at {stuck.value ? 'TRUE' : 'FALSE'}</span>}
       <button type='button' className={button} onClick={() => addFault({ kind: 'stuck', signalId, value: true })}>
-        Stuck TRUE
+        {t('schematic.stuckTrue')}
       </button>
       <button type='button' className={button} onClick={() => addFault({ kind: 'stuck', signalId, value: false })}>
-        Stuck FALSE
+        {t('schematic.stuckFalse')}
       </button>
       {stuck && (
         <button type='button' className={button} onClick={() => removeFault(stuck)}>
-          Not stuck
+          {t('schematic.notStuck')}
         </button>
       )}
     </div>
@@ -123,6 +124,7 @@ function AnalogFaults({
   name: string
   transmitter: boolean
 }): ReactElement {
+  const { t } = useTranslation('ioloom')
   const fault = useStore(plantView, (v) =>
     v.faults.find((f) => (f.kind === 'stuck' || f.kind === 'range') && f.signalId === signalId),
   )
@@ -130,13 +132,13 @@ function AnalogFaults({
   const value = Number(text)
   const valid = text.trim() !== '' && Number.isFinite(value)
   let state = ''
-  if (fault?.kind === 'stuck') state = `stuck at ${String(fault.value)}`
-  if (fault?.kind === 'range') state = fault.high ? 'above its range' : 'below its range'
+  if (fault?.kind === 'stuck') state = t('schematic.stuckAt', { value: String(fault.value) })
+  if (fault?.kind === 'range') state = fault.high ? t('schematic.aboveItsRange') : t('schematic.belowItsRange')
   return (
-    <div className='flex flex-wrap items-center gap-1' aria-label={`Analog fault of ${name}`}>
+    <div className='flex flex-wrap items-center gap-1' aria-label={t('schematic.analogFaultOf', { name })}>
       {state && <span className='text-red-500'>{state}</span>}
       <input
-        aria-label={`Stuck value of ${name}`}
+        aria-label={t('schematic.stuckValueOf', { name })}
         className='h-5 w-16 rounded border border-neutral-300 bg-transparent px-1 dark:border-neutral-700'
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -148,21 +150,21 @@ function AnalogFaults({
         disabled={!valid}
         onClick={() => addFault({ kind: 'stuck', signalId, value })}
       >
-        Stuck at value
+        {t('schematic.stuckAtValue')}
       </button>
       {transmitter && (
         <>
           <button type='button' className={button} onClick={() => addFault({ kind: 'range', signalId, high: true })}>
-            Above range
+            {t('schematic.aboveRange')}
           </button>
           <button type='button' className={button} onClick={() => addFault({ kind: 'range', signalId, high: false })}>
-            Below range
+            {t('schematic.belowRange')}
           </button>
         </>
       )}
       {fault && (
         <button type='button' className={button} onClick={() => removeFault(fault)}>
-          No fault
+          {t('schematic.noFault')}
         </button>
       )}
     </div>
@@ -170,6 +172,7 @@ function AnalogFaults({
 }
 
 function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHost }): ReactElement | null {
+  const { t } = useTranslation('ioloom')
   const schematic = useStore(schematicStore, (x) => x.history.present)
   const program = useStore(programView, (v) => v.program)
   const signals = signalsOfDevice(schematic, deviceId)
@@ -200,7 +203,7 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
                   type='button'
                   className={`${button} underline`}
                   onClick={() => host.program?.openUse(u)}
-                  title='Open in the program'
+                  title={t('schematic.openInProgram')}
                 >
                   {labelOfUse(u)}
                 </button>
@@ -214,6 +217,7 @@ function DeviceSignals({ deviceId, host }: { deviceId: string; host: SchematicHo
 }
 
 function Properties({ host }: { host: SchematicHost }): ReactElement {
+  const { t } = useTranslation('ioloom')
   const s = useStore(schematicStore)
   const schematic = s.history.present
   const sheet = schematic.sheets[s.sheetIndex]
@@ -229,16 +233,26 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
     body = p && device && (
       <>
         <p className='font-caption text-xs font-medium'>Device</p>
-        <Field label='Designation' value={device.designation} onCommit={(v) => s.setDesignation(p.id, v)} />
-        <Field label='Description' value={device.description} onCommit={(v) => s.setDescription(device.id, v)} />
+        <Field
+          label={t('schematic.designation')}
+          value={device.designation}
+          onCommit={(v) => s.setDesignation(p.id, v)}
+        />
+        <Field
+          label={t('schematic.description')}
+          value={device.description}
+          onCommit={(v) => s.setDescription(device.id, v)}
+        />
         <p className='font-caption text-[10px] text-neutral-500'>
           {symbol ? Object.values(symbolOf(symbol).names)[0] : ''}
-          {others > 0 ? ` · ${others} more symbol${others === 1 ? '' : 's'} of this device` : ''}
+          {others > 0 ? ` · ${t('schematic.moreSymbols', { count: others })}` : ''}
         </p>
-        <p className='font-caption text-[10px] text-neutral-500'>
-          Type the designation of another device to join it, for example the coil of a relay.
-        </p>
-        <FaultButton fault={{ kind: 'tripped', deviceId: device.id }} on='Trip' off='Reset trip' />
+        <p className='font-caption text-[10px] text-neutral-500'>{t('schematic.joinHelp')}</p>
+        <FaultButton
+          fault={{ kind: 'tripped', deviceId: device.id }}
+          on={t('schematic.trip')}
+          off={t('schematic.resetTrip')}
+        />
         <DeviceSignals deviceId={device.id} host={host} />
       </>
     )
@@ -247,15 +261,23 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
     body = w && (
       <>
         <p className='font-caption text-xs font-medium'>Wire</p>
-        <Field label='Wire number' value={w.wireNumber ?? ''} onCommit={(v) => s.setWireNumber(w.id, v)} />
+        <Field
+          label={t('schematic.wireNumber')}
+          value={w.wireNumber ?? ''}
+          onCommit={(v) => s.setWireNumber(w.id, v)}
+        />
         <p className='font-caption text-[10px] text-neutral-500'>Empty: an automatic number for the net.</p>
-        <FaultButton fault={{ kind: 'broken-wire', wireId: w.id }} on='Break wire' off='Repair wire' />
+        <FaultButton
+          fault={{ kind: 'broken-wire', wireId: w.id }}
+          on={t('schematic.breakWire')}
+          off={t('schematic.repairWire')}
+        />
       </>
     )
   } else if (s.selection.placements.length + s.selection.wires.length > 1) {
     body = (
       <p className='font-caption text-xs'>
-        {s.selection.placements.length} symbols and {s.selection.wires.length} wires selected.
+        {t('schematic.selected', { symbols: s.selection.placements.length, wires: s.selection.wires.length })}
       </p>
     )
   } else {
@@ -275,7 +297,7 @@ function Properties({ host }: { host: SchematicHost }): ReactElement {
   }
   return (
     <aside
-      aria-label='Properties'
+      aria-label={t('schematic.properties')}
       className='flex w-56 flex-shrink-0 flex-col gap-2 overflow-auto border-l border-neutral-200 p-2 text-neutral-1000 dark:border-neutral-800 dark:text-neutral-50'
     >
       {body}
@@ -664,30 +686,32 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         />
         {found && (
           <span className='font-caption text-[10px] text-neutral-500'>
-            {found.list.length === 0 ? 'Not found' : `${found.index + 1} of ${found.list.length}`}
+            {found.list.length === 0
+              ? t('schematic.notFound')
+              : t('schematic.foundOf', { index: found.index + 1, count: found.list.length })}
           </span>
         )}
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         {/* The exports, the imports, and the reports open as a panel, so the tool bar keeps one row. */}
         <details className='relative'>
-          <summary className={`${button} cursor-pointer list-none`}>Exchange</summary>
+          <summary className={`${button} cursor-pointer list-none`}>{t('schematic.exchange')}</summary>
           <div
             role='group'
-            aria-label='Exchange and reports'
+            aria-label={t('schematic.exchangeAndReports')}
             className='absolute left-0 z-50 mt-1 flex w-56 flex-col gap-1 rounded border border-neutral-200 bg-white p-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-950'
           >
             {(['pdf', 'svg', 'png', 'dxf', 'qet', 'aml'] as const).map((k) => (
               <button key={k} type='button' className={button} disabled={busy} onClick={() => void runExport(k)}>
-                Export {k.toUpperCase()}
+                {t('schematic.export', { format: k.toUpperCase() })}
               </button>
             ))}
             {(['qet', 'dxf', 'aml', 'fmu'] as const).map((k) => (
               <button key={k} type='button' className={button} disabled={busy} onClick={() => void runImport(k)}>
-                Import {k.toUpperCase()}
+                {t('schematic.import', { format: k.toUpperCase() })}
               </button>
             ))}
             <select
-              aria-label='Report'
+              aria-label={t('schematic.report')}
               className={input}
               value={reportKind}
               onChange={(e) => setReportKind(e.target.value as ReportKind)}
@@ -700,7 +724,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
             </select>
             {(['pdf', 'csv', 'xlsx'] as const).map((f) => (
               <button key={f} type='button' className={button} disabled={busy} onClick={() => void runReport(f)}>
-                Report {f.toUpperCase()}
+                {t('schematic.reportFormat', { format: f.toUpperCase() })}
               </button>
             ))}
           </div>
@@ -742,7 +766,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           className={`${button} ${s.page === 'signals' ? active : ''}`}
           onClick={() => s.setPage('signals')}
         >
-          Signals ({schematic.signals.length})
+          {t('schematic.signalsTab', { count: schematic.signals.length })}
         </button>
         <button
           type='button'
@@ -751,7 +775,8 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           className={`${button} ${s.page === 'plant' ? active : ''}`}
           onClick={() => s.setPage('plant')}
         >
-          Plant{faults.length > 0 ? ` (${faults.length} faults)` : ''}
+          {t('schematic.plantTab')}
+          {faults.length > 0 ? ` (${t('schematic.faultCount', { count: faults.length })})` : ''}
         </button>
         <button
           type='button'
@@ -760,16 +785,16 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
           className={`${button} ${s.page === 'fmu' ? active : ''}`}
           onClick={() => s.setPage('fmu')}
         >
-          FMU ({schematic.fmus?.length ?? 0})
+          {t('schematic.fmuTab', { count: schematic.fmus?.length ?? 0 })}
         </button>
         <span className='ml-auto font-caption text-[10px] text-neutral-500'>
           {s.tool === 'place'
-            ? 'Click on the sheet to place the symbol. Esc cancels.'
+            ? t('schematic.hintPlace')
             : s.tool === 'wire'
               ? s.wireStart
-                ? 'Click points for bends, then the other terminal. Esc cancels.'
-                : 'Click a terminal to start a wire.'
-              : 'Pick a symbol in the library to place it. Drag to move. Space or the middle button pans.'}
+                ? t('schematic.hintWireBends')
+                : t('schematic.hintWireStart')
+              : t('schematic.hintSelect')}
         </span>
       </div>
 
@@ -780,7 +805,7 @@ export function SchematicEditor({ host, projectName }: SchematicEditorProps): Re
         >
           <span className='flex-1'>{s.message}</span>
           <button type='button' className={button} onClick={() => s.setMessage(null)}>
-            Close
+            {t('schematic.close')}
           </button>
         </div>
       )}
