@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "name": "Traffic Light Remote I/O",
+    "type": "plc-project"
+  },
+  "data": {
+    "dataTypes": [],
+    "pous": [],
+    "configuration": {
+      "resource": {
+        "tasks": [
+          {
+            "name": "task0",
+            "triggering": "Cyclic",
+            "interval": "T#20ms",
+            "priority": 1
+          }
+        ],
+        "instances": [
+          {
+            "name": "instance0",
+            "program": "main",
+            "task": "task0"
+          }
+        ],
+        "globalVariables": [
+          {
+            "name": "Run",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%IX0.0",
+            "documentation": "Run the light: coil 0 of the remote device"
+          },
+          {
+            "name": "Red",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%QX0.0",
+            "documentation": "Red lamp: coil 8 of the remote device"
+          },
+          {
+            "name": "Yellow",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%QX0.1",
+            "documentation": "Yellow lamp: coil 9 of the remote device"
+          },
+          {
+            "name": "Green",
+            "class": "global",
+            "type": {
+              "definition": "base-type",
+              "value": "BOOL"
+            },
+            "location": "%QX0.2",
+            "documentation": "Green lamp: coil 10 of the remote device"
+          }
+        ]
+      }
+    },
+    "libraries": [],
+    "debugVariables": {
+      "global": [],
+      "pous": {}
+    }
+  }
+}

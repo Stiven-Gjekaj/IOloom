@@ -192,6 +192,8 @@ export interface Schematic {
   signals: Signal[]
   /** The tanks of the plant model. */
   tanks: Tank[]
+  /** The ID of the real board that the PLC I/O cards link to. Not set when no board is chosen. */
+  board?: string
   /** The FMUs of the project and their links to the signals. A project with no FMU has none. */
   fmus?: FmuSetup[]
 }
@@ -295,7 +297,7 @@ const tankSchema = z.preprocess(
 )
 
 const version = z.number().int().positive()
-const rootFile = z.object({ formatVersion: version, sheets: z.array(id) })
+const rootFile = z.object({ formatVersion: version, sheets: z.array(id), board: id.optional() })
 const devicesFile = z.object({ formatVersion: version, devices: z.array(deviceSchema) })
 const sheetFile = z.object({ formatVersion: version, sheet: sheetSchema })
 const symbolFile = z.object({ formatVersion: version, symbol: symbolSchema })
@@ -380,7 +382,11 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 export function toFiles(s: Schematic): Record<string, string> {
   const files: Record<string, string> = {}
   const devices = usedDeviceIds(s)
-  files[ROOT_FILE] = json({ formatVersion: FORMAT_VERSION, sheets: s.sheets.map((sh) => sh.id) })
+  files[ROOT_FILE] = json({
+    formatVersion: FORMAT_VERSION,
+    sheets: s.sheets.map((sh) => sh.id),
+    ...(s.board ? { board: s.board } : {}),
+  })
   files[DEVICES_FILE] = json({ formatVersion: FORMAT_VERSION, devices: s.devices.filter((d) => devices.has(d.id)) })
   files[SIGNALS_FILE] = json({ formatVersion: FORMAT_VERSION, signals: s.signals })
   for (const sheet of s.sheets) files[sheetPath(sheet.id)] = json({ formatVersion: FORMAT_VERSION, sheet })
@@ -459,7 +465,16 @@ export function fromFiles(files: Record<string, string>): Schematic {
     .filter((p) => p.startsWith('fmu/'))
     .sort()
     .map((p) => parse(fmuFile, files, p).fmu)
-  return { devices, sheets, symbols, signals, tanks, ...(fmus.length > 0 ? { fmus } : {}) }
+  // A project from IOloom 1.0 or before has no board.
+  return {
+    devices,
+    sheets,
+    symbols,
+    signals,
+    tanks,
+    ...(root.board ? { board: root.board } : {}),
+    ...(fmus.length > 0 ? { fmus } : {}),
+  }
 }
 
 export const emptyTitleBlock = (): TitleBlock => ({ title: '', project: '', drawnBy: '', date: '', revision: '' })

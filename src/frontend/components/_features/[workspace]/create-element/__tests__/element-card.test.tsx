@@ -68,3 +68,40 @@ describe('ElementCard — data type creation', () => {
     expect(dataTypeNames()).toEqual(['Motor'])
   })
 })
+
+describe('ElementCard — remote device protocols', () => {
+  // The simulator runs remote devices, so the form shows.
+  beforeEach(() => {
+    store = createTestStore()
+    store.setState((s) => ({
+      deviceAvailableOptions: {
+        ...s.deviceAvailableOptions,
+        availableBoards: new Map([['OpenPLC Simulator', { compiler: 'simulator', core: '', preview: '', specs: {} }]]),
+      },
+      deviceDefinitions: {
+        ...s.deviceDefinitions,
+        configuration: { ...s.deviceDefinitions.configuration, deviceBoard: 'OpenPLC Simulator' },
+      },
+    }))
+  })
+
+  /** The protocols of the form, as the user sees them. */
+  async function protocols(): Promise<string[]> {
+    const user = userEvent.setup()
+    render(<ElementCard target='remote-device' closeContainer={() => undefined} />, {
+      wrapper: createStoreWrapper(store),
+    })
+    fireEvent.click(screen.getByRole('button', { name: /remote device/i }))
+    await user.click(screen.getByLabelText('remote-device-protocol'))
+    return (await screen.findAllByRole('option')).map((o) => o.textContent ?? '')
+  }
+
+  it('offers EtherCAT out of course mode', async () => {
+    expect(await protocols()).toEqual(['Modbus', 'EtherNet/IP', 'EtherCAT', 'PROFINET'])
+  })
+
+  it('keeps Modbus and hides EtherCAT in course mode', async () => {
+    store.setState((s) => ({ workspace: { ...s.workspace, courseMode: true } }))
+    expect(await protocols()).toEqual(['Modbus', 'EtherNet/IP', 'PROFINET'])
+  })
+})

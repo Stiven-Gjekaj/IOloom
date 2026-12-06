@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import i18next from 'i18next'
 
+import { RASPBERRY_PI } from '../../hardware/boards'
 import { IO_CARDS } from '../../library/io-cards'
 import { toCsv } from '../../model/io-list'
 import { ids } from '../../model/ops'
@@ -79,6 +81,21 @@ const openSignals = () => {
 }
 
 describe('the signal table', () => {
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'))
+  })
+
+  it('speaks Albanian when the interface is in Albanian', async () => {
+    addStart()
+    openSignals()
+    await act(() => i18next.changeLanguage('sq'))
+    const table = screen.getByRole('table', { name: 'Sinjalet' })
+    expect((within(table).getByLabelText('Adresa e Start') as HTMLInputElement).value).toBe('%IX0.0')
+    expect(within(table).getByRole('columnheader', { name: 'Adresë' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Shto sinjal' })).toBeTruthy()
+    expect(screen.getByLabelText('Pllaka')).toBeTruthy()
+  })
+
   it('shows a signal with its address, its variable, and its uses, and opens a use', () => {
     addStart()
     openSignals()
@@ -127,6 +144,35 @@ describe('the signal table', () => {
         documentation: '',
       },
     ])
+  })
+
+  it('links the cards to a board: each signal shows its board terminal, and the check compares the addresses', () => {
+    addStart()
+    openSignals()
+    act(() => {
+      schematicStore.getState().startPlacing({
+        symbol: cardSymbol(IO_CARDS.find((c) => c.key === 'digital-input-8')!),
+        englishName: 'Digital input card',
+      })
+      schematicStore.getState().placeAt({ x: 100, y: 100 })
+    })
+    fireEvent.click(screen.getByRole('tab', { name: /Signals/ }))
+    const card = schematicStore.getState().history.present.devices[0].id
+    fireEvent.change(screen.getByLabelText('Channel of Start'), { target: { value: `${card}|DI0` } })
+    expect(screen.queryByLabelText('Terminal of Start')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Board'), { target: { value: RASPBERRY_PI.id } })
+    expect(schematicStore.getState().history.present.board).toBe(RASPBERRY_PI.id)
+    expect(screen.getByLabelText('Terminal of Start').textContent).toBe('pin 3 (GPIO2)')
+    expect(screen.queryByText(/but the program uses/)).toBeNull()
+    // The global variable of Start moves to %IX0.3: the wire goes to pin 3, and the program reads pin 11.
+    act(() => {
+      const p = program()
+      p.globals[0] = { ...p.globals[0], location: '%IX0.3' }
+      programView.setState({ program: p })
+    })
+    expect(screen.getByText(/but the program uses %IX0.3, which is pin 11 \(GPIO17\)/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Board'), { target: { value: '' } })
+    expect(schematicStore.getState().history.present).not.toHaveProperty('board')
   })
 
   it('makes signals from the channels of a card', () => {

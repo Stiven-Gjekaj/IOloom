@@ -14,6 +14,7 @@ import { CreatePouSources, PouLanguageSources } from '../../../../../data/source
 import { useLanguageName } from '../../../../../hooks/use-language-name'
 import { useOpenPLCStore } from '../../../../../store'
 import { cn } from '../../../../../utils/cn'
+import { courseModeTargetCapabilities } from '../../../../../utils/course-mode'
 import {
   isArduinoTarget as checkIsArduinoTarget,
   isOpenPLCRuntimeV4Target,
@@ -181,6 +182,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
   } = useOpenPLCStore()
   const deviceBoard = useOpenPLCStore((state) => state.deviceDefinitions.configuration.deviceBoard)
   const isLibrary = useOpenPLCStore((state) => isLibraryProject(state.project.meta))
+  const courseMode = useOpenPLCStore((state) => state.workspace.courseMode)
   const label = isLibrary && target === 'hmi-widget' ? 'Widget' : (TARGET_LABELS[target] ?? startCase(target))
   const [isOpen, setIsOpen] = useState(false)
 
@@ -200,6 +202,11 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
   // a server created there would sit in the tree producing nothing. The list
   // stays whole so the user can see the option and why it is out.
   const targetCaps = resolveTargetCapabilities(currentBoardInfo)
+  // Course mode hides EtherCAT, and keeps the Modbus TCP remote devices.
+  const shownCaps = courseModeTargetCapabilities(targetCaps, courseMode)
+  const remoteDeviceProtocolOptions = RemoteDeviceProtocolSources.filter(
+    (protocol) => protocol.value !== 'ethercat' || shownCaps.ethercat,
+  )
   const serverProtocolOptions = ServerProtocolSources.map((protocol) => {
     if (protocol.disabled) return protocol
     const unsupported =
@@ -827,7 +834,7 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
                                   align='center'
                                   side='bottom'
                                 >
-                                  {RemoteDeviceProtocolSources.map((protocol) => {
+                                  {remoteDeviceProtocolOptions.map((protocol) => {
                                     return (
                                       <SelectItem
                                         key={protocol.value}

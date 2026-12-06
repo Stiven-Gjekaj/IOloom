@@ -181,6 +181,7 @@ new program.
 - [docs/research.md](docs/research.md): the research and the risks.
 - [docs/architecture.md](docs/architecture.md): the architecture and the data model.
 - [docs/roadmap.md](docs/roadmap.md): the phases, the formats, and the platforms.
+- [docs/hardware.md](docs/hardware.md): real boards, the OpenPLC Runtime, and remote I/O over Modbus TCP.
 - [docs/milestones.md](docs/milestones.md): the decisions and the reason for each one.
 - [docs/releasing.md](docs/releasing.md): the versions, the codenames, and the release steps.
 - [CHANGELOG.md](CHANGELOG.md): each release.

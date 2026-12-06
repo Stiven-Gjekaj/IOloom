@@ -1,9 +1,13 @@
 // The signal table: the shared tags between the schematic and the program. Each row links a
 // signal to a channel of a PLC I/O card, to a device in the field, and to a global variable.
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 
 import { readXlsx, writeXlsx } from '../export/xlsx'
+import { boardCheck, boardTerminalOf, setBoard } from '../hardware/board-link'
+import { boardView } from '../hardware/board-view'
+import type { BoardMap } from '../hardware/boards'
 import { type Finding, signalFindings } from '../model/checks'
 import { applyIoList, fromCsv, ioListRows, toCsv } from '../model/io-list'
 import type { Schematic, Signal, SignalDirection, SignalType } from '../model/schematic'
@@ -84,11 +88,23 @@ interface RowProps {
   program: Program | null
   host: SchematicHost
   findings: Finding[]
+  /** The board that the cards link to, if there is one. */
+  board?: BoardMap
   selected: boolean
   onSelect: () => void
 }
 
-function SignalRow({ signal: g, schematic, program, host, findings, selected, onSelect }: RowProps): ReactElement {
+function SignalRow({
+  signal: g,
+  schematic,
+  program,
+  host,
+  findings,
+  board,
+  selected,
+  onSelect,
+}: RowProps): ReactElement {
+  const { t } = useTranslation('ioloom')
   const global = program ? globalNamed(program, g.name) : undefined
   const uses = program && global ? usesOfGlobal(program, g.name) : []
   const online = useStore(liveView, (v) => v.online)
@@ -100,7 +116,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
     const other = program && globalNamed(program, name)
     if (problem) schematicStore.getState().setMessage(problem)
     else if (other && global && other !== global)
-      schematicStore.getState().setMessage(`The program has a global variable "${other.name}".`)
+      schematicStore.getState().setMessage(t('signals.programHasGlobal', { name: other.name }))
     else edit((s) => updateSignal(s, g.id, { name }))
   }
   return (
@@ -110,11 +126,11 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
       className={`border-b border-neutral-100 align-top dark:border-neutral-850 ${selected ? 'bg-neutral-100 dark:bg-neutral-850' : ''}`}
     >
       <td className='w-36 px-1'>
-        <TextCell label={`Name of ${g.name}`} value={g.name} onCommit={rename} />
+        <TextCell label={t('signals.nameOf', { name: g.name })} value={g.name} onCommit={rename} />
       </td>
       <td className='px-1'>
         <select
-          aria-label={`Type of ${g.name}`}
+          aria-label={t('signals.typeOf', { name: g.name })}
           className={cellInput}
           value={g.dataType}
           onChange={(e) => edit((s) => updateSignal(s, g.id, { dataType: e.target.value as SignalType }))}
@@ -126,7 +142,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
       </td>
       <td className='px-1'>
         <select
-          aria-label={`Direction of ${g.name}`}
+          aria-label={t('signals.directionOf', { name: g.name })}
           className={cellInput}
           value={g.direction}
           onChange={(e) => edit((s) => updateSignal(s, g.id, { direction: e.target.value as SignalDirection }))}
@@ -137,7 +153,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
       </td>
       <td className='w-24 px-1'>
         <TextCell
-          label={`Address of ${g.name}`}
+          label={t('signals.addressOf', { name: g.name })}
           value={signalAddress(schematic, program, g)}
           disabled={!global || !host.program}
           onCommit={(location) => {
@@ -148,7 +164,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
       </td>
       <td className='px-1'>
         <select
-          aria-label={`Channel of ${g.name}`}
+          aria-label={t('signals.channelOf', { name: g.name })}
           className={cellInput}
           value={channelKey}
           onChange={(e) => {
@@ -156,7 +172,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
             edit((s) => linkChannel(s, g.id, e.target.value ? { deviceId, terminal } : null))
           }}
         >
-          <option value=''>None</option>
+          <option value=''>{t('signals.none')}</option>
           {channels.map((c) => (
             <option key={`${c.deviceId}|${c.terminal}`} value={`${c.deviceId}|${c.terminal}`}>
               {c.designation} {c.terminal}
@@ -164,14 +180,19 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
           ))}
         </select>
       </td>
+      {board && (
+        <td className='px-1 font-caption text-xs' aria-label={t('signals.terminalOf', { name: g.name })}>
+          {(g.channel && boardTerminalOf(schematic, board, g.channel.deviceId, g.channel.terminal)?.terminal) ?? '-'}
+        </td>
+      )}
       <td className='px-1'>
         <select
-          aria-label={`Field device of ${g.name}`}
+          aria-label={t('signals.fieldDeviceOf', { name: g.name })}
           className={cellInput}
           value={g.fieldDevice?.deviceId ?? ''}
           onChange={(e) => edit((s) => linkFieldDevice(s, g.id, e.target.value || null))}
         >
-          <option value=''>None</option>
+          <option value=''>{t('signals.none')}</option>
           {[...schematic.devices]
             .sort((a, b) => a.designation.localeCompare(b.designation, undefined, { numeric: true }))
             .map((d) => (
@@ -187,19 +208,19 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
           type='button'
           className={button}
           disabled={!signalDeviceId(g)}
-          title='Show the device on its sheet'
-          aria-label={`Show the device of ${g.name}`}
+          title={t('signals.showDeviceHelp')}
+          aria-label={t('signals.showDeviceOf', { name: g.name })}
           onClick={() => {
             const d = signalDeviceId(g)
             if (d) schematicStore.getState().showDevice(d)
           }}
         >
-          Show
+          {t('signals.show')}
         </button>
       </td>
       <td className='px-1'>
         <TextCell
-          label={`Comment of ${g.name}`}
+          label={t('signals.commentOf', { name: g.name })}
           value={g.comment}
           onCommit={(comment) => edit((s) => updateSignal(s, g.id, { comment }))}
         />
@@ -207,7 +228,7 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
       <td className='px-1 font-caption text-xs'>
         {global ? (
           <span className={typeMismatch ? 'text-red-500' : 'text-neutral-500'}>
-            {typeMismatch ? `${global.type.value.toUpperCase()} in the program` : 'Global'}
+            {typeMismatch ? t('signals.inProgram', { type: global.type.value.toUpperCase() }) : t('signals.global')}
           </span>
         ) : (
           <button
@@ -219,20 +240,20 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
               if (m) schematicStore.getState().setMessage(m)
             }}
           >
-            Create variable
+            {t('signals.createVariable')}
           </button>
         )}
       </td>
       <td className='px-1 font-caption text-xs'>
         <div className='flex flex-wrap gap-1'>
-          {uses.length === 0 && global ? <span className='text-neutral-500'>Not used</span> : null}
+          {uses.length === 0 && global ? <span className='text-neutral-500'>{t('signals.notUsed')}</span> : null}
           {uses.map((u, i) => (
             <button
               key={i}
               type='button'
               className={`${button} underline`}
               onClick={() => host.program?.openUse(u)}
-              title='Open in the program'
+              title={t('signals.openInProgram')}
             >
               {labelOfUse(u)}
             </button>
@@ -255,13 +276,22 @@ function SignalRow({ signal: g, schematic, program, host, findings, selected, on
 
 /** The signal table, with its tool bar and the checks. */
 export function SignalTable({ host, projectName }: { host: SchematicHost; projectName: string }): ReactElement {
+  const { t } = useTranslation('ioloom')
   const s = useStore(schematicStore)
   const program = useStore(programView, (v) => v.program)
   const schematic = s.history.present
   const sheet = schematic.sheets[s.sheetIndex]
   const [selected, setSelected] = useState<string | null>(null)
   const online = useStore(liveView, (v) => v.online)
-  const findings = useMemo(() => signalFindings(schematic, program), [schematic, program])
+  const boards = useStore(boardView, (v) => v.boards)
+  const board = schematic.board ? boards.find((b) => b.id === schematic.board) : undefined
+  const findings = useMemo(
+    () => [
+      ...signalFindings(schematic, program),
+      ...(board ? boardCheck(schematic, board, (g) => signalAddress(schematic, program, g)) : []),
+    ],
+    [schematic, program, board],
+  )
   const loose = findings.filter((f) => !f.signalId)
   const missing = program ? globalsForSignals(schematic, program) : []
 
@@ -271,9 +301,9 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
     try {
       const data = kind === 'csv' ? new TextEncoder().encode(toCsv(rows())) : await writeXlsx(rows(), 'I/O list')
       const path = await host.saveExport(`${projectName || 'project'}-io-list.${kind}`, kind, data)
-      if (path) message(`Exported the I/O list to ${path}.`)
+      if (path) message(t('signals.exported', { path }))
     } catch (e) {
-      message(`The export failed. ${e instanceof Error ? e.message : String(e)}`)
+      message(t('signals.exportFailed', { error: e instanceof Error ? e.message : String(e) }))
     }
   }
   const importList = async () => {
@@ -295,13 +325,18 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
         if (m) r.problems.push(`${name}: ${m}`)
         else addresses++
       }
-      const changed = r.schematic === schematic ? 'No change.' : 'The signals changed.'
       message(
-        `Imported ${file.name}. ${changed}${addresses ? ` ${addresses} addresses changed.` : ''}` +
-          (r.problems.length ? ` ${r.problems.length} problems: ${r.problems.join(' ')}` : ''),
+        [
+          t('signals.imported', { file: file.name }),
+          r.schematic === schematic ? t('signals.noChange') : t('signals.signalsChanged'),
+          ...(addresses ? [t('signals.addressesChanged', { count: addresses })] : []),
+          ...(r.problems.length
+            ? [t('signals.problems', { count: r.problems.length, list: r.problems.join(' ') })]
+            : []),
+        ].join(' '),
       )
     } catch (e) {
-      message(`The import failed. ${e instanceof Error ? e.message : String(e)}`)
+      message(t('signals.importFailed', { error: e instanceof Error ? e.message : String(e) }))
     }
   }
 
@@ -309,7 +344,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
     <div className='flex min-h-0 flex-1 flex-col overflow-hidden text-neutral-1000 dark:text-neutral-50'>
       <div
         role='toolbar'
-        aria-label='Signal tools'
+        aria-label={t('signals.tools')}
         className='flex flex-wrap items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800'
       >
         <button
@@ -328,7 +363,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
             })
           }
         >
-          Add signal
+          {t('signals.addSignal')}
         </button>
         <button
           type='button'
@@ -339,72 +374,91 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
             setSelected(null)
           }}
         >
-          Delete signal
+          {t('signals.deleteSignal')}
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button
           type='button'
           className={button}
-          title='Add a signal for each channel of a card that has no signal'
+          title={t('signals.signalsFromCardsHelp')}
           onClick={() => edit(signalsFromCards)}
         >
-          Signals from cards
+          {t('signals.signalsFromCards')}
         </button>
         <button
           type='button'
           className={button}
           disabled={!sheet || !schematic.signals.some((g) => !g.channel)}
-          title='Place PLC I/O cards for the signals with no channel'
+          title={t('signals.cardsForSignalsHelp')}
           onClick={() => {
             if (!sheet) return
             edit((x) => cardsForSignals(x, sheet.id, { x: 200, y: 120 }).schematic)
-            message('The cards are on the sheet that is open.')
+            message(t('signals.cardsPlaced'))
           }}
         >
-          Cards for signals
+          {t('signals.cardsForSignals')}
         </button>
         <button
           type='button'
           className={button}
           disabled={!host.program || missing.length === 0}
-          title='Add a global variable for each signal that has none'
+          title={t('signals.createVariablesHelp')}
           onClick={() => {
             const m = host.program?.addGlobals(missing)
-            message(m ?? `Added ${missing.length} global variables.`)
+            message(m ?? t('signals.addedGlobals', { count: missing.length }))
           }}
         >
-          Create variables ({missing.length})
+          {t('signals.createVariables', { count: missing.length })}
         </button>
         <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
+        <select
+          aria-label={t('signals.board')}
+          title={t('signals.boardHelp')}
+          className={`${cellInput} w-auto`}
+          value={schematic.board ?? ''}
+          onChange={(e) => edit((x) => setBoard(x, e.target.value || null))}
+        >
+          <option value=''>{t('signals.noBoard')}</option>
+          {boards.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+          {schematic.board && !board && (
+            <option value={schematic.board}>{t('signals.unknownBoard', { board: schematic.board })}</option>
+          )}
+        </select>
+        <span className='mx-1 h-4 w-px bg-neutral-300 dark:bg-neutral-700' />
         <button type='button' className={button} onClick={() => void exportList('csv')}>
-          Export CSV
+          {t('signals.exportCsv')}
         </button>
         <button type='button' className={button} onClick={() => void exportList('xlsx')}>
-          Export XLSX
+          {t('signals.exportXlsx')}
         </button>
         <button type='button' className={button} onClick={() => void importList()}>
-          Import I/O list
+          {t('signals.importList')}
         </button>
         <span className='ml-auto font-caption text-[10px] text-neutral-500'>
-          {schematic.signals.length} signals · {findings.length} findings
+          {t('signals.summary', { signals: schematic.signals.length, findings: findings.length })}
         </span>
       </div>
       <div className='min-h-0 flex-1 overflow-auto'>
-        <table aria-label='Signals' className='w-full border-collapse'>
+        <table aria-label={t('signals.table')} className='w-full border-collapse'>
           <thead className='sticky top-0 bg-white dark:bg-neutral-950'>
             <tr className='border-b border-neutral-200 dark:border-neutral-800'>
               {[
-                'Name',
-                'Type',
-                'Dir',
-                'Address',
-                'Channel',
-                'Field device',
+                t('signals.colName'),
+                t('signals.colType'),
+                t('signals.colDirection'),
+                t('signals.colAddress'),
+                t('signals.colChannel'),
+                ...(board ? [t('signals.colTerminal')] : []),
+                t('signals.colFieldDevice'),
                 '',
-                'Comment',
-                'Variable',
-                'Used in',
-                ...(online ? ['Live'] : []),
+                t('signals.colComment'),
+                t('signals.colVariable'),
+                t('signals.colUsedIn'),
+                ...(online ? [t('signals.colLive')] : []),
               ].map((h, i) => (
                 <th key={i} className={th}>
                   {h}
@@ -421,6 +475,7 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
                 program={program}
                 host={host}
                 findings={findings.filter((f) => f.signalId === g.id)}
+                board={board}
                 selected={selected === g.id}
                 onSelect={() => setSelected(g.id)}
               />
@@ -428,13 +483,11 @@ export function SignalTable({ host, projectName }: { host: SchematicHost; projec
           </tbody>
         </table>
         {schematic.signals.length === 0 && (
-          <p className='p-4 font-caption text-xs text-neutral-500'>
-            No signals. Add a signal, or place a PLC I/O card from the library and use Signals from cards.
-          </p>
+          <p className='p-4 font-caption text-xs text-neutral-500'>{t('signals.empty')}</p>
         )}
         {loose.length > 0 && (
           <div className='border-t border-neutral-200 p-2 dark:border-neutral-800'>
-            <p className='font-caption text-xs font-medium'>Wires with no signal</p>
+            <p className='font-caption text-xs font-medium'>{t('signals.looseWires')}</p>
             {loose.map((f, i) => (
               <button
                 key={i}

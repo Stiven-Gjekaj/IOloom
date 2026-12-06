@@ -2,6 +2,7 @@ import { ComponentPropsWithoutRef, ReactNode, useCallback, useEffect, useState }
 
 import { useFmuRun } from '../../../ioloom/seams/fmu-run'
 import { usePlantRun } from '../../../ioloom/seams/plant-run'
+import { useRemoteIoRun } from '../../../ioloom/seams/remote-io-run'
 import { useSchematicProjectSync } from '../../../ioloom/seams/schematic-project'
 import { useAppUpdate, useProject, useSystem, useTheme } from '../../../middleware/shared/providers'
 import { useAppUpdateStatus } from '../../hooks/use-app-update-status'
@@ -105,6 +106,7 @@ const AppLayout = ({ children, ...rest }: AppLayoutProps): ReactNode => {
   useAutosaveTimer()
   useSchematicProjectSync()
   usePlantRun()
+  useRemoteIoRun()
   useFmuRun()
   const banner = appUpdate && update.state !== 'none' ? update : null
 

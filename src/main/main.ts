@@ -28,6 +28,7 @@ import { getDesktopWasmCompileService } from '../backend/editor/wasm-toolchain/d
 import { getEmbeddedFontSet } from '../backend/shared/print/fonts/embedded-font-set'
 import { preparePythonRuntime } from '../backend/shared/python/prepare-python'
 import { getErrorMessage } from '../frontend/utils/get-error-message'
+import { registerRemoteIoIpc } from '../ioloom/seams/remote-io-main'
 import { registerSchematicIpc } from '../ioloom/seams/schematic-main'
 import { registerSymbolLibraryIpc } from '../ioloom/seams/symbol-library-main'
 import type { EdgeOAuthProviderId } from '../middleware/shared/ports/edge-account-port'
@@ -426,6 +427,7 @@ const createMainWindow = async () => {
     pdfFont: () => getEmbeddedFontSet().sans,
     powerCycleSimulator: () => mainIpcModule?.powerCycleSimulator() ?? Promise.resolve(false),
   })
+  registerRemoteIoIpc({ ipcMain })
   registerSymbolLibraryIpc({
     ipcMain,
     dialog,

@@ -3,6 +3,7 @@
 import type { IpcRenderer } from 'electron'
 
 import { type ImportResult, type ListResult, SYMBOL_CHANNELS, type SymbolLibraryApi } from '../library/api'
+import type { RemoteIoBridge } from './remote-io-preload'
 import type { SchematicBridge } from './schematic-preload'
 
 export function createSymbolLibraryBridge(ipc: Pick<IpcRenderer, 'invoke'>): SymbolLibraryApi {
@@ -18,6 +19,7 @@ export function createSymbolLibraryBridge(ipc: Pick<IpcRenderer, 'invoke'>): Sym
 export interface IoloomBridge {
   symbols: SymbolLibraryApi
   schematic?: SchematicBridge
+  remoteIo?: RemoteIoBridge
 }
 
 declare global {
