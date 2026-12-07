@@ -1408,7 +1408,7 @@ describe('lib/vpp-fixture.mjs', () => {
     })
   })
 
-  it('writes a .vpp that extracts with extract-zip and verifies under the key it reports', async () => {
+  it('writes a .vpp that extracts with the app zip extractor and verifies under the key it reports', async () => {
     const vpp = join(root, 'untrusted.vpp')
     const written = writeVpp(vpp)
 

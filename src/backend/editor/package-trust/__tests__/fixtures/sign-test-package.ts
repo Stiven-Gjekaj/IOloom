@@ -2,7 +2,6 @@ import { createHash, createPrivateKey, createPublicKey, type KeyObject, sign } f
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 
-import extract from 'extract-zip'
 import JSZip from 'jszip'
 
 import {
@@ -11,6 +10,7 @@ import {
   SIGNATURE_FILENAME,
   type SignaturePayload,
 } from '../../../../shared/utils/vpp/package-verification-core'
+import { extractZip } from '../../../utils/extract-zip'
 
 /** An Ed25519 key pair for signing synthetic packages, with its public key in the forms the verifiers take. */
 export interface TestSigningKey {
@@ -154,9 +154,9 @@ export async function zipPackage(dir: string, vppPath: string): Promise<string> 
   return vppPath
 }
 
-/** Extracts the fx3u fixture with the real extract-zip into @p dest, an absolute path. */
+/** Extracts the fx3u fixture with the app zip extractor into @p dest, an absolute path. */
 export async function extractFx3u(dest: string): Promise<string> {
-  await extract(FX3U_VPP, { dir: dest })
+  await extractZip(FX3U_VPP, dest)
   return dest
 }
 
