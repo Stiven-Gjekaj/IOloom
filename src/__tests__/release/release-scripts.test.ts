@@ -26,7 +26,7 @@ import { createPackage, createPackageWithOptions, extractFile, getRawHeader, unc
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
 import { verifyPackageSignature } from '@root/backend/shared/utils/vpp/verify-package-signature'
 import { PackageManifestSchema } from '@root/middleware/shared/ports/package-manifest-schema'
-import extract from 'extract-zip'
+import { extractZip } from '@root/backend/editor/utils/extract-zip'
 import JSZip from 'jszip'
 
 const repo = join(__dirname, '..', '..', '..')
@@ -1349,7 +1349,7 @@ describe('lib/vpp-fixture.mjs', () => {
 
   async function extracted(vpp: string, name = 'extracted'): Promise<string> {
     const dir = join(root, name)
-    await extract(vpp, { dir })
+    await extractZip(vpp, dir)
     return dir
   }
 
