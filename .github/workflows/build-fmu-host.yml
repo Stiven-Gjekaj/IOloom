@@ -74,7 +74,12 @@ jobs:
           # Node checks the hash: the sha256sum of Git Bash, of macOS, and of Linux take other options.
           node -e "const h=require('crypto').createHash('sha256').update(require('fs').readFileSync(process.argv[1])).digest('hex');if(h!==process.argv[2]){console.error('The sha256 is '+h);process.exit(1)}" \
             "$RUNNER_TEMP/Reference-FMUs.zip" b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97
-          unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
+          # The Windows runner has no unzip. It has 7-Zip.
+          if command -v unzip >/dev/null; then
+            unzip -q "$RUNNER_TEMP/Reference-FMUs.zip" -d "$RUNNER_TEMP/reference-fmus"
+          else
+            7z x -y -o"$RUNNER_TEMP/reference-fmus" "$RUNNER_TEMP/Reference-FMUs.zip" >/dev/null
+          fi
 
       - name: Test the helper
         if: ${{ inputs.test && matrix.native }}
