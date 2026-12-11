@@ -1,6 +1,5 @@
 import type { SystemLibrary } from '../../../middleware/shared/ports/library-types'
 import type { PLCDataType, PLCPou, PLCVariable } from '../../../middleware/shared/ports/types'
-import type { SystemLibrary } from '../../../middleware/shared/ports/library-types'
 import { createTestStore } from '../../store/testing'
 import type { DebugVariableEntry } from '../debug-parser'
 import type { DebugNodeVisitor, TraversalContext } from '../debug-tree-traversal'
