@@ -1,0 +1,3 @@
+# Keep the vendor samples byte for byte.
+l5x/** -text
+simaticml/** -text
