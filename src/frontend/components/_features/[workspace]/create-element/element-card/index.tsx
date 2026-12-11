@@ -218,7 +218,10 @@ const ElementCard = (props: ElementCardProps): ReactNode => {
   const masterProfile = useModbusMasterProfile()
   const targetHostsModbusMaster = canHostModbusMaster(masterProfile)
   const targetHostsRemoteDevices = targetHostsModbusMaster || targetCaps.ethercat
-  const remoteDeviceProtocolOptions = RemoteDeviceProtocolSources.map((protocol) => {
+  // Course mode hides EtherCAT. A target without EtherCAT shows it as disabled.
+  const remoteDeviceProtocolOptions = RemoteDeviceProtocolSources.filter(
+    (protocol) => protocol.value !== 'ethercat' || !courseMode,
+  ).map((protocol) => {
     if (protocol.disabled) return protocol
     const unsupported =
       (protocol.value === 'modbus-tcp' && !targetHostsModbusMaster) ||
