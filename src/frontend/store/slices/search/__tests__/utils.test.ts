@@ -48,25 +48,28 @@ describe('extractSearchQuery', () => {
     expect(extractSearchQuery('the counter value', 'missing')).toBe('the counter value')
   })
 
-  it('strips a script element carried by the body', () => {
-    const host = parse(extractSearchQuery('counter<script>globalThis.owned = true</script>', 'counter'))
+  it('shows a script element carried by the body as text', () => {
+    const body = 'counter<script>globalThis.owned = true</script>'
+    const host = parse(extractSearchQuery(body, 'counter'))
 
     expect(host.querySelector('script')).toBeNull()
-    expect(host.innerHTML).not.toContain('globalThis.owned')
+    expect(host.textContent).toBe(body)
   })
 
-  it('strips an event handler attribute carried by the body', () => {
-    const host = parse(extractSearchQuery('<img src="x" onerror="globalThis.owned = true">counter', 'counter'))
+  it('shows an event handler attribute carried by the body as text', () => {
+    const body = '<img src="x" onerror="globalThis.owned = true">counter'
+    const host = parse(extractSearchQuery(body, 'counter'))
 
-    expect(host.querySelector('img')?.getAttribute('onerror')).toBeNull()
-    expect(host.innerHTML).not.toContain('onerror')
+    expect(host.querySelector('img')).toBeNull()
+    expect(host.textContent).toBe(body)
   })
 
-  it('strips a javascript: anchor carried by the body', () => {
-    const host = parse(extractSearchQuery('<a href="javascript:globalThis.owned = true">counter</a>', 'counter'))
+  it('shows a javascript: anchor carried by the body as text', () => {
+    const body = '<a href="javascript:globalThis.owned = true">counter</a>'
+    const host = parse(extractSearchQuery(body, 'counter'))
 
-    expect(host.querySelector('a')?.getAttribute('href') ?? '').not.toContain('javascript:')
-    expect(host.textContent).toBe('counter')
+    expect(host.querySelector('a')).toBeNull()
+    expect(host.textContent).toBe(body)
   })
 })
 
