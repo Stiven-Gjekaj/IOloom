@@ -329,7 +329,8 @@ project (1A, 1B, 1C):
 
 ### P15: real hardware for courses
 
-Each item needs the boards first. The owner chooses them with the school.
+Postponed on 2026-12-11: no board is available. The software side is done.
+Each item that follows needs a board first.
 
 - Build, upload, and debug on two or three boards that run OpenPLC, for
   example an Arduino Opta and a Raspberry Pi with the OpenPLC Runtime. Write
@@ -346,8 +347,8 @@ XML export (P7) and Modbus or OPC UA.
 
 ### Items with no phase
 
-- Code signing for macOS and Windows. It costs money each year, so it waits
-  for the owner.
+- Code signing for macOS and Windows: not planned. It costs money each year,
+  and the owner decided on 2026-12-11 that the releases stay unsigned.
 - winget. It waits for the owner.
 - Some high advisories of `tar` stay open in the build tools until node-gyp
   and electron-builder accept `tar` 8.
@@ -397,7 +398,7 @@ Builds start in P1. Each release holds all six.
 
 - Each release has `SHA256SUMS` and an attestation of build provenance for
   each file.
-- The builds carry no code signing certificate yet. macOS shows a Gatekeeper
+- The builds carry no code signing certificate. macOS shows a Gatekeeper
   warning, and Windows shows a SmartScreen warning.
   [docs/releasing.md](releasing.md) says how to pass them.
 - Homebrew and Scoop install each stable release from 1.0.0. winget waits
@@ -525,14 +526,11 @@ issue in this repository that names the upstream number.
 
 1. Must the sample projects follow the exercises of your course? If yes, send
    one exercise for P6.
-2. Code signing costs money: an Apple Developer ID is 99 USD each year, and a
-   Windows certificate costs more. Do the releases stay unsigned?
-3. Which boards can the school buy or lend for P15? Open on 2026-12-05: the
-   owner asks the teacher. The fallback is a Raspberry Pi with the OpenPLC
-   Runtime.
-4. The Albanian terms of the interface in P14: the owner reads the word list
+2. Which boards can the school buy or lend for P15? On 2026-12-11 the owner
+   has no board, so P15 waits.
+3. The Albanian terms of the interface in P14: the owner reads the word list
    and uses the terms of the course.
-5. A PLCopen XML export of the class project from Machine Expert (Project,
+4. A PLCopen XML export of the class project from Machine Expert (Project,
    Export PLCopenXML) for P14. Machine Expert runs only on Windows, so the
    export comes from a lab PC when one is free. It is optional: without it,
    the import test uses the CODESYS dialect that P7 already tests.
