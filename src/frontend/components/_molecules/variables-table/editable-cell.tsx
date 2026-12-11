@@ -415,7 +415,10 @@ const EditableInitialValueCell = ({
         ? initializerMembers(variable.type, {
             pous,
             dataTypes,
-            libraries: systemLibraries.flatMap((library) => library.pous),
+            // A getter: a base type or an array never reads the library list.
+            get libraries() {
+              return systemLibraries.flatMap((library) => library.pous)
+            },
           })
         : null,
     [id, variable, pous, dataTypes, systemLibraries],
