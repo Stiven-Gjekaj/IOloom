@@ -63,7 +63,8 @@ describe('SFC in a debug session', () => {
       workspace: {
         debugVariableIndexes: new Map(keys.map((key, index) => [key, index])),
         debugForcedVariables: new Map(),
-        debugExpandedNodes: new Map(),
+        debugPanelVisibleKeys: [],
+        debugEditorViewport: null,
         debugGraphList: [],
         fbSelectedInstance: new Map(),
         fbDebugInstances: new Map(),
