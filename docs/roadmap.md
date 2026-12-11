@@ -349,8 +349,6 @@ XML export (P7) and Modbus or OPC UA.
 - Code signing for macOS and Windows. It costs money each year, so it waits
   for the owner.
 - winget. It waits for the owner.
-- The OPC UA picker does not show the STRUCT types of an installed library.
-  Course mode hides OPC UA.
 - Some high advisories of `tar` stay open in the build tools until node-gyp
   and electron-builder accept `tar` 8.
 
