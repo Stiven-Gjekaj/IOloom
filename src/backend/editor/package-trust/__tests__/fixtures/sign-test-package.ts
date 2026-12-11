@@ -11,7 +11,6 @@ import {
   SIGNATURE_FILENAME,
   type SignaturePayload,
 } from '../../../../shared/utils/vpp/package-verification-core'
-import { extractZip } from '../../../utils/extract-zip'
 
 /** An Ed25519 key pair for signing synthetic packages, with its public key in the forms the verifiers take. */
 export interface TestSigningKey {
