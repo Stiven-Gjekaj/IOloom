@@ -29,7 +29,7 @@ describe('course mode', () => {
   it('hides the Modbus servers, EtherCAT, OPC UA and S7 on the target, and keeps the rest', () => {
     const target = {
       ...RUNTIME_V4_CAPABILITIES,
-      modbusTcpRemote: true,
+      modbusTcpMaster: true,
       ethercat: true,
       modbusTcpServer: true,
       modbusRtuServer: true,
@@ -45,7 +45,7 @@ describe('course mode', () => {
       s7Server: false,
     })
     // The Modbus TCP remote devices stay: a course uses a remote I/O device of the class.
-    expect(shown.modbusTcpRemote).toBe(true)
+    expect(shown.modbusTcpMaster).toBe(true)
     expect(shown.plcStateControl).toBe(target.plcStateControl)
     expect(shown.debuggerTransports).toEqual(target.debuggerTransports)
   })
