@@ -5,6 +5,40 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.4.0 "Neutral" (2026-12-11)
+
+This release holds OpenPLC Editor 4.4.1, the upstream tag `v4.4.1`.
+
+### New
+
+- The OPC UA picker and the debugger show the STRUCT types of an installed
+  library. The debugger also shows and forces the enumerated types of a
+  library.
+- An upload to a target that is not connected offers to connect first.
+
+### Fixed
+
+- The remote device form showed EtherCAT in course mode. Course mode hides it
+  again.
+- A table of many variables read the library list once for each row. A row
+  now reads it only for a type that can have members.
+- A ladder project saved the rung view in a form that marked the project as
+  changed when it opened. It now opens clean.
+- PLCopen XML keeps the Python and C++ body languages through an export and
+  an import, and warns about a body language that it does not know.
+- A library archive with a bad field or with no chunks no longer stops the
+  load of the other libraries.
+- A dialog that opens while another dialog is on screen waits behind it.
+- On macOS, Delete POU is now Cmd+Shift+Backspace.
+
+### Security
+
+- The package manager reads a package with yauzl. It refuses a symbolic link,
+  a backslash in a name, and a package with too many entries.
+- fast-xml-parser, ajv and pbkdf2 are at versions with no known moderate
+  fault. minimatch and glob are at versions with no open advisory.
+- The release build checks the Electron fuses of each installer.
+
 ## 1.3.0 "Megger" (2026-12-06)
 
 This release removes the Autonomy Edge features and fixes four faults that the
