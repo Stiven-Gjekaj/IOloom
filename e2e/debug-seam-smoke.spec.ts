@@ -65,7 +65,6 @@ test.describe('debug session seam', () => {
       })
       expect(closed).toBe(false)
     } finally {
-      // The app asks before it quits, so a plain close waits for ever.
       await quitApp(app, page)
     }
   })

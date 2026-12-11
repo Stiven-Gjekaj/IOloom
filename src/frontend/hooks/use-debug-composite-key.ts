@@ -8,6 +8,7 @@ import { resolveDebugKey } from '../utils/debug-variable-finder'
  * Hook that returns a memoized function to build composite keys for debug variable lookups.
  * Handles both program POUs (simple `pouName:variableName` format) and function block POUs
  * (resolved to `programName:fbVariableName.variableName` using the selected FB instance context).
+ * A name on one of the POU's VAR_EXTERNAL globals resolves to the canonical global key.
  *
  * Uses targeted Zustand selectors so it only re-renders when the active editor,
  * the current POU's type, or the selected FB instance changes — not on every

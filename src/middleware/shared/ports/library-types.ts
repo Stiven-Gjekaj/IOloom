@@ -59,14 +59,41 @@ export interface SystemLibraryPou {
   category?: string
 }
 
-/**
- * A STRUCT type that a library exports.  The debugger and the OPC-UA
- * picker use the fields to expand a variable of this type into its
- * members, as they do for a project STRUCT.
- */
+/** A field of a library STRUCT, typed as project struct fields are. */
+export interface SystemLibraryStructField {
+  name: string
+  type:
+    | { definition: 'base-type'; value: string }
+    | { definition: 'user-data-type'; value: string }
+    | {
+        definition: 'array'
+        /** The declaration as project arrays spell it, such as `ARRAY[0..9] OF INT`. */
+        value: string
+        data: {
+          baseType: { definition: 'base-type' | 'user-data-type'; value: string }
+          /** One `start..end` per dimension. */
+          dimensions: Array<{ dimension: string }>
+        }
+      }
+}
+
+/** A STRUCT type a library declares. */
 export interface SystemLibraryStruct {
   name: string
-  fields: Array<{ name: string; type: SystemLibraryVariable['type'] }>
+  fields: SystemLibraryStructField[]
+}
+
+/** A member of a library enumerated type with its integer value. */
+export interface SystemLibraryEnumMember {
+  name: string
+  value: number
+}
+
+/** An enumerated type a library declares. */
+export interface SystemLibraryEnum {
+  name: string
+  /** Members with their integer values, in declaration order; empty when a member's value cannot be read. */
+  members: SystemLibraryEnumMember[]
 }
 
 export interface SystemLibrary {
@@ -83,8 +110,10 @@ export interface SystemLibrary {
   stPath: string
   cPath: string
   pous: SystemLibraryPou[]
-  /** STRUCT types of the library.  Absent when the library has none. */
+  /** The library's STRUCT types; absent when it declares none. */
   structs?: SystemLibraryStruct[]
+  /** The library's enumerated types; absent when it declares none. */
+  enums?: SystemLibraryEnum[]
 }
 
 export interface UserLibrary {

@@ -73,4 +73,17 @@ describe('useDebugCompositeKey', () => {
     const key = renderFor([], [{ name: 'Equipment', variables: [motor2] }])
     expect(key('equipment.Motor2.Running')).toBe('Config0:Equipment.Motor2.Running')
   })
+
+  it('gives a deep member of a VAR_EXTERNAL the global key and of a local the POU key', () => {
+    const struct = (name: string, cls: PLCVariable['class']): PLCVariable => ({
+      name,
+      class: cls,
+      type: { definition: 'user-data-type', value: 'PLANT' },
+      location: '',
+      documentation: '',
+    })
+    const key = renderFor([struct('g_plant', 'external'), struct('lp', 'local')])
+    expect(key('g_plant.LINES[2].MOTORS[1].RUNNING')).toBe('Config0:g_plant.LINES[2].MOTORS[1].RUNNING')
+    expect(key('lp.LINES[1].MOTORS[1].RUNNING')).toBe('main:lp.LINES[1].MOTORS[1].RUNNING')
+  })
 })

@@ -261,6 +261,12 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: npm run package
 
+      - name: Read the fuses of every built executable
+        run: node scripts/release/read-fuses.mjs "release/build/mac/IOloom.app" "release/build/mac-arm64/IOloom.app"
+
+      - name: Scan the unpacked outputs for trust-anchor literals
+        run: node scripts/release/scan-trust-literals.mjs --trusted-keys src/backend/shared/utils/vpp/trusted-keys.ts --allow-begin-marker "IOloom.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" release/build/mac release/build/mac-arm64
+
       - name: Install create-dmg
         run: brew install create-dmg
 
@@ -381,6 +387,14 @@ jobs:
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
         run: npm run package
+
+      - name: Read the fuses of the built executable
+        shell: bash
+        run: node scripts/release/read-fuses.mjs "release/build/win-unpacked/IOloom.exe"
+
+      - name: Scan the unpacked output for trust-anchor literals
+        shell: bash
+        run: node scripts/release/scan-trust-literals.mjs --trusted-keys src/backend/shared/utils/vpp/trusted-keys.ts --allow-begin-marker "IOloom.exe" release/build/win-unpacked
 
       - name: Upload Windows x64 installer
         uses: actions/upload-artifact@v4
@@ -518,6 +532,14 @@ jobs:
             Write-Host "Renamed to: $newName"
           }
 
+      - name: Read the fuses of the built executable
+        shell: bash
+        run: node scripts/release/read-fuses.mjs "release/build/win-arm64-unpacked/IOloom.exe"
+
+      - name: Scan the unpacked output for trust-anchor literals
+        shell: bash
+        run: node scripts/release/scan-trust-literals.mjs --trusted-keys src/backend/shared/utils/vpp/trusted-keys.ts --allow-begin-marker "IOloom.exe" release/build/win-arm64-unpacked
+
       - name: Upload Windows ARM64 installer
         uses: actions/upload-artifact@v4
         with:
@@ -530,7 +552,7 @@ jobs:
   # Linux Build - x64
   # =============================================================================
   build-linux-x64:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     needs: [trust-module, fmu-host] # fmu-host: FMU helper (P16)
     if: ${{ !cancelled() && needs.fmu-host.result == 'success' && (needs.trust-module.result == 'success' || needs.trust-module.result == 'skipped') && (github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux') }}
     env:
@@ -628,6 +650,12 @@ jobs:
         env:
           BUILD_DATE: ${{ steps.version.outputs.build_date }}
         run: npm run package
+
+      - name: Read the fuses of the built executable
+        run: node scripts/release/read-fuses.mjs release/build/linux-unpacked/ioloom
+
+      - name: Scan the unpacked output for trust-anchor literals
+        run: node scripts/release/scan-trust-literals.mjs --trusted-keys src/backend/shared/utils/vpp/trusted-keys.ts --allow-begin-marker ioloom release/build/linux-unpacked
 
       - name: Upload Linux x64 AppImage
         uses: actions/upload-artifact@v4
@@ -746,6 +774,12 @@ jobs:
               echo "Renamed to: $newname"
             fi
           done
+
+      - name: Read the fuses of the built executable
+        run: node scripts/release/read-fuses.mjs release/build/linux-arm64-unpacked/ioloom
+
+      - name: Scan the unpacked output for trust-anchor literals
+        run: node scripts/release/scan-trust-literals.mjs --trusted-keys src/backend/shared/utils/vpp/trusted-keys.ts --allow-begin-marker ioloom release/build/linux-arm64-unpacked
 
       - name: Upload Linux ARM64 AppImage
         uses: actions/upload-artifact@v4

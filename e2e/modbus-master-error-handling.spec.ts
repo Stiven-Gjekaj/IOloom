@@ -200,7 +200,6 @@ test('Error Handling is offered on read IO groups only', async () => {
     await page.getByRole('option', { name: 'Read Input Registers (FC 4)' }).click()
     await expect(errorHandling).toBeVisible()
   } finally {
-    // The app asks before it quits, so a plain close waits for ever.
     await quitApp(app, page)
   }
 })

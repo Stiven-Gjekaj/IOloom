@@ -13,6 +13,17 @@ import { sfcToXml } from './language/sfc-xml'
 import { stToXML } from './language/st-xml'
 import { convertTypeToXml } from './type-xml'
 
+const POU_BODY_LANGUAGE_DATA_NAME = 'openplc.org/pou-body-language'
+
+// A text body is always <ST>, so the source language travels in the POU's <addData>.
+const bodyLanguageAddData = (language: 'python' | 'cpp') => ({
+  data: {
+    '@name': POU_BODY_LANGUAGE_DATA_NAME,
+    '@handleUnknown': 'preserve',
+    bodyLanguage: { '@value': language },
+  },
+})
+
 export const oldEditorParseInterface = (pou: PLCPou) => {
   const variables = pou.data.variables
   const returnType = pou.type === 'function' ? pou.data.returnType : undefined
@@ -202,6 +213,7 @@ export const oldEditorParsePousToXML = (xml: BaseXml, pous: PLCPou[]) => {
               $: pou.data.documentation === '' ? ' ' : pou.data.documentation,
             },
           },
+          addData: bodyLanguageAddData(pou.data.body.language),
         })
         return
       }

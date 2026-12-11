@@ -1,18 +1,12 @@
-import { baseTypes } from '@root/frontend/utils/plc-constants/types'
 import { z } from 'zod'
+
+import { baseTypeTagsSchema } from '../../base-type-tags'
 
 const dataTypeStructSchema = z.object({
   variable: z.array(
     z.object({
       '@name': z.string(),
-      type: z
-        .object(
-          baseTypes.reduce(
-            (acc, type) => Object.assign(acc, { [type]: z.string().optional() }),
-            {} as Record<string, z.ZodType>,
-          ),
-        )
-        .optional(),
+      type: baseTypeTagsSchema.optional(),
       initialValue: z
         .object({
           simpleValue: z.object({

@@ -4,7 +4,7 @@
  */
 
 import type { SystemLibrary } from '../../middleware/shared/ports/library-types'
-import type { PLCDataType, PLCPou, PLCVariable } from '../../middleware/shared/ports/types'
+import type { DebugEnumMember, PLCDataType, PLCPou, PLCVariable } from '../../middleware/shared/ports/types'
 
 /**
  * Variable definition from a POU or library FB.
@@ -174,56 +174,79 @@ export const isFunctionBlockType = (
   return findFunctionBlockVariables(typeName, projectPous, systemLibraries) !== null
 }
 
-/**
- * Find a structure definition by name.
- * Searches the project's data types first, then the STRUCT types of the
- * loaded libraries. A project type with the same name wins.
- * Returns the variables array from the structure, or null if not found.
- *
- * A library field that is not a base type becomes a `user-data-type`
- * field. The debug traversal then resolves it as a nested FB or struct,
- * as it does for a field of a project struct.
- */
-export const findStructureVariables = (
-  typeName: string,
-  dataTypes: PLCDataType[],
-  systemLibraries: SystemLibrary[] = [],
-): PouVariable[] | null => {
-  const typeNameLower = typeName.toLowerCase()
-  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeNameLower)
-  if (dataType) {
-    return dataType.derivation === 'structure' ? dataType.variable : null
-  }
+type LibraryType = { kind: 'struct'; fields: PouVariable[] } | { kind: 'enum'; members: DebugEnumMember[] }
 
+/** The first STRUCT or enumerated type named `typeNameLower` (lower case) across `systemLibraries`, in order. */
+function findLibraryType(typeNameLower: string, systemLibraries: SystemLibrary[]): LibraryType | null {
   for (const lib of systemLibraries) {
-    const libStruct = lib.structs?.find((st) => st.name.toLowerCase() === typeNameLower)
-    if (libStruct) {
-      return libStruct.fields.map((field) => ({
-        name: field.name,
-        type:
-          field.type.definition === 'base-type'
-            ? { definition: 'base-type', value: field.type.value }
-            : { definition: 'user-data-type', value: field.type.value },
-      }))
-    }
+    const struct = lib.structs?.find((s) => s.name.toLowerCase() === typeNameLower)
+    if (struct) return { kind: 'struct', fields: struct.fields }
+    const enumeration = lib.enums?.find((e) => e.name.toLowerCase() === typeNameLower)
+    if (enumeration) return { kind: 'enum', members: enumeration.members }
   }
 
   return null
 }
 
 /**
- * Check if a type name is a structure.
+ * Find a structure definition by name, case-insensitively: the project's data types first, then each library's STRUCT
+ * types in order; the first type of that name wins. Returns the structure's fields, or null if that type is not a
+ * structure or no type has the name.
  */
-export const isStructureType = (typeName: string, dataTypes: PLCDataType[]): boolean => {
-  return findStructureVariables(typeName, dataTypes) !== null
+export const findStructureVariables = (
+  typeName: string,
+  dataTypes: PLCDataType[],
+  systemLibraries: SystemLibrary[],
+): PouVariable[] | null => {
+  const typeNameLower = typeName.toLowerCase()
+  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeNameLower)
+  if (dataType) {
+    return dataType.derivation === 'structure' ? (dataType.variable as PouVariable[]) : null
+  }
+  const libraryType = findLibraryType(typeNameLower, systemLibraries)
+  return libraryType?.kind === 'struct' ? libraryType.fields : null
 }
 
 /**
- * Check if a type name is an enumeration.
+ * Check if a type name is a structure of the project or of a library.
  */
-export const isEnumerationType = (typeName: string, dataTypes: PLCDataType[]): boolean => {
-  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeName.toLowerCase())
-  return dataType?.derivation === 'enumerated'
+export const isStructureType = (
+  typeName: string,
+  dataTypes: PLCDataType[],
+  systemLibraries: SystemLibrary[],
+): boolean => {
+  return findStructureVariables(typeName, dataTypes, systemLibraries) !== null
+}
+
+/**
+ * The members of the enumerated type named `typeName` (any case; project types, then library types, first match wins),
+ * a project member valued by its position; null when that type is not an enumeration or no type has the name.
+ */
+export const findEnumerationMembers = (
+  typeName: string,
+  dataTypes: PLCDataType[],
+  systemLibraries: SystemLibrary[],
+): DebugEnumMember[] | null => {
+  const typeNameLower = typeName.toLowerCase()
+  const dataType = dataTypes.find((dt) => dt.name.toLowerCase() === typeNameLower)
+  if (dataType) {
+    return dataType.derivation === 'enumerated'
+      ? dataType.values.map((member, index) => ({ name: member.description, value: index }))
+      : null
+  }
+  const libraryType = findLibraryType(typeNameLower, systemLibraries)
+  return libraryType?.kind === 'enum' ? libraryType.members : null
+}
+
+/**
+ * Check if a type name is an enumeration of the project or of a library.
+ */
+export const isEnumerationType = (
+  typeName: string,
+  dataTypes: PLCDataType[],
+  systemLibraries: SystemLibrary[],
+): boolean => {
+  return findEnumerationMembers(typeName, dataTypes, systemLibraries) !== null
 }
 
 /**
@@ -277,7 +300,7 @@ export const findLeafVariables = (
       } else if (fbVar.type.definition === 'array' && fbVar.type.data) {
         // For arrays, we need the first element's path - handled separately
         // Skip for now as arrays need special handling
-      } else if (!isEnumerationType(varTypeName, dataTypes)) {
+      } else if (!isEnumerationType(varTypeName, dataTypes, systemLibraries)) {
         // Recurse into nested FBs or structures
         const nestedLeaves = findLeafVariables(
           varTypeName,
@@ -294,7 +317,7 @@ export const findLeafVariables = (
   }
 
   // Try to find as structure
-  const structVariables = findStructureVariables(typeName, dataTypes)
+  const structVariables = findStructureVariables(typeName, dataTypes, systemLibraries)
   if (structVariables) {
     for (const field of structVariables) {
       const fieldPath = pathPrefix ? `${pathPrefix}.${field.name}` : field.name
@@ -302,7 +325,7 @@ export const findLeafVariables = (
 
       if (field.type.definition === 'base-type' && isBaseType(fieldTypeName)) {
         leaves.push({ relativePath: fieldPath, typeName: fieldTypeName.toUpperCase() })
-      } else if (!isEnumerationType(fieldTypeName, dataTypes)) {
+      } else if (!isEnumerationType(fieldTypeName, dataTypes, systemLibraries)) {
         // Recurse into nested types
         const nestedLeaves = findLeafVariables(
           fieldTypeName,

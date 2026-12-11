@@ -21,9 +21,9 @@ import {
 import { TRUST_REFUSAL, verifyTrustedPackage } from '../package-trust'
 import type { VerifyTrustedPackage } from '../package-trust/types'
 import { logger } from '../services/logger-service'
-import { extractZip } from '../utils/extract-zip'
 import { assertPathContained } from '../utils/path-containment'
 import type { DependencyInstallResult } from './arduino-dependency-installer'
+import { extractVppArchive } from './extract-vpp-archive'
 import type { ImportResult, InstalledPackage, PackageIntegrityResult, PackageManifest, PackageRegistry } from './types'
 
 /**
@@ -80,7 +80,7 @@ class PackageManagerModule {
     try {
       tempDir = mkdtempSync(join(this.packagesDir, '.import-'))
 
-      await extractZip(vppFilePath, tempDir)
+      await extractVppArchive(vppFilePath, tempDir)
 
       const manifestPath = join(tempDir, 'manifest.json')
       if (!existsSync(manifestPath)) {

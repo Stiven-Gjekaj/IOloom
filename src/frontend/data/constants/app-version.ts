@@ -6,4 +6,4 @@ export const APP_VERSION = '1.3.0'
  * Autonomy Edge compare their version floors with it, so it follows the merged upstream
  * release and not the IOloom version.
  */
-export const OPENPLC_VERSION = '4.4.0'
+export const OPENPLC_VERSION = '4.4.1'

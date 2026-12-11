@@ -8,13 +8,13 @@
  * (IPC to main process, HTTP, WebRTC, simulator virtual serial port, etc.).
  *
  * Polling behavior:
- * - Polls ONLY variables that are actively needed (watched, forced, graphed,
- *   visible on the active diagram, or referenced in ST/IL source text)
+ * - Polls ONLY variables that are actively needed (forced, graphed, in a debugger panel row on screen, or
+ *   on the LD rungs, FBD nodes or ST/IL lines the active editor shows)
  * - Single-batch-per-cycle with round-robin offset
  * - Dynamic batch sizing (halves on ERROR_OUT_OF_MEMORY)
  * - lastIndex-aware advancement (runtime may return partial data)
  * - isPolling guard to skip tick if previous poll is in progress
- * - Diagram/source scan results are cached per {pouName, language, fbContext}
+ * - Diagram/source scan results are cached per {pouName, language, fbContext, viewport}
  *   since the editor is read-only during debug
  *
  * Batch size and poll interval both come from the session's medium — see
@@ -25,7 +25,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { remoteIoDebugKeys } from '../../ioloom/seams/remote-io-run'
 import { onSchematicSignalsChange, schematicDebugKeys } from '../../ioloom/seams/schematic-live'
-import type { DebugTreeNode } from '../../middleware/shared/ports/types'
+import type { DebugEnumMember, DebugTreeNode } from '../../middleware/shared/ports/types'
 import { useCapabilities, useDebugger } from '../../middleware/shared/providers'
 import { useOpenPLCStore, useOpenPLCStoreApi } from '../store'
 import { DEBUG_MEDIUM_PROFILE, debugProfileFor, DEFAULT_DEBUG_MEDIUM } from '../utils/debug-medium-profile'
@@ -38,8 +38,8 @@ const MIN_BATCH_SIZE = 2
 interface LeafMeta {
   compositeKey: string
   type: string
-  /** Enum member names indexed by integer value, when the leaf is enum-typed. */
-  enumValues?: string[]
+  /** Enum members with their values, when the leaf is enum-typed. */
+  enumValues?: DebugEnumMember[]
 }
 
 /**
@@ -95,7 +95,8 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   const editorName = useOpenPLCStore(useCallback((s) => s.editor.meta.name, []))
   const editorType = useOpenPLCStore(useCallback((s) => s.editor.type, []))
   const debugForcedVariables = useOpenPLCStore(useCallback((s) => s.workspace.debugForcedVariables, []))
-  const debugExpandedNodes = useOpenPLCStore(useCallback((s) => s.workspace.debugExpandedNodes, []))
+  const debugPanelVisibleKeys = useOpenPLCStore(useCallback((s) => s.workspace.debugPanelVisibleKeys, []))
+  const debugEditorViewport = useOpenPLCStore(useCallback((s) => s.workspace.debugEditorViewport, []))
   const debugGraphList = useOpenPLCStore(useCallback((s) => s.workspace.debugGraphList, []))
   const fbSelectedInstance = useOpenPLCStore(useCallback((s) => s.workspace.fbSelectedInstance, []))
   // The IOloom remote I/O of the simulator polls the global variables of its outputs.
@@ -122,11 +123,11 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
   const activeIndexesRef = useRef<number[] | null>(null)
 
   // Cache for diagram/source-visible variable scan results.
-  // Keyed by {pouName, language, fbContextKey}. Invalidated on POU/FB switch.
   const visibleVarsCacheRef = useRef<{
     pouName: string
     language: string
     fbContextKey: string
+    viewKey: string
     keys: Set<string>
   } | null>(null)
 
@@ -139,7 +140,6 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
     editorName,
     editorType,
     debugForcedVariables,
-    debugExpandedNodes,
     debugGraphList,
     fbSelectedInstance,
     remoteDevices,
@@ -154,6 +154,10 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
       }),
     [],
   )
+
+  useEffect(() => {
+    activeIndexesRef.current = null
+  }, [debugPanelVisibleKeys, debugEditorViewport])
 
   /** Build the full leaf metadata map from all debug trees (once per session). */
   const getAllLeaves = useCallback(() => {
@@ -287,7 +291,7 @@ export function useDebugPolling({ debugTreesRef }: UseDebugPollingOptions): void
           // panel, ladder, FBD, hover) reads the same display value.
           // Out-of-range falls back to the raw integer.
           const enumValues = metas[0].enumValues
-          const stored = enumValues !== undefined ? (enumValues[Number(value)] ?? value) : value
+          const stored = enumValues?.find((member) => String(member.value) === value)?.name ?? value
           const changed = type === 'BOOL' ? changedBool : changedNonBool
           const current = type === 'BOOL' ? currentBool : currentNonBool
           for (const m of metas) {

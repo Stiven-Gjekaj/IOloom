@@ -22,7 +22,6 @@ export const getDefaultSchemaValues = (schema: ZodTypeAny): unknown => {
     if (innerType instanceof ZodObject) {
       return getDefaultSchemaValues(innerType)
     }
-    // In zod 4 the default is a value, not a function.
     return schema._def.defaultValue
   }
   if (schema instanceof ZodObject) {
@@ -34,7 +33,7 @@ export const getDefaultSchemaValues = (schema: ZodTypeAny): unknown => {
   if (schema instanceof ZodNumber) return 0
   if (schema instanceof ZodBoolean) return false
   if (schema instanceof ZodEnum) return schema.options[0]
-  if (schema instanceof ZodLiteral) return schema._def.values[0]
+  if (schema instanceof ZodLiteral) return schema.value
   if (schema instanceof ZodRecord) return {}
   if (schema instanceof ZodNullable) return null
   if (schema instanceof ZodOptional) return getDefaultSchemaValues(schema._def.innerType as ZodTypeAny)

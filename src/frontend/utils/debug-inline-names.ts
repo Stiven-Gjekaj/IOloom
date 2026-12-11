@@ -33,3 +33,11 @@ export function debugInlineNames(keys: Iterable<string>, prefix: string): DebugI
   }
   return out.sort((a, b) => b.expr.length - a.expr.length)
 }
+
+/** Each direct address that the polled keys hold (roadmap P12), as the body spells it, with its debug key. */
+export function directAddressExpressions(keys: Iterable<string>): Map<string, string> {
+  const expressions = new Map<string, string>()
+  for (const key of keys)
+    if (key.startsWith(ADDRESS_KEY_PREFIX)) expressions.set(key.slice(GLOBAL_CONFIG_NAME.length + 1), key)
+  return expressions
+}

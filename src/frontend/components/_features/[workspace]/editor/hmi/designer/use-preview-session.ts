@@ -44,6 +44,8 @@ export type PreviewStatus = 'building' | 'ready' | 'failed' | 'stopped' | 'unava
 export interface PreviewState {
   status: PreviewStatus
   errors: HmiDiagnostic[]
+  /** The last finished build's warnings. */
+  warnings: HmiDiagnostic[]
   bounds: HmiPreviewBounds[]
   /** Extent of what the last frame drew, background left out; null when it drew nothing. */
   drawn: HmiPreviewRect | null
@@ -195,6 +197,7 @@ export function usePreviewSession({
   const [state, setState] = useState<PreviewState>({
     status: port ? 'building' : 'unavailable',
     errors: [],
+    warnings: [],
     bounds: [],
     drawn: null,
     page: 0,
@@ -278,6 +281,7 @@ export function usePreviewSession({
             ...s,
             status: builtRef.current ? 'ready' : 'failed',
             errors: result.errors,
+            warnings: result.warnings,
             step: null,
             waiting: false,
           }))
@@ -317,6 +321,7 @@ export function usePreviewSession({
           ...s,
           status: latest ? 'ready' : s.status,
           errors: latest ? [] : s.errors,
+          warnings: latest ? result.warnings : s.warnings,
           bounds: first.bounds,
           drawn: first.drawn ?? null,
           page: first.page,
