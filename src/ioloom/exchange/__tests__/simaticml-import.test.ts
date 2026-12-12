@@ -291,3 +291,148 @@ describe('SCL networks', () => {
     expect(warnings).toContain('Old, network 1: "STL network" is not converted.')
   })
 })
+
+describe('LAD and FBD networks', () => {
+  const flg = (parts: string, wires: string, ns = 'v4') =>
+    `<FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/${ns}">` +
+    `<Parts>${parts}</Parts><Wires>${wires}</Wires></FlgNet>`
+  const wire = (...cons: string[]) => `<Wire>${cons.join('')}</Wire>`
+  const rail = '<Powerrail />'
+  const ident = (uid: number) => `<IdentCon UId="${uid}" />`
+  const pin = (uid: number, name: string) => `<NameCon UId="${uid}" Name="${name}" />`
+  const part = (uid: number, name: string, inner = '') => `<Part Name="${name}" UId="${uid}">${inner}</Part>`
+  const bools = section('Input', member('a', 'Bool') + member('b', 'Bool')) + section('Output', member('q', 'Bool'))
+
+  /** The ST body of an FB with this one network. */
+  const run = (network: string, sections = bools, language = 'LAD') => {
+    const result = simaticMlToElements(doc(block('FB', 'Net', sections, unit(language, network))))
+    return { ...result, st: String(result.pous[0].body.value) }
+  }
+
+  it('converts the comparator network of the LAD sample', () => {
+    const { pous } = simaticMlToElements(sample('MCPVerify_FC_LAD_v3.xml'))
+    const st = String(pous[0].body.value)
+    expect(st).toBe('(* Network 1: N1-Lt *)\n(* Lt CmpA and CmpB *)\nOutLt := CmpA < CmpB;')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('converts the assignment network of the FBD sample', () => {
+    const { pous } = simaticMlToElements(sample('TgpUnit_TemplateFC_FBD.xml'))
+    expect(String(pous[0].body.value)).toBe('(* Network 1 *)\nOutputBool := InputBool;')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('gives AND for contacts in series', () => {
+    const network = flg(
+      local(21, 'a') + local(22, 'b') + local(23, 'q') + part(24, 'Contact') + part(25, 'Contact') + part(26, 'Coil'),
+      wire(rail, pin(24, 'in')) +
+        wire(ident(21), pin(24, 'operand')) +
+        wire(pin(24, 'out'), pin(25, 'in')) +
+        wire(ident(22), pin(25, 'operand')) +
+        wire(pin(25, 'out'), pin(26, 'in')) +
+        wire(ident(23), pin(26, 'operand')),
+      'v3',
+    )
+    const { st, pous } = run(network)
+    expect(st).toContain('q := a AND b;')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('gives OR for contacts in parallel, and NOT for a negated contact', () => {
+    const network = flg(
+      local(21, 'a') +
+        local(22, 'b') +
+        local(23, 'q') +
+        part(24, 'Contact') +
+        part(25, 'Contact', '<Negated Name="operand" />') +
+        part(26, 'Coil'),
+      wire(rail, pin(24, 'in'), pin(25, 'in')) +
+        wire(ident(21), pin(24, 'operand')) +
+        wire(ident(22), pin(25, 'operand')) +
+        wire(pin(24, 'out'), pin(25, 'out'), pin(26, 'in')) +
+        wire(ident(23), pin(26, 'operand')),
+      'v5',
+    )
+    const { st, pous } = run(network)
+    expect(st).toContain('q := a OR NOT b;')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('converts set and reset coils, an AND box, an add, and a TOF instance', () => {
+    const sections =
+      section('Input', member('a', 'Bool') + member('b', 'Bool') + member('x', 'Int')) +
+      section('Output', member('q', 'Bool') + member('y', 'Int') + member('done', 'Bool')) +
+      section('Static', member('Delay', 'IEC_TIMER'))
+    const network = flg(
+      local(21, 'a') +
+        local(22, 'b') +
+        local(23, 'q') +
+        local(24, 'x') +
+        local(25, 'y') +
+        local(26, 'done') +
+        literal(27, 'T#5s') +
+        literal(28, '3') +
+        part(30, 'A', '<Negated Name="in2" />') +
+        part(31, 'SCoil') +
+        part(32, 'RCoil') +
+        part(33, 'Add') +
+        part(34, 'TOF', '<Instance Scope="LocalVariable" UId="35"><Component Name="Delay" /></Instance>') +
+        part(36, 'Coil'),
+      wire(ident(21), pin(30, 'in1')) +
+        wire(ident(22), pin(30, 'in2')) +
+        wire(pin(30, 'out'), pin(31, 'in')) +
+        wire(ident(23), pin(31, 'operand')) +
+        wire(ident(22), pin(32, 'in')) +
+        wire(ident(23), pin(32, 'operand')) +
+        wire(ident(21), pin(33, 'en')) +
+        wire(ident(24), pin(33, 'in1')) +
+        wire(ident(28), pin(33, 'in2')) +
+        wire(pin(33, 'out'), ident(25)) +
+        wire(ident(22), pin(34, 'IN')) +
+        wire(ident(27), pin(34, 'PT')) +
+        wire(pin(34, 'Q'), pin(36, 'in')) +
+        wire(ident(26), pin(36, 'operand')),
+    )
+    const { st, pous, warnings } = run(network, sections, 'FBD')
+    expect(st).toContain('IF a AND NOT b THEN\n  q := TRUE;\nEND_IF;')
+    expect(st).toContain('IF b THEN\n  q := FALSE;\nEND_IF;')
+    expect(st).toContain('IF a THEN\n  y := x + 3;\nEND_IF;')
+    expect(st).toContain('Delay(IN := b, PT := T#5s);\ndone := Delay.Q;')
+    // The TOF part gives the kind of the IEC_TIMER instance.
+    expect(variable(pous[0], 'Delay')?.type.value).toBe('TOF')
+    expect(warnings).toEqual([])
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('converts the call of an FC with its return value and output', () => {
+    const sections =
+      section('Input', member('a', 'Bool') + member('x', 'Int')) +
+      section('Output', member('y', 'Int') + member('ok', 'Bool'))
+    const call =
+      '<Call UId="30"><CallInfo Name="Scale" BlockType="FC">' +
+      '<Parameter Name="In" Section="Input" Type="Int" /><Parameter Name="Ok" Section="Output" Type="Bool" />' +
+      '<Parameter Name="Ret_Val" Section="Return" Type="Int" /></CallInfo></Call>'
+    const network = flg(
+      local(21, 'a') + local(22, 'x') + local(23, 'y') + local(24, 'ok') + call,
+      wire(ident(21), pin(30, 'en')) +
+        wire(ident(22), pin(30, 'In')) +
+        wire(pin(30, 'Ret_Val'), ident(23)) +
+        wire(pin(30, 'Ok'), ident(24)),
+    )
+    const { st, pous } = run(network, sections)
+    expect(st).toContain('IF a THEN\n  y := Scale(In := x, Ok => ok);\nEND_IF;')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('gives a comment and a warning for an unknown part, and does not crash', () => {
+    const network = flg(
+      local(21, 'a') + local(23, 'q') + part(24, 'FancyBox') + part(25, 'Coil'),
+      wire(ident(21), pin(24, 'in')) + wire(pin(24, 'out'), pin(25, 'in')) + wire(ident(23), pin(25, 'operand')),
+    )
+    const { st, pous, warnings } = run(network)
+    expect(st).toContain('(* SimaticML: FancyBox *)')
+    expect(st).not.toContain('q :=')
+    expect(warnings).toContain('Net, network 1: "FancyBox" is not converted.')
+    expect(stErrors(pous[0])).toEqual([])
+  })
+})

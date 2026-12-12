@@ -362,6 +362,333 @@ const sclToIec = (text: string): string =>
     (_m, indent: string, line: string) => indent + stComment(line.trim()),
   )
 
+/** An ST expression and its precedence: OR 1, XOR 2, AND 3, comparison 4, add 5, multiply 6, NOT 7, operand 8. */
+interface Expr {
+  t: string
+  p: number
+}
+const atom = (t: string): Expr => ({ t, p: t.startsWith('-') ? 7 : 8 })
+const TRUE: Expr = { t: 'TRUE', p: 8 }
+const FALSE: Expr = { t: 'FALSE', p: 8 }
+const wrap = (e: Expr, min: number): string => (e.p >= min ? e.t : `(${e.t})`)
+const not = (e: Expr): Expr =>
+  e === TRUE || e.t === 'TRUE' ? FALSE : e.t === 'FALSE' ? TRUE : { t: `NOT ${wrap(e, 7)}`, p: 7 }
+
+/** Joins boolean expressions. Series contacts give AND, parallel branches give OR. */
+function logic(op: 'AND' | 'OR' | 'XOR', items: Expr[]): Expr {
+  const p = op === 'OR' ? 1 : op === 'XOR' ? 2 : 3
+  let list = items
+  if (op === 'AND') list = items.filter((e) => e.t !== 'TRUE')
+  if (op === 'OR' && items.some((e) => e.t === 'TRUE')) return TRUE
+  if (list.length === 0) return op === 'AND' ? TRUE : FALSE
+  if (list.length === 1) return list[0]
+  return { t: list.map((e) => wrap(e, p)).join(` ${op} `), p }
+}
+
+/** Joins numeric expressions from the left. */
+function arith(op: string, items: Expr[]): Expr {
+  const p = op === '+' || op === '-' ? 5 : 6
+  if (items.length === 1) return items[0]
+  return { t: items.map((e, i) => wrap(e, i === 0 ? p : p + 1)).join(` ${op} `), p }
+}
+
+const COMPARE: Record<string, string> = { Eq: '=', Ne: '<>', Lt: '<', Le: '<=', Gt: '>', Ge: '>=' }
+const LOGIC: Record<string, 'AND' | 'OR' | 'XOR'> = { A: 'AND', O: 'OR', X: 'XOR' }
+const ARITH: Record<string, string> = { Add: '+', Sub: '-', Mul: '*', Div: '/', Mod: 'MOD' }
+/** The input pins of the system function blocks, in the order of their call. */
+const FB_PINS: Record<string, string[]> = {
+  TON: ['IN', 'PT'],
+  TOF: ['IN', 'PT'],
+  TP: ['IN', 'PT'],
+  CTU: ['CU', 'R', 'PV'],
+  CTD: ['CD', 'LD', 'PV'],
+  CTUD: ['CU', 'CD', 'R', 'LD', 'PV'],
+  R_TRIG: ['CLK'],
+  F_TRIG: ['CLK'],
+}
+const VALUE_PARTS = new Set(['Contact', 'Move', ...Object.keys(COMPARE), ...Object.keys(LOGIC), ...Object.keys(ARITH)])
+const COILS = new Set(['Coil', 'SCoil', 'RCoil'])
+const OUTPUT_PIN = /^(out\d*|eno|q|et|cv|qu|qd|ret_val)$/i
+
+type Connection = { kind: 'rail' } | { kind: 'ident'; uid: string } | { kind: 'name'; uid: string; pin: string }
+
+/**
+ * Converts a LAD or FBD network (<FlgNet>) to ST. A wire is a node of the graph: the power rail and
+ * the output pins on it drive it, and the input pins on it read it. When no output pin drives a
+ * wire, its operand (IdentCon) drives it. When an output pin drives it, its operand receives the value.
+ */
+class FlgNetConverter {
+  private readonly parts = new Map<string, XNode>()
+  private readonly accesses = new Map<string, XNode>()
+  private readonly nets: Connection[][] = []
+  private readonly pinNets = new Map<string, number[]>()
+  private readonly done = new Set<string>()
+  private readonly reported = new Set<string>()
+  private readonly lines: string[] = []
+
+  constructor(
+    flg: XNode,
+    private readonly index: number,
+    private readonly ctx: BlockContext,
+  ) {
+    for (const node of kids(kid(flg, 'Parts'))) {
+      const uid = node.attrs.UId ?? ''
+      if (node.name === 'Access') this.accesses.set(uid, node)
+      else this.parts.set(uid, node)
+    }
+    for (const wire of kids(kid(flg, 'Wires'), 'Wire')) {
+      const net: Connection[] = []
+      for (const c of kids(wire)) {
+        const uid = c.attrs.UId ?? ''
+        if (c.name === 'Powerrail') net.push({ kind: 'rail' })
+        else if (c.name === 'IdentCon') net.push({ kind: 'ident', uid })
+        else if (c.name === 'NameCon') net.push({ kind: 'name', uid, pin: c.attrs.Name ?? '' })
+      }
+      const i = this.nets.push(net) - 1
+      for (const c of net) {
+        if (c.kind !== 'name') continue
+        const key = `${c.uid}:${c.pin}`
+        this.pinNets.set(key, [...(this.pinNets.get(key) ?? []), i])
+      }
+    }
+  }
+
+  /** The ST statements of the network. */
+  convert(): string {
+    for (const [uid, part] of this.parts) {
+      try {
+        const name = this.partName(part)
+        if (name !== 'Call' && !VALUE_PARTS.has(name) && !COILS.has(name) && !FB_PINS[name]) throw new Unsupported(name)
+        this.emit(uid)
+      } catch (error) {
+        if (!(error instanceof Unsupported)) throw error
+        if (!this.reported.has(error.what)) {
+          this.reported.add(error.what)
+          this.lines.push(notConverted(error.what, this.index, this.ctx))
+        }
+      }
+    }
+    return this.lines.join('\n')
+  }
+
+  private partName(part: XNode): string {
+    return part.name === 'Call' ? 'Call' : (part.attrs.Name ?? part.name)
+  }
+
+  private params(part: XNode): XNode[] {
+    return kids(kid(part, 'CallInfo'), 'Parameter')
+  }
+
+  private isOutput(uid: string, pin: string): boolean {
+    const part = this.parts.get(uid)
+    if (!part) return false
+    if (part.name === 'Call') {
+      const param = this.params(part).find((p) => p.attrs.Name === pin)
+      return param ? param.attrs.Section === 'Output' || param.attrs.Section === 'Return' : pin === 'eno'
+    }
+    return OUTPUT_PIN.test(pin)
+  }
+
+  private negated(uid: string, pin: string): boolean {
+    return kids(this.parts.get(uid), 'Negated').some((n) => n.attrs.Name === pin)
+  }
+
+  private operandExpr(uid: string): Expr {
+    const access = this.accesses.get(uid)
+    if (!access) throw new Unsupported(`connection to UId ${uid}`)
+    return atom(operand(access, this.ctx))
+  }
+
+  /** The value on a wire: the OR of its drivers. */
+  private netValue(net: number): Expr | undefined {
+    const conns = this.nets[net]
+    const drivers = conns.filter((c) => c.kind === 'rail' || (c.kind === 'name' && this.isOutput(c.uid, c.pin)))
+    const values =
+      drivers.length > 0
+        ? drivers.map((c) => (c.kind === 'name' ? this.output(c.uid, c.pin) : TRUE))
+        : conns.flatMap((c) => (c.kind === 'ident' ? [this.operandExpr(c.uid)] : []))
+    return values.length > 0 ? logic('OR', values) : undefined
+  }
+
+  /** The value at an input pin, or undefined when no wire reaches it. */
+  private input(uid: string, pin: string): Expr | undefined {
+    const values = (this.pinNets.get(`${uid}:${pin}`) ?? []).flatMap((n) => this.netValue(n) ?? [])
+    if (values.length === 0) return undefined
+    const value = logic('OR', values)
+    return this.negated(uid, pin) ? not(value) : value
+  }
+
+  private required(uid: string, pin: string): Expr {
+    const value = this.input(uid, pin)
+    if (!value) throw new Unsupported(`${this.partName(this.parts.get(uid)!)} without the input ${pin}`)
+    return value
+  }
+
+  /** The values of the inputs in1, in2, and so on. */
+  private numbered(uid: string): Expr[] {
+    const pins = [...this.pinNets.keys()]
+      .filter((k) => k.startsWith(`${uid}:`))
+      .map((k) => k.slice(uid.length + 1))
+      .filter((p) => /^in\d+$/.test(p))
+      .sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)))
+    const values = pins.flatMap((p) => this.input(uid, p) ?? [])
+    if (values.length === 0) throw new Unsupported(`${this.partName(this.parts.get(uid)!)} without inputs`)
+    return values
+  }
+
+  /** The operands that a wire on an output pin (or on the operand pin of a coil) writes. */
+  private sinks(uid: string, pin: string): string[] {
+    return (this.pinNets.get(`${uid}:${pin}`) ?? []).flatMap((n) =>
+      this.nets[n].flatMap((c) => (c.kind === 'ident' ? [this.operandExpr(c.uid).t] : [])),
+    )
+  }
+
+  /** The output pins of a part that have a wire. */
+  private outputPins(uid: string): string[] {
+    return [...this.pinNets.keys()]
+      .filter((k) => k.startsWith(`${uid}:`))
+      .map((k) => k.slice(uid.length + 1))
+      .filter((p) => p !== 'eno' && this.isOutput(uid, p))
+  }
+
+  /** The instance of a system function block or of an FB call. */
+  private instance(part: XNode, kind?: string): string {
+    const instance = kid(part, 'Instance') ?? kid(kid(part, 'CallInfo'), 'Instance')
+    if (!instance) throw new Unsupported(`${this.partName(part)} without an instance`)
+    const global = instance.attrs.Scope === 'GlobalVariable'
+    const path = symbolPath(kid(instance, 'Symbol') ?? instance, this.ctx, !global)
+    if (global) this.ctx.globals.add(path.split(/[.[]/)[0])
+    else if (kind && /^\w+$/.test(path)) this.ctx.instanceKinds.set(path, kind)
+    return path
+  }
+
+  private push(condition: Expr | undefined, statements: string[]): void {
+    if (statements.length === 0) return
+    if (!condition || condition.t === 'TRUE') {
+      this.lines.push(...statements)
+      return
+    }
+    this.lines.push(`IF ${condition.t} THEN`, ...statements.map((s) => `  ${s}`), 'END_IF;')
+  }
+
+  /** The value at an output pin of a part. */
+  private output(uid: string, pin: string): Expr {
+    const part = this.parts.get(uid)
+    if (!part) throw new Unsupported(`connection to UId ${uid}`)
+    const value = this.compute(part, uid, pin)
+    return this.negated(uid, pin) ? not(value) : value
+  }
+
+  private compute(part: XNode, uid: string, pin: string): Expr {
+    const name = this.partName(part)
+    if (pin === 'eno' && (name === 'Call' || FB_PINS[name] || VALUE_PARTS.has(name))) {
+      if (name === 'Call' || FB_PINS[name]) this.emit(uid)
+      return this.input(uid, 'en') ?? TRUE
+    }
+    if (name === 'Contact') return logic('AND', [this.input(uid, 'in') ?? TRUE, this.required(uid, 'operand')])
+    if (COILS.has(name)) {
+      this.emit(uid)
+      return this.input(uid, 'in') ?? TRUE
+    }
+    if (LOGIC[name]) return logic(LOGIC[name], this.numbered(uid))
+    if (COMPARE[name]) {
+      const a = this.required(uid, 'in1')
+      const b = this.required(uid, 'in2')
+      const compare = { t: `${wrap(a, 5)} ${COMPARE[name]} ${wrap(b, 5)}`, p: 4 }
+      return logic('AND', [this.input(uid, 'pre') ?? TRUE, compare])
+    }
+    if (ARITH[name]) return arith(ARITH[name], this.numbered(uid))
+    if (name === 'Move') return this.required(uid, 'in')
+    if (FB_PINS[name]) {
+      this.emit(uid)
+      return atom(`${this.instance(part, name)}.${pin.toUpperCase()}`)
+    }
+    if (name === 'Call') {
+      const info = kid(part, 'CallInfo')
+      if (info?.attrs.BlockType !== 'FB')
+        throw new Unsupported(`output ${pin} of ${info?.attrs.Name ?? 'a call'} into a part`)
+      this.emit(uid)
+      return atom(`${this.instance(part)}.${iecName(pin)}`)
+    }
+    throw new Unsupported(name)
+  }
+
+  /** Writes the statements of a part, once. The statements of the parts it reads come first. */
+  private emit(uid: string): void {
+    if (this.done.has(uid)) return
+    this.done.add(uid)
+    const part = this.parts.get(uid)!
+    const name = this.partName(part)
+    const en = this.input(uid, 'en')
+    if (COILS.has(name)) {
+      const targets = this.sinks(uid, 'operand')
+      if (targets.length !== 1) throw new Unsupported(`${name} without one operand`)
+      const value = this.input(uid, 'in') ?? TRUE
+      if (name === 'Coil') {
+        this.lines.push(`${targets[0]} := ${(this.negated(uid, 'operand') ? not(value) : value).t};`)
+      } else {
+        this.push(value, [`${targets[0]} := ${name === 'SCoil' ? 'TRUE' : 'FALSE'};`])
+      }
+      return
+    }
+    if (FB_PINS[name]) {
+      const instance = this.instance(part, name)
+      const args = FB_PINS[name].flatMap((p) => {
+        const value = this.input(uid, p)
+        return value ? [`${p} := ${value.t}`] : []
+      })
+      const outputs = this.outputPins(uid).flatMap((p) =>
+        this.sinks(uid, p).map((s) => `${s} := ${instance}.${p.toUpperCase()};`),
+      )
+      this.push(en, [`${instance}(${args.join(', ')});`, ...outputs])
+      return
+    }
+    if (name === 'Call') {
+      this.push(en, this.callStatements(part, uid))
+      return
+    }
+    // A value part writes its result only when a wire takes it to an operand.
+    const statements = this.outputPins(uid).flatMap((p) => {
+      const sinks = this.sinks(uid, p)
+      return sinks.length > 0 ? sinks.map((s) => `${s} := ${this.output(uid, p).t};`) : []
+    })
+    this.push(en, statements)
+  }
+
+  private callStatements(part: XNode, uid: string): string[] {
+    const info = kid(part, 'CallInfo')!
+    const params = this.params(part)
+    const args = params
+      .filter((p) => p.attrs.Section === 'Input' || p.attrs.Section === 'InOut')
+      .flatMap((p) => {
+        const value = this.input(uid, p.attrs.Name ?? '')
+        return value ? [`${iecName(p.attrs.Name ?? '')} := ${value.t}`] : []
+      })
+    const outputs = params.filter((p) => p.attrs.Section === 'Output')
+    if (info.attrs.BlockType === 'FB') {
+      const instance = this.instance(part)
+      return [
+        `${instance}(${args.join(', ')});`,
+        ...outputs.flatMap((p) =>
+          this.sinks(uid, p.attrs.Name ?? '').map((s) => `${s} := ${instance}.${iecName(p.attrs.Name ?? '')};`),
+        ),
+      ]
+    }
+    // An FC gives its outputs in the call with "=>".
+    const after: string[] = []
+    for (const p of outputs) {
+      const [first, ...rest] = this.sinks(uid, p.attrs.Name ?? '')
+      if (!first) continue
+      args.push(`${iecName(p.attrs.Name ?? '')} => ${first}`)
+      after.push(...rest.map((s) => `${s} := ${first};`))
+    }
+    const call = `${iecName(info.attrs.Name ?? '')}(${args.join(', ')})`
+    const ret = params.find((p) => p.attrs.Section === 'Return')
+    const [target, ...more] = ret ? this.sinks(uid, ret.attrs.Name ?? '') : []
+    return [target ? `${target} := ${call};` : `${call};`, ...more.map((s) => `${s} := ${target};`), ...after]
+  }
+}
+
 /** The ST body of a network in one language. */
 function networkBody(source: XNode | undefined, language: string, index: number, ctx: BlockContext): string {
   const lang = language.replace(/^F_/, '').toUpperCase()
@@ -369,6 +696,11 @@ function networkBody(source: XNode | undefined, language: string, index: number,
     const st = kid(source, 'StructuredText')
     if (!st) return notConverted('SCL network without StructuredText', index, ctx)
     return sclToIec(sclTokens(st, index, ctx))
+  }
+  if (/^(LAD|FBD)(_IEC)?$/.test(lang)) {
+    const flg = kid(source, 'FlgNet')
+    if (!flg) return notConverted(`${language} network without FlgNet`, index, ctx)
+    return new FlgNetConverter(flg, index, ctx).convert()
   }
   return notConverted(`${language || 'unknown'} network`, index, ctx)
 }
