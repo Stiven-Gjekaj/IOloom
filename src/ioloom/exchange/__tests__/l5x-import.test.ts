@@ -125,3 +125,171 @@ describe('logixStToIec', () => {
     )
   })
 })
+
+/** An AOI whose Logic routine holds the given rungs, with BOOL, DINT, and TIMER tags to use. */
+function rllAoi(rungs: (string | [string, string])[], extra = '') {
+  const rungXml = rungs
+    .map((r, i) => {
+      const [text, comment] = typeof r === 'string' ? [r, ''] : r
+      const commentXml = comment ? `<Comment><![CDATA[${comment}]]></Comment>` : ''
+      return `<Rung Number="${i}" Type="N">${commentXml}<Text><![CDATA[${text}]]></Text></Rung>`
+    })
+    .join('')
+  const bools = ['a', 'b', 'c', 'd', 'e', 'f', 'os'].map((n) => `<LocalTag Name="${n}" DataType="BOOL"/>`).join('')
+  const result = l5xToElements(
+    l5x(`<AddOnInstructionDefinitions>${extra}<AddOnInstructionDefinition Name="R"><Parameters>
+      <Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input"/>
+      <Parameter Name="x" TagType="Base" DataType="DINT" Usage="Input"/>
+      <Parameter Name="y" TagType="Base" DataType="DINT" Usage="Output"/>
+    </Parameters><LocalTags>${bools}<LocalTag Name="n" DataType="DINT"/><LocalTag Name="t1" DataType="TIMER"/>
+      <LocalTag Name="t2" DataType="TIMER"/><LocalTag Name="k" DataType="COUNTER"/></LocalTags>
+    <Routines><Routine Name="Logic" Type="RLL"><RLLContent>${rungXml}</RLLContent></Routine></Routines>
+    </AddOnInstructionDefinition></AddOnInstructionDefinitions>`),
+  )
+  const pou = result.pous.find((p) => p.name === 'R')!
+  return { ...result, pou, body: String(pou.body.value) }
+}
+
+describe('l5xToElements: RLL to ST', () => {
+  it('converts the bit instructions and keeps the rung comment', () => {
+    const { body, pou, warnings } = rllAoi([
+      ['XIC(a)XIO(b)OTE(c);', 'Start (* motor *)'],
+      'XIC(d)OTL(e);',
+      'XIC(d)OTU(e);',
+    ])
+    expect(body).toBe(
+      [
+        '(* Start ( * motor * ) *)',
+        'c := a AND NOT b;',
+        '',
+        'IF d THEN e := TRUE; END_IF;',
+        '',
+        'IF d THEN e := FALSE; END_IF;',
+      ].join('\n'),
+    )
+    expect(stErrors(pou)).toEqual([])
+    // The only warnings are about the TIMER and COUNTER tags of the helper.
+    expect(warnings.filter((w) => !/Logix type (TIMER|COUNTER)/.test(w))).toEqual([])
+  })
+
+  it('converts parallel branches of inputs and of outputs', () => {
+    const { body, pou } = rllAoi(['XIC(a)[XIC(b),XIO(c)]OTE(d);', 'XIC(a)[OTE(b),XIC(c)OTE(d)];'])
+    expect(body).toBe(
+      ['d := a AND (b OR NOT c);', '', 'L5xCond0 := a;', 'b := L5xCond0;', 'd := L5xCond0 AND c;'].join('\n'),
+    )
+    expect(variable(pou, 'L5xCond0')).toMatchObject({ class: 'local', type: { value: 'BOOL' } })
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('holds the rung condition before a write, so a later read sees the value at that point', () => {
+    // In Logix, OTU(a) clears a, and OTE(b) still gets the condition from before the OTU.
+    const { body, pou } = rllAoi(['XIC(a)OTU(a)OTE(b);'])
+    expect(body).toBe(['L5xCond0 := a;', 'IF L5xCond0 THEN a := FALSE; END_IF;', 'b := L5xCond0;'].join('\n'))
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('converts the move, math, and compare instructions', () => {
+    const { body, pou } = rllAoi([
+      'MOV(x,y);',
+      'GRT(x,5)ADD(x,1,n);',
+      'EQU(x,1)SUB(x,1,n);',
+      'NEQ(x,1)MUL(x,2,n);',
+      'GEQ(x,1)LES(x,9)LEQ(x,8)DIV(x,2,n);',
+    ])
+    expect(body).toBe(
+      [
+        'y := x;',
+        '',
+        'IF (x > 5) THEN n := x + 1; END_IF;',
+        '',
+        'IF (x = 1) THEN n := x - 1; END_IF;',
+        '',
+        'IF (x <> 1) THEN n := x * 2; END_IF;',
+        '',
+        'IF (x >= 1) AND (x < 9) AND (x <= 8) THEN n := x / 2; END_IF;',
+      ].join('\n'),
+    )
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('converts ONS with its storage bit, and gives a warning', () => {
+    const { body, pou, warnings } = rllAoi(['XIC(a)ONS(os)OTE(b);'])
+    expect(body).toBe(
+      ['L5xCond0 := a;', 'L5xCond1 := L5xCond0 AND NOT os;', 'os := L5xCond0;', 'b := L5xCond1;'].join('\n'),
+    )
+    expect(warnings.join('\n')).toMatch(/ONS becomes an edge test on its storage bit os/)
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('converts TON, TOF, and CTU to the IEC blocks and maps DN to Q', () => {
+    const { body, pou, warnings } = rllAoi([
+      'XIC(a)TON(t1,500,0);',
+      'XIC(t1.DN)OTE(b);',
+      'XIC(a)TOF(t2,?,?);',
+      'XIC(a)CTU(k,3,0);',
+      'XIC(k.DN)OTE(c);',
+    ])
+    expect(body).toBe(
+      [
+        't1(IN := a, PT := T#500ms);',
+        '',
+        'b := t1.Q;',
+        '',
+        't2(IN := a);',
+        '',
+        'k(CU := a, PV := 3);',
+        '',
+        'c := k.Q;',
+      ].join('\n'),
+    )
+    expect(variable(pou, 't1')?.type.value).toBe('TON')
+    expect(variable(pou, 't2')?.type.value).toBe('TOF')
+    expect(variable(pou, 'k')?.type.value).toBe('CTU')
+    expect(warnings.join('\n')).toMatch(/TON becomes the IEC TON/)
+    expect(warnings.join('\n')).toMatch(/CTU becomes the IEC CTU/)
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('makes an unknown instruction and a JSR into comments with a warning, and never throws', () => {
+    const { body, pou, warnings } = rllAoi(['XIC(a)FOO(n,5)OTE(b);', 'JSR(Sub,0);', 'XIC(a)[OTE(b);'])
+    expect(body).toBe(
+      [
+        'L5xCond0 := a;',
+        '(* L5X: FOO(n,5) *)',
+        'b := L5xCond0;',
+        '',
+        '(* L5X: JSR(Sub,0) *)',
+        '',
+        '(* L5X: XIC(a)[OTE(b); *)',
+      ].join('\n'),
+    )
+    const text = warnings.join('\n')
+    expect(text).toMatch(/the instruction FOO is not converted/)
+    expect(text).toMatch(/the JSR to Sub is not converted/)
+    expect(text).toMatch(/rung 2: the rung could not be read \(a branch has no end\)/)
+    expect(stErrors(pou)).toEqual([])
+  })
+
+  it('calls an AOI from a rung with the rung condition and named parameters', () => {
+    const inner = `<AddOnInstructionDefinition Name="Inner"><Parameters>
+      <Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Required="false"/>
+      <Parameter Name="Ref" TagType="Base" DataType="DINT" Usage="InOut" Required="true"/>
+      <Parameter Name="Opt" TagType="Base" DataType="DINT" Usage="Input" Required="false"/>
+    </Parameters><Routines><Routine Name="Logic" Type="ST"><STContent><Line Number="0"><![CDATA[Ref := Ref + Opt;]]></Line></STContent></Routine></Routines>
+    </AddOnInstructionDefinition>`
+    const { body, warnings } = rllAoi(['XIC(a)Inner(f,n);'], inner)
+    expect(body).toBe('IF a THEN f(Ref := n); END_IF;')
+    expect(warnings.join('\n')).not.toMatch(/Inner is not converted/)
+  })
+
+  it('gives a warning and a comment body for an FBD routine', () => {
+    const { pous, warnings } = l5xToElements(
+      l5x(`<AddOnInstructionDefinitions><AddOnInstructionDefinition Name="F"><Parameters/>
+        <Routines><Routine Name="Logic" Type="FBD"><FBDContent/></Routine></Routines>
+        </AddOnInstructionDefinition></AddOnInstructionDefinitions>`),
+    )
+    expect(pous[0].body.value).toMatch(/^\(\* L5X: AOI F, routine Logic is a FBD routine/)
+    expect(warnings.join('\n')).toMatch(/AOI F, routine Logic: the routine is in FBD/)
+    expect(stErrors(pous[0])).toEqual([])
+  })
+})

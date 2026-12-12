@@ -7,6 +7,9 @@
 // - An `AddOnInstructionDefinition` becomes a FUNCTION_BLOCK. Input, Output, and InOut parameters
 //   become VAR_INPUT, VAR_OUTPUT, and VAR_IN_OUT. Local tags become VAR. The implicit EnableIn and
 //   EnableOut parameters are not imported. The Logic routine becomes the ST body.
+// - An RLL routine becomes ST: each rung becomes a set of statements, and its comment an ST
+//   comment. An instruction that the import does not know becomes an ST comment and a warning.
+//   FBD and SFC routines are not converted.
 //
 // The file has no dependency on Node, Electron, or React. It does not throw on a feature that it
 // does not know: it writes a warning, and an ST comment where code is lost.
@@ -114,6 +117,25 @@ export interface ImportContext {
   warnings: string[]
   warned: Set<string>
 }
+
+/** The prefix of the BOOL variables that hold a rung condition. */
+const COND_PREFIX = 'L5xCond'
+
+/** The state of one POU while the import writes it. */
+export interface Scope {
+  /** The Logix data type of each tag of the POU, by upper-case name. */
+  tagTypes: Map<string, string>
+  /** The tags that a TOF uses: their TIMER becomes a TOF, not a TON. By upper-case name. */
+  blockKinds: Map<string, string>
+  /** The names of the alias tags, for one warning. */
+  aliases: string[]
+  /** The number of rung condition variables that the body uses. */
+  temps: number
+  /** The ST that a JSR runs, or null when the import does not convert the JSR. */
+  jsr?: (operands: string[]) => string | null
+}
+
+export const newScope = (): Scope => ({ tagTypes: new Map(), blockKinds: new Map(), aliases: [], temps: 0 })
 
 /** Adds a warning one time for each key. */
 export function warn(ctx: ImportContext, key: string, message: string): void {
@@ -398,11 +420,271 @@ function lostBody(ctx: ImportContext, where: string, routine: X): string {
   return `(* L5X: ${commentSafe(where)} is a ${commentSafe(type)} routine. The import does not convert it. *)`
 }
 
+// ---------------------------------------------------------------- ladder logic (RLL)
+
+/** One element of a rung: an instruction, or a branch with its legs. */
+export type RllElement =
+  | { kind: 'instruction'; name: string; args: string[]; text: string }
+  | { kind: 'branch'; legs: RllElement[][] }
+
+/** Reads the neutral text of a rung, such as `XIC(a)[XIC(b),XIO(c)]OTE(d);`. Throws on a syntax error. */
+export function parseRung(text: string): RllElement[] {
+  const s = text.trim().replace(/;\s*$/, '')
+  let i = 0
+  const space = () => {
+    while (i < s.length && /\s/.test(s[i])) i++
+  }
+  const sequence = (): RllElement[] => {
+    const out: RllElement[] = []
+    for (;;) {
+      space()
+      if (i >= s.length || s[i] === ',' || s[i] === ']') return out
+      if (s[i] === '[') {
+        i++
+        const legs = [sequence()]
+        while (s[i] === ',') {
+          i++
+          legs.push(sequence())
+        }
+        if (s[i] !== ']') throw new Error('a branch has no end')
+        i++
+        out.push({ kind: 'branch', legs })
+        continue
+      }
+      const name = /^[A-Za-z_]\w*/.exec(s.slice(i))?.[0]
+      if (!name) throw new Error(`unexpected "${s[i]}"`)
+      const start = i
+      i += name.length
+      space()
+      if (s[i] !== '(') throw new Error(`${name} has no operands`)
+      let depth = 0
+      let quote = ''
+      let j = i
+      for (; j < s.length; j++) {
+        const c = s[j]
+        if (quote) {
+          if (c === quote) quote = ''
+        } else if (c === "'" || c === '"') quote = c
+        else if (c === '(') depth++
+        else if (c === ')' && --depth === 0) break
+      }
+      if (j >= s.length) throw new Error(`${name} has no ")"`)
+      out.push({ kind: 'instruction', name, args: splitArgs(s.slice(i + 1, j)), text: s.slice(start, j + 1) })
+      i = j + 1
+    }
+  }
+  const result = sequence()
+  space()
+  if (i < s.length) throw new Error(`unexpected "${s[i]}"`)
+  return result
+}
+
+/** The instructions that only read: they change the rung condition and write nothing. */
+const READS = new Set(['XIC', 'XIO', 'EQU', 'NEQ', 'GRT', 'GEQ', 'LES', 'LEQ', 'LIM', 'AFI', 'NOP'])
+const COMPARE: Record<string, string> = { EQU: '=', NEQ: '<>', GRT: '>', GEQ: '>=', LES: '<', LEQ: '<=' }
+const MATH: Record<string, string> = { ADD: '+', SUB: '-', MUL: '*', DIV: '/' }
+/** The members of a Logix TIMER and COUNTER that have an IEC member with the same meaning. */
+const TIMER_MEMBERS: Record<string, string> = { DN: 'Q', PRE: 'PT', ACC: 'ET' }
+const COUNTER_MEMBERS: Record<string, string> = { DN: 'Q', PRE: 'PV', ACC: 'CV' }
+
+const writes = (e: RllElement): boolean =>
+  e.kind === 'branch' ? e.legs.some((leg) => leg.some(writes)) : !READS.has(e.name.toUpperCase())
+
+const and = (c: string, e: string): string => (c === 'TRUE' ? e : c === 'FALSE' ? 'FALSE' : `${c} AND ${e}`)
+
+function or(parts: string[]): string {
+  if (parts.includes('TRUE')) return 'TRUE'
+  const kept = [...new Set(parts.filter((p) => p !== 'FALSE'))]
+  if (kept.length === 0) return 'FALSE'
+  return kept.length === 1 ? kept[0] : `(${kept.join(' OR ')})`
+}
+
+const indent = (text: string): string =>
+  text
+    .split('\n')
+    .map((l) => (l ? `  ${l}` : l))
+    .join('\n')
+
+/** A statement that runs only when the condition is true. */
+const guard = (condition: string, statement: string): string =>
+  condition === 'TRUE'
+    ? statement
+    : statement.includes('\n')
+      ? `IF ${condition} THEN\n${indent(statement)}\nEND_IF;`
+      : `IF ${condition} THEN ${statement} END_IF;`
+
+/**
+ * Writes the ST of the rungs of one routine. The rung condition flows from left to right. Before
+ * an instruction writes, the condition goes into a BOOL variable (L5xCond0, L5xCond1, ...), so
+ * that a later read of the same rung sees the value at that point, as in Logix.
+ */
+class RungWriter {
+  lines: string[] = []
+
+  constructor(
+    private ctx: ImportContext,
+    private scope: Scope,
+    private where: string,
+  ) {}
+
+  private temp(): string {
+    return `${COND_PREFIX}${this.scope.temps++}`
+  }
+
+  /** The condition in a variable, unless it is a constant or a variable already. */
+  private hold(c: string): string {
+    if (c === 'TRUE' || c === 'FALSE' || (c.startsWith(COND_PREFIX) && /^\w+$/.test(c))) return c
+    const t = this.temp()
+    this.lines.push(`${t} := ${c};`)
+    return t
+  }
+
+  /** A Logix operand as IEC: renamed UDT members, and the TIMER and COUNTER members as IEC members. */
+  private operand(text: string | undefined): string {
+    const op = renameMembers(this.ctx, (text ?? '').trim())
+    const m = /^([A-Za-z_]\w*)\.(DN|PRE|ACC)$/i.exec(op)
+    const kind = m && this.scope.tagTypes.get(m[1].toUpperCase())
+    if (m && (kind === 'TIMER' || kind === 'COUNTER')) {
+      const member = (kind === 'TIMER' ? TIMER_MEMBERS : COUNTER_MEMBERS)[m[2].toUpperCase()]
+      return `${m[1]}.${member}`
+    }
+    return op
+  }
+
+  private note(key: string, message: string): void {
+    warn(this.ctx, `${key}:${this.where}`, `${this.where}: ${message}`)
+  }
+
+  /** Converts a sequence and gives the condition at its end. `tail` is true when nothing reads it later. */
+  sequence(elements: RllElement[], c: string, tail: boolean): string {
+    elements.forEach((e, i) => {
+      const last = tail && i === elements.length - 1
+      if (e.kind === 'instruction') {
+        c = this.instruction(e, c, last)
+      } else if (!writes(e)) {
+        c = and(c, or(e.legs.map((leg) => this.sequence(leg, 'TRUE', false))))
+      } else {
+        const input = this.hold(c)
+        c = or(
+          e.legs.map((leg) => {
+            const out = this.sequence(leg, input, last)
+            return last ? out : this.hold(out)
+          }),
+        )
+      }
+    })
+    return c
+  }
+
+  private instruction(e: Extract<RllElement, { kind: 'instruction' }>, c: string, last: boolean): string {
+    const name = e.name.toUpperCase()
+    const a = e.args.map((x) => this.operand(x))
+    if (name === 'XIC') return and(c, a[0])
+    if (name === 'XIO') return and(c, `NOT ${a[0]}`)
+    if (COMPARE[name]) return and(c, `(${a[0]} ${COMPARE[name]} ${a[1]})`)
+    if (name === 'LIM') {
+      this.note('LIM', 'LIM becomes a plain range test. The circular range of Logix (low > high) is not kept.')
+      return and(c, `(${a[0]} <= ${a[1]} AND ${a[1]} <= ${a[2]})`)
+    }
+    if (name === 'AFI') return 'FALSE'
+    if (name === 'NOP') return c
+    if (name === 'ONS') {
+      this.note('ONS', `ONS becomes an edge test on its storage bit ${a[0]}. Do not use that bit for other things.`)
+      const input = this.hold(c)
+      const out = this.temp()
+      this.lines.push(`${out} := ${input} AND NOT ${a[0]};`, `${a[0]} := ${input};`)
+      return out
+    }
+    const g = last ? c : this.hold(c)
+    this.lines.push(this.output(e, name, a, g))
+    return g
+  }
+
+  /** The ST statement of an instruction that writes. */
+  private output(e: Extract<RllElement, { kind: 'instruction' }>, name: string, a: string[], g: string): string {
+    if (name === 'OTE') return `${a[0]} := ${g};`
+    if (name === 'OTL') return guard(g, `${a[0]} := TRUE;`)
+    if (name === 'OTU') return guard(g, `${a[0]} := FALSE;`)
+    if (name === 'MOV') return guard(g, `${a[1]} := ${a[0]};`)
+    if (name === 'CLR') return guard(g, `${a[0]} := 0;`)
+    if (MATH[name]) return guard(g, `${a[2]} := ${a[0]} ${MATH[name]} ${a[1]};`)
+    if (name === 'CPT') return guard(g, `${a[0]} := ${a[1]};`)
+    if (name === 'TON' || name === 'TOF') {
+      const timer = e.args[0].trim()
+      if (name === 'TOF' && /^\w+$/.test(timer)) this.scope.blockKinds.set(timer.toUpperCase(), 'TOF')
+      this.note(
+        name,
+        `${name} becomes the IEC ${name}. Logix gives the preset and the time in milliseconds as DINT; IEC uses TIME. Check each use of the timer members.`,
+      )
+      const preset = /^\d+$/.test(a[1] ?? '') ? `, PT := T#${a[1]}ms` : ''
+      return `${a[0]}(IN := ${g}${preset});`
+    }
+    if (name === 'CTU') {
+      this.note('CTU', 'CTU becomes the IEC CTU. Logix resets a counter with RES; IEC uses the RESET input.')
+      const preset = a[1] && a[1] !== '?' ? `, PV := ${a[1]}` : ''
+      return `${a[0]}(CU := ${g}${preset});`
+    }
+    if (name === 'JSR') {
+      const inline = this.scope.jsr?.(e.args)
+      if (inline !== undefined && inline !== null) return guard(g, inline)
+      this.note(`JSR:${e.args[0]}`, `the JSR to ${e.args[0]} is not converted. It is a comment.`)
+      return `(* L5X: ${commentSafe(e.text)} *)`
+    }
+    const aoi = this.ctx.aois.get(name)
+    if (aoi) {
+      const call = aoiCall(aoi, a, g)
+      if (call) return call
+      this.note(`aoi-args:${name}`, `the call of ${e.name} has the wrong number of operands. It is a comment.`)
+      return `(* L5X: ${commentSafe(e.text)} *)`
+    }
+    this.note(`unknown:${name}`, `the instruction ${name} is not converted. It is a comment.`)
+    return `(* L5X: ${commentSafe(e.text)} *)`
+  }
+}
+
+/** The ST of an RLL routine: one block for each rung, with the rung comment as an ST comment. */
+function rllBody(ctx: ImportContext, scope: Scope, where: string, routine: X): string {
+  const out: string[] = []
+  for (const rung of list(rec(routine.RLLContent).Rung)) {
+    const number = attr(rung, 'Number')
+    const type = attr(rung, 'Type') || 'N'
+    const rungWhere = `${where}, rung ${number}`
+    if (type !== 'N') {
+      warn(ctx, `rung-type:${where}`, `${where}: a rung with pending edits (type ${type}) is not imported.`)
+      continue
+    }
+    const lines: string[] = []
+    const comment = textOf(list(rung.Comment)[0]).trim()
+    if (comment) lines.push(`(* ${commentSafe(comment)} *)`)
+    const text = textOf(list(rung.Text)[0]).trim()
+    try {
+      const writer = new RungWriter(ctx, scope, where)
+      writer.sequence(parseRung(text), 'TRUE', true)
+      lines.push(...writer.lines)
+    } catch (error) {
+      warn(
+        ctx,
+        `rung:${rungWhere}`,
+        `${rungWhere}: the rung could not be read (${(error as Error).message}). It is a comment.`,
+      )
+      lines.push(`(* L5X: ${commentSafe(text)} *)`)
+    }
+    if (lines.length > 0) out.push(lines.join('\n'))
+  }
+  return out.join('\n\n')
+}
+
 /** The ST text of one routine. */
-export function routineBody(ctx: ImportContext, where: string, routine: X): string {
-  if (attr(routine, 'Type') === 'ST') return stBody(ctx, where, routine)
+export function routineBody(ctx: ImportContext, scope: Scope, where: string, routine: X): string {
+  const type = attr(routine, 'Type')
+  if (type === 'ST') return stBody(ctx, where, routine)
+  if (type === 'RLL') return rllBody(ctx, scope, where, routine)
   return lostBody(ctx, where, routine)
 }
+
+/** The declarations of the rung condition variables of a scope. */
+export const conditionDeclarations = (scope: Scope): string[] =>
+  Array.from({ length: scope.temps }, (_, i) => declaration(`${COND_PREFIX}${i}`, 'BOOL'))
 
 // ---------------------------------------------------------------- POUs
 
@@ -421,26 +703,27 @@ export const block = (keyword: string, lines: string[]): string =>
  * The declaration of a tag, a parameter, or a local tag. An alias has no type of its own: an alias
  * of a bit becomes a BOOL, and the link to its base tag is lost.
  */
-export function tagDeclaration(ctx: ImportContext, where: string, tag: X, aliases: string[]): string | null {
+export function tagDeclaration(ctx: ImportContext, scope: Scope, where: string, tag: X): string | null {
   const name = attr(tag, 'Name')
   checkName(ctx, where, name)
   const doc = textOf(tag.Description).trim()
   if (attr(tag, 'TagType') === 'Alias') {
     const target = attr(tag, 'AliasFor')
     if (/\.\d+$/.test(target)) {
-      aliases.push(name)
+      scope.aliases.push(name)
       return declaration(name, 'BOOL', undefined, doc || `Alias for ${target}`)
     }
     warn(ctx, `alias:${where}:${name}`, `${where}: ${name} is an alias for ${target}. The import skips it.`)
     return null
   }
-  const type = iecType(ctx, `${where}, ${name}`, attr(tag, 'DataType'), attr(tag, 'Dimensions'))
+  const kind = scope.blockKinds.get(name.toUpperCase())
+  const type = kind ?? iecType(ctx, `${where}, ${name}`, attr(tag, 'DataType'), attr(tag, 'Dimensions'))
   if (!type) return null
   return declaration(name, type, initialValue(tag, type), doc)
 }
 
 /** Writes one warning that lists the alias variables of a POU. */
-export function warnAliases(ctx: ImportContext, where: string, aliases: string[]): void {
+export function warnAliases(ctx: ImportContext, where: string, { aliases }: Scope): void {
   if (aliases.length === 0) return
   const shown = aliases.slice(0, 5).join(', ') + (aliases.length > 5 ? ', ...' : '')
   warn(
@@ -452,25 +735,22 @@ export function warnAliases(ctx: ImportContext, where: string, aliases: string[]
 
 const USAGE_BLOCK: Record<string, string> = { Input: 'VAR_INPUT', Output: 'VAR_OUTPUT', InOut: 'VAR_IN_OUT' }
 
+/** Notes the Logix data type of each tag of a scope, for the RLL conversion. */
+export function noteTagTypes(scope: Scope, tags: X[]): void {
+  for (const t of tags) scope.tagTypes.set(attr(t, 'Name').toUpperCase(), attr(t, 'DataType').toUpperCase())
+}
+
 /** An AOI as a FUNCTION_BLOCK. */
 function aoiPou(ctx: ImportContext, aoi: X): PLCPou | null {
   const name = attr(aoi, 'Name')
   const where = `AOI ${name}`
   checkName(ctx, where, name)
-  const blocks: Record<string, string[]> = { VAR_INPUT: [], VAR_OUTPUT: [], VAR_IN_OUT: [], VAR: [] }
-  const aliases: string[] = []
-  for (const p of list(rec(aoi.Parameters).Parameter)) {
-    if (IMPLICIT.has(attr(p, 'Name').toUpperCase())) continue
-    const keyword = USAGE_BLOCK[attr(p, 'Usage')] ?? 'VAR'
-    const line = tagDeclaration(ctx, where, p, aliases)
-    if (line) blocks[keyword].push(keyword === 'VAR_IN_OUT' ? line.replace(/ := [^;]*;/, ';') : line)
-  }
-  for (const t of list(rec(aoi.LocalTags).LocalTag)) {
-    const line = tagDeclaration(ctx, where, t, aliases)
-    if (line) blocks.VAR.push(line)
-  }
-  warnAliases(ctx, where, aliases)
+  const scope = newScope()
+  const parameters = list(rec(aoi.Parameters).Parameter).filter((p) => !IMPLICIT.has(attr(p, 'Name').toUpperCase()))
+  const locals = list(rec(aoi.LocalTags).LocalTag)
+  noteTagTypes(scope, [...parameters, ...locals])
 
+  // The body comes first: a TOF in it changes the type of its timer.
   const routines = list(rec(aoi.Routines).Routine)
   const logic = routines.find((r) => attr(r, 'Name') === 'Logic')
   for (const r of routines)
@@ -481,8 +761,22 @@ function aoiPou(ctx: ImportContext, aoi: X): PLCPou | null {
         `${where}: the ${attr(r, 'Name')} routine has no IEC equivalent. The import skips it.`,
       )
   const body = logic
-    ? routineBody(ctx, `${where}, routine Logic`, logic)
+    ? routineBody(ctx, scope, `${where}, routine Logic`, logic)
     : `(* L5X: ${commentSafe(where)} has no Logic routine. *)`
+
+  const blocks: Record<string, string[]> = { VAR_INPUT: [], VAR_OUTPUT: [], VAR_IN_OUT: [], VAR: [] }
+  for (const p of parameters) {
+    const keyword = USAGE_BLOCK[attr(p, 'Usage')] ?? 'VAR'
+    const line = tagDeclaration(ctx, scope, where, p)
+    if (line) blocks[keyword].push(keyword === 'VAR_IN_OUT' ? line.replace(/ := [^;]*;/, ';') : line)
+  }
+  for (const t of locals) {
+    const line = tagDeclaration(ctx, scope, where, t)
+    if (line) blocks.VAR.push(line)
+  }
+  blocks.VAR.push(...conditionDeclarations(scope))
+  warnAliases(ctx, where, scope)
+
   const declarations = Object.entries(blocks)
     .map(([keyword, lines]) => block(keyword, lines))
     .join('')
