@@ -10,6 +10,11 @@
 // - An RLL routine becomes ST: each rung becomes a set of statements, and its comment an ST
 //   comment. An instruction that the import does not know becomes an ST comment and a warning.
 //   FBD and SFC routines are not converted.
+// - A `Program` becomes one PROGRAM, not one POU for each routine: Logix runs only the main
+//   routine, and a JSR runs another routine at that point. The main routine is the body, and the
+//   code of a routine goes in at each JSR without parameters. Program tags become VAR, and
+//   constant tags VAR CONSTANT.
+// - Controller tags and tasks are not imported. A warning tells about them.
 //
 // The file has no dependency on Node, Electron, or React. It does not throw on a feature that it
 // does not know: it writes a warning, and an ST comment where code is lost.
@@ -373,11 +378,18 @@ const LOGIX_ONLY_ST = new Set(
  * Logix ST lines with a positional AOI call, rewritten as IEC calls with named parameters. A line
  * with a Logix-only instruction becomes a comment.
  */
-function rewriteCalls(ctx: ImportContext, where: string, text: string): string {
+function rewriteCalls(ctx: ImportContext, scope: Scope, where: string, text: string): string {
   return text
     .split('\n')
     .map((line) => {
       const m = /^(\s*)([A-Za-z_]\w*)\s*\((.*)\)\s*;(.*)$/.exec(line)
+      if (m && m[2].toUpperCase() === 'JSR') {
+        const inline = scope.jsr?.(splitArgs(m[3]))
+        if (inline !== undefined && inline !== null) return indentBy(m[1], inline)
+        const target = splitArgs(m[3])[0] ?? ''
+        warn(ctx, `JSR:${target}:${where}`, `${where}: the JSR to ${target} is not converted. It is a comment.`)
+        return `${m[1]}(* L5X: ${commentSafe(line.trim())} *)`
+      }
       if (m && LOGIX_ONLY_ST.has(m[2].toUpperCase())) {
         warn(
           ctx,
@@ -397,13 +409,21 @@ function rewriteCalls(ctx: ImportContext, where: string, text: string): string {
 }
 
 /** The ST body of a Logix ST routine. */
-function stBody(ctx: ImportContext, where: string, routine: X): string {
+/** Each line of the text with the given indent before it. */
+const indentBy = (prefix: string, text: string): string =>
+  text
+    .split('\n')
+    .map((l) => (l ? `${prefix}${l}` : l))
+    .join('\n')
+
+function stBody(ctx: ImportContext, scope: Scope, where: string, routine: X): string {
   const lines = list(rec(routine.STContent).Line)
     .slice()
     .sort((a, b) => Number(attr(a, 'Number')) - Number(attr(b, 'Number')))
     .map((l) => textOf(l))
   return rewriteCalls(
     ctx,
+    scope,
     where,
     logixStToIec(lines.join('\n'), (part) => renameMembers(ctx, part)),
   ).trim()
@@ -677,7 +697,7 @@ function rllBody(ctx: ImportContext, scope: Scope, where: string, routine: X): s
 /** The ST text of one routine. */
 export function routineBody(ctx: ImportContext, scope: Scope, where: string, routine: X): string {
   const type = attr(routine, 'Type')
-  if (type === 'ST') return stBody(ctx, where, routine)
+  if (type === 'ST') return stBody(ctx, scope, where, routine)
   if (type === 'RLL') return rllBody(ctx, scope, where, routine)
   return lostBody(ctx, where, routine)
 }
@@ -789,6 +809,103 @@ function aoiPou(ctx: ImportContext, aoi: X): PLCPou | null {
   }
 }
 
+/**
+ * A Logix program as a PROGRAM. Logix runs only the main routine, and a JSR runs another routine
+ * of the program. So the main routine is the body, and the code of a routine goes in at each JSR
+ * without parameters, in the same order of execution. A routine that no JSR calls does not run,
+ * and the import skips it.
+ */
+function programPou(ctx: ImportContext, program: X): PLCPou | null {
+  const name = attr(program, 'Name')
+  const where = `Program ${name}`
+  checkName(ctx, where, name)
+  const scope = newScope()
+  const tags = list(rec(program.Tags).Tag)
+  noteTagTypes(scope, tags)
+
+  const routines = list(rec(program.Routines).Routine)
+  const byName = new Map(routines.map((r) => [attr(r, 'Name').toUpperCase(), r]))
+  const mainName = attr(program, 'MainRoutineName')
+  let main = byName.get(mainName.toUpperCase())
+  if (!main && routines.length > 0) {
+    main = routines[0]
+    warn(
+      ctx,
+      `main:${where}`,
+      `${where}: the main routine "${mainName}" is not in the file. The import uses ${attr(main, 'Name')}.`,
+    )
+  }
+  const faultName = attr(program, 'FaultRoutineName')
+  if (faultName)
+    warn(ctx, `fault:${where}`, `${where}: the fault routine ${faultName} has no IEC equivalent. The import skips it.`)
+
+  const called = new Set<string>([attr(main ?? {}, 'Name').toUpperCase(), faultName.toUpperCase()])
+  const stack: string[] = [attr(main ?? {}, 'Name').toUpperCase()]
+  scope.jsr = (operands) => {
+    const target = (operands[0] ?? '').trim()
+    const parameters = operands.slice(1).map((o) => o.trim())
+    const routine = byName.get(target.toUpperCase())
+    if (!routine || stack.includes(target.toUpperCase())) return null
+    if (parameters.length > 1 || (parameters.length === 1 && parameters[0] !== '0')) return null
+    called.add(target.toUpperCase())
+    stack.push(target.toUpperCase())
+    const body = routineBody(ctx, scope, `${where}, routine ${attr(routine, 'Name')}`, routine)
+    stack.pop()
+    warn(
+      ctx,
+      `inline:${where}:${target}`,
+      `${where}: each JSR to ${target} becomes the code of ${target} at that point.`,
+    )
+    return `(* L5X: routine ${commentSafe(target)} *)\n${body || ';'}`
+  }
+  const body = main
+    ? routineBody(ctx, scope, `${where}, routine ${attr(main, 'Name')}`, main)
+    : `(* L5X: ${commentSafe(where)} has no routine. *)`
+  for (const r of routines)
+    if (!called.has(attr(r, 'Name').toUpperCase()))
+      warn(
+        ctx,
+        `uncalled:${where}:${attr(r, 'Name')}`,
+        `${where}: no JSR calls the routine ${attr(r, 'Name')}. The import skips it.`,
+      )
+
+  const variables: string[] = []
+  const constants: string[] = []
+  for (const t of tags) {
+    const line = tagDeclaration(ctx, scope, where, t)
+    if (line) (attr(t, 'Constant') === 'true' ? constants : variables).push(line)
+  }
+  variables.push(...conditionDeclarations(scope))
+  warnAliases(ctx, where, scope)
+  const declarations = block('VAR CONSTANT', constants) + block('VAR', variables)
+  const text = `PROGRAM ${name}\n${declarations}\n${body || ';'}\nEND_PROGRAM\n`
+  try {
+    return pouFromText(text, 'program', textOf(program.Description).trim())
+  } catch (error) {
+    warn(
+      ctx,
+      `parse:${where}`,
+      `${where}: the import could not read the result (${String(error)}). It skips the program.`,
+    )
+    return null
+  }
+}
+
+/** Warnings for the controller content that this import does not take: the tags and the tasks. */
+function warnController(ctx: ImportContext, controller: X): void {
+  const tags = list(rec(controller.Tags).Tag).map((t) => attr(t, 'Name'))
+  if (tags.length > 0) {
+    const shown = tags.slice(0, 5).join(', ') + (tags.length > 5 ? ', ...' : '')
+    warn(
+      ctx,
+      'controller-tags',
+      `Controller: ${tags.length} controller tags (${shown}) are not imported. Declare a global variable for each tag that a POU uses.`,
+    )
+  }
+  if (list(rec(controller.Tasks).Task).length > 0)
+    warn(ctx, 'tasks', 'Controller: the tasks are not imported. Put each program in a task of IOloom.')
+}
+
 // ---------------------------------------------------------------- entry
 
 /** Reads the text of an L5X file. Throws only when the file is not an L5X file. */
@@ -809,6 +926,10 @@ export function l5xToElements(content: string): L5xElements {
   for (const a of aois) ctx.aois.set(attr(a, 'Name').toUpperCase(), a)
 
   const dataTypes = udts.map((dt) => dataTypeOf(ctx, dt)).filter((d): d is PLCDataType => d !== null)
-  const pous = aois.map((a) => aoiPou(ctx, a)).filter((p): p is PLCPou => p !== null)
+  const programs = list(rec(controller.Programs).Program)
+  const pous = [...aois.map((a) => aoiPou(ctx, a)), ...programs.map((p) => programPou(ctx, p))].filter(
+    (p): p is PLCPou => p !== null,
+  )
+  warnController(ctx, controller)
   return { pous, dataTypes, warnings: ctx.warnings }
 }

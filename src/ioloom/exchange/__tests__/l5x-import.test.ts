@@ -293,3 +293,68 @@ describe('l5xToElements: RLL to ST', () => {
     expect(stErrors(pous[0])).toEqual([])
   })
 })
+
+describe('l5xToElements: programs and controller', () => {
+  it('makes the sample program into one PROGRAM with its tags and its converted main routine', () => {
+    const { pous, warnings } = l5xToElements(sample('Dev_Stacklight_Program.L5X'))
+    const program = pous.find((p) => p.name === 'Dev_Stacklight')!
+    expect(program.pouType).toBe('program')
+    expect(program.body.language).toBe('st')
+    expect(variable(program, 'RedLED')).toMatchObject({ class: 'local', type: { value: 'BOOL' } })
+    expect(variable(program, 'Dvc')?.type.value).toBe('Dvc_Stacklight')
+    expect(variable(program, 'AlwaysFalse')).toMatchObject({ flag: 'constant', type: { value: 'BOOL' } })
+    const body = String(program.body.value)
+    expect(body).toContain('(* Conditions for solid red *)\nDvc.PCmd_Red := (SysDevices.StatusCount.Fault >= 0);')
+    expect(body).toContain('Dvc(Ref_Class := SysDevices);')
+    expect(body).toContain('RedLED := Dvc.Out_Red;')
+    expect(stErrors(program)).toEqual([])
+    const text = warnings.join('\n')
+    expect(text).toMatch(/Controller: 2 controller tags \(SysDevices, SysWallClock\) are not imported/)
+    expect(text).toMatch(/LIM becomes a plain range test/)
+  })
+
+  it('puts the code of a routine at each JSR and skips a routine that no JSR calls', () => {
+    const { pous, warnings } = l5xToElements(
+      l5x(`<Tags><Tag Name="g" TagType="Base" DataType="BOOL"/></Tags>
+      <Programs><Program Name="P" MainRoutineName="Main"><Tags>
+        <Tag Name="a" TagType="Base" DataType="BOOL"/><Tag Name="b" TagType="Base" DataType="BOOL"/>
+        <Tag Name="n" TagType="Base" DataType="DINT"><Data Format="Decorated"><DataValue DataType="DINT" Value="7"/></Data></Tag>
+      </Tags><Routines>
+        <Routine Name="Main" Type="RLL"><RLLContent>
+          <Rung Number="0" Type="N"><Text><![CDATA[XIC(a)JSR(Sub,0);]]></Text></Rung>
+          <Rung Number="1" Type="N"><Text><![CDATA[JSR(Sub2,1,n);]]></Text></Rung>
+        </RLLContent></Routine>
+        <Routine Name="Sub" Type="ST"><STContent><Line Number="0"><![CDATA[b := NOT b;]]></Line>
+          <Line Number="1"><![CDATA[JSR(Deep);]]></Line></STContent></Routine>
+        <Routine Name="Deep" Type="RLL"><RLLContent><Rung Number="0" Type="N"><Text><![CDATA[MOV(1,n);]]></Text></Rung></RLLContent></Routine>
+        <Routine Name="Sub2" Type="RLL"><RLLContent/></Routine>
+        <Routine Name="Unused" Type="RLL"><RLLContent/></Routine>
+      </Routines></Program></Programs>`),
+    )
+    expect(pous).toHaveLength(1)
+    const program = pous[0]
+    expect(variable(program, 'n')).toMatchObject({ initialValue: '7', type: { value: 'DINT' } })
+    expect(String(program.body.value)).toBe(
+      [
+        'IF a THEN',
+        '  (* L5X: routine Sub *)',
+        '  b := NOT b;',
+        '  (* L5X: routine Deep *)',
+        '  n := 1;',
+        'END_IF;',
+        '',
+        '(* L5X: JSR(Sub2,1,n) *)',
+      ].join('\n'),
+    )
+    expect(stErrors(program)).toEqual([])
+    const text = warnings.join('\n')
+    expect(text).toMatch(/Program P: each JSR to Sub becomes the code of Sub at that point/)
+    expect(text).toMatch(/the JSR to Sub2 is not converted/)
+    expect(text).toMatch(/Program P: no JSR calls the routine Unused/)
+    expect(text).toMatch(/Controller: 1 controller tags \(g\) are not imported/)
+  })
+
+  it('throws for a file that is not L5X', () => {
+    expect(() => l5xToElements('<?xml version="1.0"?><Document/>')).toThrow('The file has no <RSLogix5000Content>.')
+  })
+})
