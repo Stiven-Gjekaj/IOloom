@@ -2,8 +2,8 @@
 
 **File > Import POUs and Data Types** reads a Rockwell L5X file and a Siemens
 SimaticML file (roadmap P16). The import adds POUs and data types to the open
-project, as it does for a PLCopen XML file. It replaces nothing: an element
-with a name that the project has is skipped.
+project, as it does for a PLCopen XML file. It replaces nothing: it skips an
+element with a name that the project has.
 
 The import changes the vendor code to IEC 61131-3 Structured Text. It does not
 copy the vendor instructions one to one. Read each warning after an import:
