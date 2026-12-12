@@ -111,3 +111,58 @@ it('exports a PLCopen file with the data types that the element uses, and import
   expect(result.added).toEqual(['Mode', 'ModeCtl'])
   expect(target.getState().project.data.dataTypes.map((d) => d.name)).toEqual(['Mode'])
 })
+
+describe('an element in a vendor file', () => {
+  const emptyProject = (): OpenPLCStore => projectWith([])
+  const portWith = (fileName: string, content: string) =>
+    ({
+      pickElementImportFile: jest.fn(() => Promise.resolve({ success: true, content, fileName })),
+    }) as unknown as ProjectPort
+
+  it('comes from an L5X file as a function block', async () => {
+    const l5x = `<?xml version="1.0" encoding="UTF-8"?>
+<RSLogix5000Content SchemaRevision="1.0" TargetName="Seal" TargetType="AddOnInstructionDefinition">
+<Controller Use="Context" Name="c">
+<AddOnInstructionDefinitions>
+<AddOnInstructionDefinition Use="Target" Name="Seal">
+<Parameters>
+<Parameter Name="Start" Usage="Input" DataType="BOOL"/>
+<Parameter Name="Run" Usage="Output" DataType="BOOL"/>
+</Parameters>
+<Routines>
+<Routine Name="Logic" Type="ST"><STContent><Line Number="0"><![CDATA[Run := Start OR Run;]]></Line></STContent></Routine>
+</Routines>
+</AddOnInstructionDefinition>
+</AddOnInstructionDefinitions>
+</Controller>
+</RSLogix5000Content>`
+    const store = emptyProject()
+    const result = await executeImportElements(store, portWith('seal.L5X', l5x))
+    expect(result.added).toEqual(['Seal'])
+    const imported = store.getState().project.data.pous.find((p) => p.name === 'Seal')
+    expect(imported?.pouType).toBe('function-block')
+    expect(imported?.body.value).toContain('Run := Start OR Run;')
+  })
+
+  it('comes from a SimaticML file as a function block', async () => {
+    const simaticml = `<?xml version="1.0" encoding="utf-8"?>
+<Document>
+<Engineering version="V19" />
+<SW.Blocks.FB ID="0">
+<AttributeList>
+<Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+<Section Name="Input"><Member Name="Start" Datatype="Bool" /></Section>
+<Section Name="Output"><Member Name="Run" Datatype="Bool" /></Section>
+</Sections></Interface>
+<Name>Seal</Name>
+<Number>1</Number>
+<ProgrammingLanguage>SCL</ProgrammingLanguage>
+</AttributeList>
+</SW.Blocks.FB>
+</Document>`
+    const store = emptyProject()
+    const result = await executeImportElements(store, portWith('Seal.xml', simaticml))
+    expect(result.added).toEqual(['Seal'])
+    expect(store.getState().project.data.pous.find((p) => p.name === 'Seal')?.pouType).toBe('function-block')
+  })
+})

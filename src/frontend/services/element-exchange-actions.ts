@@ -3,6 +3,7 @@
  * (upstream issue 648). Unlike "Import PLCopen XML", an import adds to the project and replaces
  * nothing: an element with a name that the project has is skipped and named in the message.
  */
+import { vendorElementsFromFile } from '../../ioloom/seams/vendor-import'
 import type { ProjectPort } from '../../middleware/shared/ports/project-port'
 import type { OpenPLCStore } from '../store'
 import { elementsFromFile, elementToStructuredText } from '../utils/PLC/element-exchange'
@@ -36,7 +37,10 @@ export async function executeExportElement(
   return { success: true }
 }
 
-/** Picks a PLCopen XML file or a Structured Text file and adds its POUs and data types. */
+/**
+ * Picks a PLCopen XML, Structured Text, L5X or SimaticML file and adds its POUs and data types.
+ * The vendor seam reads an L5X or a SimaticML file. The upstream reader reads the other files.
+ */
 export async function executeImportElements(
   store: OpenPLCStore,
   projectPort: ProjectPort,
@@ -47,7 +51,10 @@ export async function executeImportElements(
 
   let elements: ReturnType<typeof elementsFromFile>
   try {
-    elements = elementsFromFile(picked.fileName ?? '', picked.content, store.getState().libraries.system)
+    const fileName = picked.fileName ?? ''
+    elements =
+      vendorElementsFromFile(fileName, picked.content) ??
+      elementsFromFile(fileName, picked.content, store.getState().libraries.system)
   } catch (err) {
     toast({
       title: 'Import failed',
