@@ -355,14 +355,13 @@ XML export (P7) and Modbus or OPC UA.
 
 ### P16: engineering exchange
 
-Each item needs a decision before work starts.
-
 - AutomationML (IEC 62714) import and export. This standard holds the plant,
   the devices, and the PLC links in one file.
 - FMU import (FMI 2.0 and 3.0), for plant models from Modelica tools such as
   OpenModelica.
-- Candidates that touch vendor formats: Rockwell L5X and Siemens SimaticML.
-  These are formats and not protocols, but they map vendor instructions.
+- Rockwell L5X and Siemens SimaticML import: done on 2026-12-12. The import
+  changes blocks and data types to ST. [docs/vendor-import.md](vendor-import.md)
+  says what it reads. An export to these formats is not planned.
 
 ---
 
@@ -382,6 +381,8 @@ Each item needs a decision before work starts.
 | Reports (PDF, CSV, XLSX) | no | yes | P9 |
 | AutomationML (`.aml`) | yes | yes | P16 |
 | FMU (FMI 2.0, 3.0) | yes | no | P16 |
+| Rockwell L5X | yes, blocks and data types | no | P16 |
+| Siemens SimaticML | yes, blocks and data types | no | P16 |
 | DWG | no | no | out of scope |
 
 ---
