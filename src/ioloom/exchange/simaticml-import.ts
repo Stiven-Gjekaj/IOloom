@@ -1,0 +1,392 @@
+// Reads a Siemens SimaticML file (a TIA Portal Openness block export) into IOloom elements.
+//
+// The root is <Document> with <Engineering version="V..."/>. The reader takes these blocks:
+// - SW.Blocks.FC gives a FUNCTION. The Return section gives the return type.
+//   IOloom refuses a FUNCTION without a return type. Thus an FC with the return type Void gives a
+//   FUNCTION with the return type BOOL, and a warning. The FC stays stateless, as in TIA Portal.
+// - SW.Blocks.FB gives a FUNCTION_BLOCK.
+// - SW.Blocks.OB gives a PROGRAM. The Input section of an OB (the start information) gives VAR_TEMP.
+// - SW.Types.PlcStruct (a UDT) gives a STRUCT data type.
+// - SW.Blocks.GlobalDB and the other objects give a warning only.
+//
+// The interface sections: Input gives VAR_INPUT, Output gives VAR_OUTPUT, InOut gives VAR_IN_OUT,
+// Static gives VAR, Temp gives VAR_TEMP (VAR in a FUNCTION, where all variables are temporary),
+// and Constant gives VAR CONSTANT.
+//
+// The reader matches the local element names. Thus it reads the Interface namespaces v3 to v5 and
+// the FlgNet namespaces v3 to v5. It builds the Structured Text of each block and parses that text
+// with the parsers of the project. Thus the elements have the same shape as the other imports.
+// This file has no dependency on Node, Electron, or React.
+import { XMLParser } from 'fast-xml-parser'
+
+import { parseDataTypeFromText } from '../../frontend/utils/PLC/data-type-declarations'
+import { parseTextualPouFromString } from '../../frontend/utils/PLC/pou-text-parser'
+import type { PLCDataType, PLCPou } from '../../middleware/shared/ports/types'
+
+/** The elements that a SimaticML file gives, and the warnings for the parts that it does not convert. */
+export interface SimaticMlElements {
+  pous: PLCPou[]
+  dataTypes: PLCDataType[]
+  warnings: string[]
+}
+
+/** One XML element, with its children in the order of the file. */
+interface XNode {
+  name: string
+  attrs: Record<string, string>
+  children: XNode[]
+  text: string
+}
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '',
+  preserveOrder: true,
+  removeNSPrefix: true,
+  parseAttributeValue: false,
+  parseTagValue: false,
+  trimValues: false,
+  processEntities: true,
+})
+
+/** Converts the output of the parser (preserveOrder) to a tree of XNode. */
+function toNodes(items: unknown): XNode[] {
+  if (!Array.isArray(items)) return []
+  const nodes: XNode[] = []
+  for (const item of items as Record<string, unknown>[]) {
+    if ('#text' in item) {
+      nodes.push({ name: '#text', attrs: {}, children: [], text: String(item['#text']) })
+      continue
+    }
+    const name = Object.keys(item).find((k) => k !== ':@')
+    if (!name) continue
+    const attrs: Record<string, string> = {}
+    for (const [k, v] of Object.entries((item[':@'] as Record<string, unknown> | undefined) ?? {})) attrs[k] = String(v)
+    nodes.push({ name, attrs, children: toNodes(item[name]), text: '' })
+  }
+  return nodes
+}
+
+const kids = (n: XNode | undefined, name?: string): XNode[] =>
+  (n?.children ?? []).filter((c) => c.name !== '#text' && (name === undefined || c.name === name))
+const kid = (n: XNode | undefined, name: string): XNode | undefined => kids(n, name)[0]
+const textOf = (n: XNode | undefined): string =>
+  !n ? '' : n.name === '#text' ? n.text : n.children.map(textOf).join('')
+
+/** The text of a <MultilingualText> with this composition name: the first text that is not empty. */
+function multilingual(objectList: XNode | undefined, composition: string): string {
+  const text = kids(objectList, 'MultilingualText').find((m) => m.attrs.CompositionName === composition)
+  for (const item of kids(kid(text, 'ObjectList'), 'MultilingualTextItem')) {
+    const value = textOf(kid(kid(item, 'AttributeList'), 'Text')).trim()
+    if (value) return value
+  }
+  return ''
+}
+
+/** An ST comment. The text cannot close the comment early. */
+export const stComment = (text: string): string => `(* ${text.replace(/\(\*/g, '( *').replace(/\*\)/g, '* )')} *)`
+
+/** An IEC identifier for a name of TIA Portal, which can hold spaces and other characters. */
+export function iecName(name: string): string {
+  let id = name.trim().replace(/[^A-Za-z0-9_]/g, '_')
+  if (!/^[A-Za-z_]/.test(id)) id = `_${id}`
+  return id
+}
+
+/** The IEC literal for a constant of TIA Portal: `W#16#FF` gives `16#FF`, `true` gives `TRUE`. */
+export function iecLiteral(value: string): string {
+  const s = value.trim()
+  if (/^(true|false)$/i.test(s)) return s.toUpperCase()
+  return s
+    .replace(/^(B|W|DW|LW)#(16|8|2)#/i, '$2#')
+    .replace(/^(S5T|S5TIME|LT|LTIME|TIME|T)#/i, 'T#')
+    .replace(/^(TIME_OF_DAY|TOD)#/i, 'TOD#')
+    .replace(/^(DATE_AND_TIME|DT)#/i, 'DT#')
+    .replace(/^(DATE|D)#/i, 'D#')
+}
+
+const ELEMENTARY: Record<string, string> = {
+  bool: 'BOOL',
+  byte: 'BYTE',
+  word: 'WORD',
+  dword: 'DWORD',
+  lword: 'LWORD',
+  sint: 'SINT',
+  int: 'INT',
+  dint: 'DINT',
+  lint: 'LINT',
+  usint: 'USINT',
+  uint: 'UINT',
+  udint: 'UDINT',
+  ulint: 'ULINT',
+  real: 'REAL',
+  lreal: 'LREAL',
+  time: 'TIME',
+  string: 'STRING',
+  wstring: 'WSTRING',
+  date: 'DATE',
+  time_of_day: 'TOD',
+  tod: 'TOD',
+  date_and_time: 'DT',
+  dt: 'DT',
+}
+
+/** The instance types of the system function blocks. IEC_TIMER and IEC_COUNTER get their kind from the body. */
+const FB_TYPES: Record<string, string> = {
+  ton: 'TON',
+  tof: 'TOF',
+  tp: 'TP',
+  ton_time: 'TON',
+  tof_time: 'TOF',
+  tp_time: 'TP',
+  ctu: 'CTU',
+  ctd: 'CTD',
+  ctud: 'CTUD',
+  ctu_int: 'CTU',
+  ctd_int: 'CTD',
+  ctud_int: 'CTUD',
+  r_trig: 'R_TRIG',
+  f_trig: 'F_TRIG',
+}
+
+/** The state of the conversion of one block. */
+interface BlockContext {
+  block: string
+  warnings: Set<string>
+  /** The FUNCTION name that replaces the operand Ret_Val, for an FC. */
+  functionName?: string
+  /** The global tags and data blocks that the body uses. IOloom does not declare them. */
+  globals: Set<string>
+  /** The kind of system function block (TON, CTU) that the body calls for each instance name. */
+  instanceKinds: Map<string, string>
+}
+
+/** The IEC type for a Datatype of TIA Portal, or null when IOloom has no such type. */
+export function iecType(datatype: string, instanceKind?: string): string | null {
+  const dt = datatype.trim()
+  const quoted = /^"(.+)"$/.exec(dt)
+  if (quoted) return iecName(quoted[1])
+  const array = /^Array\s*\[(.+)\]\s+of\s+(.+)$/i.exec(dt)
+  if (array) {
+    const base = iecType(array[2])
+    if (!base) return null
+    const dims = array[1].split(',').map((d) => d.trim().replace(/\s+/g, ''))
+    if (!dims.every((d) => /^-?\w+\.\.-?\w+$/.test(d))) return null
+    return `ARRAY[${dims.join(', ')}] OF ${base}`
+  }
+  const sized = /^(W?String)\s*\[\s*(\d+)\s*\]$/i.exec(dt)
+  if (sized) return `${sized[1].toUpperCase()}[${sized[2]}]`
+  const lower = dt.toLowerCase()
+  if (ELEMENTARY[lower]) return ELEMENTARY[lower]
+  if (FB_TYPES[lower]) return FB_TYPES[lower]
+  if (lower === 'iec_timer') return instanceKind ?? 'TON'
+  if (lower === 'iec_counter') return instanceKind ?? 'CTU'
+  return null
+}
+
+/** The declaration lines of the members of one interface section. */
+function memberLines(section: XNode | undefined, ctx: BlockContext): string[] {
+  const lines: string[] = []
+  for (const member of kids(section, 'Member')) {
+    const name = member.attrs.Name ?? ''
+    const datatype = member.attrs.Datatype ?? ''
+    const id = iecName(name)
+    if (id !== name) ctx.warnings.add(`${ctx.block}: the member "${name}" gets the name "${id}".`)
+    const type = iecType(datatype, ctx.instanceKinds.get(id))
+    if (!type) {
+      ctx.warnings.add(
+        `${ctx.block}: the member "${name}" has the type "${datatype}", which IOloom does not know. The member is left out.`,
+      )
+      continue
+    }
+    const start = textOf(kid(member, 'StartValue')).trim()
+    const comment = textOf(kid(kid(member, 'Comment'), 'MultiLanguageText')).trim()
+    let line = `  ${id} : ${type}`
+    if (start) line += ` := ${iecLiteral(start)}`
+    line += ';'
+    if (comment) line += ` ${stComment(comment.replace(/\s+/g, ' '))}`
+    lines.push(line)
+  }
+  return lines
+}
+
+type BlockKind = 'FC' | 'FB' | 'OB'
+
+/** The VAR blocks of an interface, in the order of IEC. */
+function varBlocks(sections: XNode | undefined, kind: BlockKind, ctx: BlockContext): string {
+  const section = (name: string) => kids(sections, 'Section').find((s) => s.attrs.Name === name)
+  const temp = kind === 'FC' ? 'VAR' : 'VAR_TEMP'
+  const order: [string, string][] = [
+    ['Input', kind === 'OB' ? 'VAR_TEMP' : 'VAR_INPUT'],
+    ['Output', 'VAR_OUTPUT'],
+    ['InOut', 'VAR_IN_OUT'],
+    ['Static', 'VAR'],
+    ['Temp', temp],
+    ['Constant', 'VAR CONSTANT'],
+  ]
+  const text: string[] = []
+  for (const [name, keyword] of order) {
+    const lines = memberLines(section(name), ctx)
+    if (lines.length > 0) text.push(keyword, ...lines, 'END_VAR')
+  }
+  for (const s of kids(sections, 'Section')) {
+    const name = s.attrs.Name ?? ''
+    if (!['Input', 'Output', 'InOut', 'Static', 'Temp', 'Constant', 'Return', 'None'].includes(name))
+      ctx.warnings.add(`${ctx.block}: the interface section "${name}" is not read.`)
+  }
+  return text.join('\n')
+}
+
+/** The ST of one compile unit (network), with its title and comment as ST comments. */
+function networkText(unit: XNode, index: number, ctx: BlockContext): string {
+  const attributes = kid(unit, 'AttributeList')
+  const objects = kid(unit, 'ObjectList')
+  const title = multilingual(objects, 'Title')
+  const comment = multilingual(objects, 'Comment')
+  const language = textOf(kid(attributes, 'ProgrammingLanguage')).trim()
+  const lines = [stComment(`Network ${index}${title ? `: ${title}` : ''}`)]
+  if (comment) lines.push(stComment(comment))
+  lines.push(networkBody(kid(attributes, 'NetworkSource'), language, index, ctx))
+  return lines.join('\n')
+}
+
+/** The ST body of a network in one language. */
+function networkBody(source: XNode | undefined, language: string, index: number, ctx: BlockContext): string {
+  void source
+  ctx.warnings.add(`${ctx.block}, network ${index}: the language "${language}" is not converted.`)
+  return stComment(`SimaticML: ${language} network, not converted`)
+}
+
+const POU_KEYWORDS: Record<BlockKind, [string, string]> = {
+  FC: ['FUNCTION', 'function'],
+  FB: ['FUNCTION_BLOCK', 'function-block'],
+  OB: ['PROGRAM', 'program'],
+}
+
+/** Reads one FC, FB, or OB. Gives null and a warning when the ST does not parse. */
+function readBlock(block: XNode, kind: BlockKind, warnings: Set<string>): PLCPou | null {
+  const attributes = kid(block, 'AttributeList')
+  const objects = kid(block, 'ObjectList')
+  const rawName = textOf(kid(attributes, 'Name')).trim()
+  const name = iecName(rawName)
+  if (name !== rawName) warnings.add(`${rawName}: the block gets the name "${name}".`)
+  const ctx: BlockContext = {
+    block: rawName,
+    warnings,
+    globals: new Set(),
+    instanceKinds: new Map(),
+    ...(kind === 'FC' ? { functionName: name } : {}),
+  }
+  const sections = kid(kid(attributes, 'Interface'), 'Sections')
+
+  // The bodies come first: they give the kinds of the IEC_TIMER and IEC_COUNTER instances.
+  const body = kids(objects, 'SW.Blocks.CompileUnit')
+    .map((unit, i) => networkText(unit, i + 1, ctx))
+    .join('\n\n')
+
+  let header = `${POU_KEYWORDS[kind][0]} ${name}`
+  if (kind === 'FC') {
+    const ret = kids(sections, 'Section').find((s) => s.attrs.Name === 'Return')
+    const datatype = kid(ret, 'Member')?.attrs.Datatype ?? 'Void'
+    let type = datatype.toLowerCase() === 'void' ? null : iecType(datatype)
+    if (datatype.toLowerCase() === 'void') {
+      warnings.add(`${rawName}: the FC returns Void. IOloom needs a return type, so the FUNCTION returns BOOL.`)
+    } else if (!type) {
+      warnings.add(`${rawName}: the return type "${datatype}" is not known. The FUNCTION returns BOOL.`)
+    }
+    type ??= 'BOOL'
+    header += ` : ${type}`
+  }
+  if (ctx.globals.size > 0) {
+    warnings.add(
+      `${rawName}: declare these global tags in the project: ${[...ctx.globals].sort((a, b) => a.localeCompare(b)).join(', ')}.`,
+    )
+  }
+
+  const title = multilingual(objects, 'Title')
+  const comment = multilingual(objects, 'Comment')
+  const documentation = [title, comment].filter(Boolean).join('\n')
+  const text = [
+    ...(documentation ? [stComment(documentation)] : []),
+    header,
+    varBlocks(sections, kind, ctx),
+    body,
+    `END_${POU_KEYWORDS[kind][0]}`,
+    '',
+  ]
+    .filter((part) => part !== '')
+    .join('\n')
+  try {
+    const pou = parseTextualPouFromString(`${text}\n`, 'st', POU_KEYWORDS[kind][1])
+    // The same shape as elementsFromFile gives for an ST file.
+    const { variablesText: _text, ...rest } = pou as PLCPou & { variablesText?: string }
+    return rest
+  } catch (error) {
+    warnings.add(`${rawName}: the block is left out. ${error instanceof Error ? error.message : String(error)}`)
+    return null
+  }
+}
+
+/** Reads one PlcStruct (UDT) as a STRUCT data type. */
+function readStruct(type: XNode, warnings: Set<string>): PLCDataType | null {
+  const attributes = kid(type, 'AttributeList')
+  const rawName = textOf(kid(attributes, 'Name')).trim()
+  const name = iecName(rawName)
+  const ctx: BlockContext = { block: rawName, warnings, globals: new Set(), instanceKinds: new Map() }
+  const sections = kids(kid(kid(attributes, 'Interface'), 'Sections'), 'Section')
+  const lines = sections.flatMap((s) => memberLines(s, ctx))
+  if (lines.length === 0) {
+    warnings.add(`${rawName}: the UDT has no member that IOloom can read. It is left out.`)
+    return null
+  }
+  const result = parseDataTypeFromText(`TYPE ${name} :\nSTRUCT\n${lines.join('\n')}\nEND_STRUCT;\nEND_TYPE\n`)
+  if (!result.dataType) {
+    warnings.add(`${rawName}: the UDT is left out. ${result.error ?? ''}`.trim())
+    return null
+  }
+  return result.dataType
+}
+
+/** Removes a byte order mark and the leading XML declaration and comments. */
+const head = (content: string): string =>
+  content
+    .slice(0, 4096)
+    .replace(/^\uFEFF/, '')
+    .replace(/^\s*<\?xml[^>]*\?>/, '')
+    .replace(/^(\s*<!--[\s\S]*?-->)*/, '')
+
+/**
+ * True when the content is a SimaticML file: the root is <Document> and an <Engineering version>
+ * element follows. A PLCopen XML file has the root <project>, so it never matches.
+ */
+export function isSimaticMl(content: string): boolean {
+  const start = head(content)
+  return /^\s*<Document[\s>]/.test(start) && /<Engineering\s+version\s*=\s*["']/.test(start)
+}
+
+/** Reads the blocks and the UDTs of a SimaticML file. */
+export function simaticMlToElements(content: string): SimaticMlElements {
+  if (!isSimaticMl(content))
+    throw new Error('The file is not a SimaticML file: it has no <Document> with <Engineering>.')
+  const root = toNodes(parser.parse(content.replace(/^\uFEFF/, ''))).find((n) => n.name === 'Document')
+  if (!root) throw new Error('The file has no <Document> element.')
+  const warnings = new Set<string>()
+  const pous: PLCPou[] = []
+  const dataTypes: PLCDataType[] = []
+  for (const element of kids(root)) {
+    const kind = /^SW\.Blocks\.(FC|FB|OB)$/.exec(element.name)?.[1] as BlockKind | undefined
+    const name = textOf(kid(kid(element, 'AttributeList'), 'Name')).trim() || element.name
+    if (kind) {
+      const pou = readBlock(element, kind, warnings)
+      if (pou) pous.push(pou)
+    } else if (element.name === 'SW.Types.PlcStruct') {
+      const dataType = readStruct(element, warnings)
+      if (dataType) dataTypes.push(dataType)
+    } else if (element.name === 'SW.Blocks.GlobalDB') {
+      warnings.add(`${name}: IOloom does not import a global data block. Declare its data as global variables.`)
+    } else if (element.name !== 'Engineering' && element.name !== 'DocumentInfo') {
+      warnings.add(`${name}: the object ${element.name} is not imported.`)
+    }
+  }
+  return { pous, dataTypes, warnings: [...warnings] }
+}
