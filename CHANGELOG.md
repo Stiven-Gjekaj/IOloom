@@ -5,6 +5,11 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.5.0 "Ohm" (2026-12-12)
+
+This release imports Rockwell L5X and Siemens SimaticML files. It finishes
+roadmap P16.
+
 ### New
 
 - File > Import POUs and Data Types reads Rockwell L5X files and Siemens
