@@ -5,6 +5,18 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### New
+
+- File > Import POUs and Data Types reads Rockwell L5X files and Siemens
+  SimaticML files. The import changes the blocks and data types to IEC
+  Structured Text, and it gives a warning for each part that it cannot
+  change. [docs/vendor-import.md](docs/vendor-import.md) says what it reads.
+
+### Security
+
+- postcss-selector-parser, @humanfs/node, @babel/core and css-what are at
+  versions with no open advisory. These packages are build tools only.
+
 ## 1.4.0 "Neutral" (2026-12-11)
 
 This release holds OpenPLC Editor 4.4.1, the upstream tag `v4.4.1`.
