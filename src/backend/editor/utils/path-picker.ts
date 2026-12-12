@@ -230,15 +230,19 @@ const getPlcopenImportFilePath = async (serviceManager: GetProjectPathProps) => 
   }
 }
 
-/** A file with POUs and data types to import: PLCopen XML, or Structured Text. */
+/**
+ * A file with POUs and data types to import: PLCopen XML, Structured Text, Rockwell L5X, or
+ * Siemens SimaticML (an XML file of a TIA Portal export).
+ */
 const getElementImportFile = async (serviceManager: GetProjectPathProps) => {
   const { canceled, filePaths } = await dialog.showOpenDialog(serviceManager, {
     title: 'Select a file with POUs and data types',
     properties: ['openFile'],
     filters: [
-      { name: 'PLCopen XML or Structured Text', extensions: ['xml', 'st'] },
-      { name: 'PLCopen XML', extensions: ['xml'] },
+      { name: 'All supported files', extensions: ['xml', 'st', 'l5x', 'L5X'] },
+      { name: 'PLCopen XML or SimaticML', extensions: ['xml'] },
       { name: 'Structured Text', extensions: ['st'] },
+      { name: 'Rockwell L5X', extensions: ['l5x', 'L5X'] },
     ],
   })
   if (canceled || filePaths.length === 0) {

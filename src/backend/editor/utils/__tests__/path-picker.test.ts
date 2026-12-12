@@ -242,6 +242,14 @@ describe('getElementImportFile', () => {
       fileName: 'Pump.st',
     })
   })
+
+  it('offers the L5X and SimaticML files with the PLCopen and Structured Text files', async () => {
+    showOpenDialogMock.mockResolvedValue({ canceled: true, filePaths: [] })
+    await getElementImportFile({} as never)
+    const { filters } = showOpenDialogMock.mock.calls[0][1] as { filters: { extensions: string[] }[] }
+    expect(filters[0].extensions).toEqual(expect.arrayContaining(['xml', 'st', 'l5x', 'L5X']))
+    expect(filters.some((f) => f.extensions.includes('l5x') && !f.extensions.includes('xml'))).toBe(true)
+  })
 })
 
 describe('getPlcopenExportSavePath with a Structured Text file', () => {
