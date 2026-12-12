@@ -158,6 +158,7 @@ Out of scope:
 | PDF, SVG, PNG, DXF | DXF | yes |
 | AutomationML (`.aml`, CAEX 3.0): devices, signals, PLC links, tanks | yes | yes |
 | FMU (FMI 2.0 and 3.0): linked to signals, run in a helper process | yes | |
+| Rockwell L5X and Siemens SimaticML: blocks and data types, as ST | yes | |
 | Reports: parts list, terminal plan, wire list, I/O cross-reference | | yes |
 
 [docs/roadmap.md](docs/roadmap.md#formats) says which phase brings each format.
