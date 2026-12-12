@@ -250,11 +250,127 @@ function networkText(unit: XNode, index: number, ctx: BlockContext): string {
   return lines.join('\n')
 }
 
+/** A part or an operand that the reader does not convert. */
+class Unsupported extends Error {
+  constructor(readonly what: string) {
+    super(what)
+  }
+}
+
+/** The dotted path of the <Component> elements of a symbol or an instance, with array indexes. */
+function symbolPath(holder: XNode, ctx: BlockContext, local: boolean): string {
+  const components = kids(holder, 'Component')
+  if (components.length === 0) throw new Unsupported('operand without a symbol')
+  return components
+    .map((component, i) => {
+      if (component.attrs.SliceAccessModifier)
+        throw new Unsupported(`slice access ${component.attrs.SliceAccessModifier}`)
+      const raw = component.attrs.Name ?? ''
+      let name = iecName(raw)
+      if (local && i === 0 && ctx.functionName && raw.toLowerCase() === 'ret_val') name = ctx.functionName
+      const indexes = kids(component, 'Access').map((a) => operand(a, ctx))
+      return indexes.length > 0 ? `${name}[${indexes.join(', ')}]` : name
+    })
+    .join('.')
+}
+
+/** The ST text of an <Access> operand: a variable path or a literal. */
+function operand(access: XNode, ctx: BlockContext): string {
+  const scope = access.attrs.Scope ?? ''
+  switch (scope) {
+    case 'LocalVariable':
+    case 'LocalConstant':
+      return symbolPath(kid(access, 'Symbol') ?? access, ctx, true)
+    case 'GlobalVariable':
+    case 'GlobalConstant': {
+      const path = symbolPath(kid(access, 'Symbol') ?? access, ctx, false)
+      ctx.globals.add(path.split(/[.[]/)[0])
+      return path
+    }
+    case 'LiteralConstant':
+    case 'TypedConstant': {
+      const value = textOf(kid(kid(access, 'Constant'), 'ConstantValue'))
+      if (!value.trim()) throw new Unsupported('constant without a value')
+      return iecLiteral(value)
+    }
+    default:
+      throw new Unsupported(scope === 'Address' ? 'absolute address' : `operand scope ${scope || 'none'}`)
+  }
+}
+
+/** Adds the warning for a part that is not converted, and gives the ST comment for it. */
+function notConverted(what: string, index: number, ctx: BlockContext): string {
+  ctx.warnings.add(`${ctx.block}, network ${index}: "${what}" is not converted.`)
+  return stComment(`SimaticML: ${what}`)
+}
+
+/** The ST of the tokens of an SCL network, in the order of the file. */
+function sclTokens(holder: XNode, index: number, ctx: BlockContext): string {
+  let out = ''
+  for (const node of kids(holder)) {
+    switch (node.name) {
+      case 'Token':
+        out += node.attrs.Text ?? ''
+        break
+      case 'Blank':
+        out += ' '.repeat(Number(node.attrs.Num ?? 1) || 1)
+        break
+      case 'NewLine':
+        out += '\n'.repeat(Number(node.attrs.Num ?? 1) || 1)
+        break
+      case 'Text':
+        out += textOf(node)
+        break
+      case 'LineComment':
+      case 'Comment':
+        out += stComment(kids(node, 'Text').map(textOf).join(' ').trim() || textOf(node).trim())
+        break
+      case 'Parameter':
+        out += iecName(node.attrs.Name ?? '') + sclTokens(node, index, ctx)
+        break
+      case 'Access':
+        try {
+          out += node.attrs.Scope === 'Call' ? sclCall(node, index, ctx) : operand(node, ctx)
+        } catch (error) {
+          if (!(error instanceof Unsupported)) throw error
+          out += notConverted(error.what, index, ctx)
+        }
+        break
+      default:
+        out += notConverted(node.name, index, ctx)
+    }
+  }
+  return out
+}
+
+/** The ST of a call in SCL: the instance or the block name, then the parameter tokens. */
+function sclCall(access: XNode, index: number, ctx: BlockContext): string {
+  const info = kid(access, 'CallInfo')
+  if (!info) throw new Unsupported('call without CallInfo')
+  const instance = kid(info, 'Instance') ?? kid(access, 'Instance')
+  const target = instance
+    ? symbolPath(kid(instance, 'Symbol') ?? instance, ctx, instance.attrs.Scope !== 'GlobalVariable')
+    : iecName(info.attrs.Name ?? '')
+  if (instance?.attrs.Scope === 'GlobalVariable') ctx.globals.add(target.split('.')[0])
+  return target + sclTokens({ ...info, children: info.children.filter((c) => c.name !== 'Instance') }, index, ctx)
+}
+
+/** The SCL keywords of TIA Portal that IEC does not have become comments. */
+const sclToIec = (text: string): string =>
+  text.replace(
+    /^([ \t]*)((?:END_)?REGION\b.*)$/gim,
+    (_m, indent: string, line: string) => indent + stComment(line.trim()),
+  )
+
 /** The ST body of a network in one language. */
 function networkBody(source: XNode | undefined, language: string, index: number, ctx: BlockContext): string {
-  void source
-  ctx.warnings.add(`${ctx.block}, network ${index}: the language "${language}" is not converted.`)
-  return stComment(`SimaticML: ${language} network, not converted`)
+  const lang = language.replace(/^F_/, '').toUpperCase()
+  if (lang === 'SCL') {
+    const st = kid(source, 'StructuredText')
+    if (!st) return notConverted('SCL network without StructuredText', index, ctx)
+    return sclToIec(sclTokens(st, index, ctx))
+  }
+  return notConverted(`${language || 'unknown'} network`, index, ctx)
 }
 
 const POU_KEYWORDS: Record<BlockKind, [string, string]> = {

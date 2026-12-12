@@ -168,3 +168,126 @@ describe('the interface', () => {
     expect(stErrors(pous[0])).toEqual([])
   })
 })
+
+/** A compile unit (network) in a language, with a title. */
+const unit = (language: string, source: string, title = '') =>
+  `<SW.Blocks.CompileUnit ID="3" CompositionName="CompileUnits"><AttributeList>` +
+  `<NetworkSource>${source}</NetworkSource><ProgrammingLanguage>${language}</ProgrammingLanguage>` +
+  `</AttributeList><ObjectList><MultilingualText ID="6" CompositionName="Title"><ObjectList>` +
+  `<MultilingualTextItem ID="7" CompositionName="Items"><AttributeList><Culture>en-US</Culture>` +
+  `<Text>${title}</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>` +
+  `</ObjectList></SW.Blocks.CompileUnit>`
+
+const local = (uid: number, name: string) =>
+  `<Access Scope="LocalVariable" UId="${uid}"><Symbol><Component Name="${name}" /></Symbol></Access>`
+const literal = (uid: number, value: string) =>
+  `<Access Scope="LiteralConstant" UId="${uid}"><Constant><ConstantValue>${value}</ConstantValue></Constant></Access>`
+const tok = (text: string) => `<Token Text="${text}" />`
+
+describe('SCL networks', () => {
+  const scl = (tokens: string, ns = 'v3') =>
+    `<StructuredText xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/StructuredText/${ns}">${tokens}</StructuredText>`
+
+  it('writes the tokens as ST and keeps the title as a comment', () => {
+    const body =
+      tok('IF') +
+      '<Blank />' +
+      local(21, 'Start') +
+      '<Blank />' +
+      tok('THEN') +
+      '<NewLine />' +
+      '<Blank Num="4" />' +
+      local(22, 'Count') +
+      '<Blank />' +
+      tok(':=') +
+      '<Blank />' +
+      local(23, 'Count') +
+      '<Blank />' +
+      tok('+') +
+      '<Blank />' +
+      literal(24, '1') +
+      tok(';') +
+      '<NewLine />' +
+      tok('END_IF') +
+      tok(';') +
+      '<NewLine />' +
+      '<LineComment><Text>count the starts</Text></LineComment>'
+    const xml = doc(
+      block(
+        'FB',
+        'Counter',
+        section('Input', member('Start', 'Bool')) + section('Static', member('Count', 'Int')),
+        unit('SCL', scl(body), 'Count up'),
+      ),
+    )
+    const { pous, warnings } = simaticMlToElements(xml)
+    const st = String(pous[0].body.value)
+    expect(st).toContain('(* Network 1: Count up *)')
+    expect(st).toContain('IF Start THEN\n    Count := Count + 1;\nEND_IF;')
+    expect(st).toContain('(* count the starts *)')
+    expect(warnings).toEqual([])
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('writes a call, a global tag, a typed constant, and a REGION', () => {
+    const call =
+      '<Access Scope="Call" UId="30"><CallInfo Name="TON" BlockType="FB">' +
+      '<Instance Scope="LocalVariable" UId="31"><Component Name="Delay" /></Instance>' +
+      tok('(') +
+      '<Parameter Name="IN" Section="Input" Type="Bool">' +
+      tok(':=') +
+      local(32, 'Go') +
+      '</Parameter>' +
+      tok(',') +
+      '<Blank />' +
+      '<Parameter Name="PT" Section="Input" Type="Time">' +
+      tok(':=') +
+      '<Access Scope="TypedConstant" UId="33"><Constant><ConstantValue>T#5s</ConstantValue></Constant></Access>' +
+      '</Parameter>' +
+      tok(')') +
+      '</CallInfo></Access>'
+    const global =
+      '<Access Scope="GlobalVariable" UId="40"><Symbol><Component Name="Plant Data" /><Component Name="Done" /></Symbol></Access>'
+    const body =
+      tok('REGION') +
+      '<Blank />' +
+      '<Text>timer</Text>' +
+      '<NewLine />' +
+      call +
+      tok(';') +
+      '<NewLine />' +
+      global +
+      '<Blank />' +
+      tok(':=') +
+      '<Blank />' +
+      local(41, 'Delay') +
+      tok('.') +
+      '<Text>Q</Text>' +
+      tok(';') +
+      '<NewLine />' +
+      tok('END_REGION')
+    const xml = doc(
+      block(
+        'FB',
+        'Timed',
+        section('Input', member('Go', 'Bool')) + section('Static', member('Delay', 'TON_TIME')),
+        unit('SCL', scl(body, 'v5')),
+      ),
+    )
+    const { pous, warnings } = simaticMlToElements(xml)
+    const st = String(pous[0].body.value)
+    expect(st).toContain('(* REGION timer *)')
+    expect(st).toContain('Delay(IN:=Go, PT:=T#5s);')
+    expect(st).toContain('Plant_Data.Done := Delay.Q;')
+    expect(st).toContain('(* END_REGION *)')
+    expect(warnings).toEqual(['Timed: declare these global tags in the project: Plant_Data.'])
+    expect(stErrors(pous[0])).toEqual([])
+  })
+
+  it('gives a comment and a warning for an STL network', () => {
+    const xml = doc(block('FC', 'Old', section('Return', member('Ret_Val', 'Void')), unit('STL', '<StatementList />')))
+    const { pous, warnings } = simaticMlToElements(xml)
+    expect(String(pous[0].body.value)).toContain('(* SimaticML: STL network *)')
+    expect(warnings).toContain('Old, network 1: "STL network" is not converted.')
+  })
+})
