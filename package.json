@@ -80,7 +80,7 @@
     "@tanstack/react-table": "^8.21.2",
     "@xyflow/react": "^12.11.2",
     "auto-zustand-selectors-hook": "^2.0.0",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "browser-basedpyright": "^1.39.6",
     "clsx": "^2.1.1",
     "cva": "npm:class-variance-authority@^0.7.0",
