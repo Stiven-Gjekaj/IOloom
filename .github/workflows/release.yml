@@ -840,7 +840,7 @@ jobs:
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
 
-      # Check one file with: gh attestation verify <file> --repo Stiven-Gjekaj/IOloom
+      # Check one file with: gh attestation verify <file> --repo ZeroWarnings/IOloom
       - name: Attest the build provenance of each file
         uses: actions/attest-build-provenance@v4
         with:

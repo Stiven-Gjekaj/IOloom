@@ -190,7 +190,7 @@
     ],
     "category": "Development",
     "executableName": "ioloom",
-    "maintainer": "IOloom <https://github.com/Stiven-Gjekaj/IOloom>",
+    "maintainer": "IOloom <https://github.com/ZeroWarnings/IOloom>",
     "artifactName": "${productName}-${version}.${ext}"
   }
 }

@@ -17,7 +17,7 @@ export interface Release {
  * The repository whose releases the update check reads. IOloom has its own versions, so it
  * must not read the releases of the upstream OpenPLC Editor.
  */
-export const RELEASES_REPO = 'Stiven-Gjekaj/IOloom'
+export const RELEASES_REPO = 'ZeroWarnings/IOloom'
 
 /** Where every installer is published; anything else in a release response is not downloaded. */
 export const RELEASE_DOWNLOAD_PREFIX = `https://github.com/${RELEASES_REPO}/releases/download/`

@@ -394,7 +394,7 @@ export function schematicToAml(s: Schematic, options: AmlOptions): string {
         OriginName: 'IOloom',
         OriginID: 'ioloom',
         OriginVendor: 'IOloom',
-        OriginVendorURL: 'https://github.com/Stiven-Gjekaj/IOloom',
+        OriginVendorURL: 'https://github.com/ZeroWarnings/IOloom',
         OriginVersion: '1',
         LastWritingDateTime: (options.now ?? new Date()).toISOString(),
         OriginProjectTitle: options.title,

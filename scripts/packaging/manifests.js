@@ -1,7 +1,7 @@
 /*
  * Writes the package manifests of a release of IOloom from its SHA256SUMS file:
- * - the Homebrew cask (Casks/ioloom.rb in Stiven-Gjekaj/homebrew-tap),
- * - the Scoop manifest (bucket/ioloom.json in Stiven-Gjekaj/scoop-bucket),
+ * - the Homebrew cask (Casks/ioloom.rb in ZeroWarnings/homebrew-tap),
+ * - the Scoop manifest (bucket/ioloom.json in ZeroWarnings/scoop-bucket),
  * - the winget manifests (manifests/s/StivenGjekaj/IOloom/<version>/ for microsoft/winget-pkgs).
  *
  * Usage: node scripts/packaging/manifests.js <version> <SHA256SUMS> <out-dir>
@@ -12,7 +12,7 @@
 const fs = require('fs')
 const path = require('path')
 
-const REPO = 'Stiven-Gjekaj/IOloom'
+const REPO = 'ZeroWarnings/IOloom'
 const HOMEPAGE = `https://github.com/${REPO}`
 const DESCRIPTION = 'PLC editor and simulator for courses, with electrical schematics'
 

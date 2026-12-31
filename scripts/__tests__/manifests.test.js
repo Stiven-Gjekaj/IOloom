@@ -50,7 +50,7 @@ test('the Scoop manifest names both Windows installers, and installs with no que
   const m = JSON.parse(read('scoop-bucket/bucket/ioloom.json'))
   assert.strictEqual(m.version, '1.2.3')
   assert.deepStrictEqual(m.architecture['64bit'], {
-    url: 'https://github.com/Stiven-Gjekaj/IOloom/releases/download/v1.2.3/IOloom_1.2.3.exe',
+    url: 'https://github.com/ZeroWarnings/IOloom/releases/download/v1.2.3/IOloom_1.2.3.exe',
     hash: hash('c'),
   })
   assert.strictEqual(m.architecture.arm64.hash, hash('d'))
