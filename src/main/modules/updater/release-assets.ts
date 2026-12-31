@@ -19,8 +19,31 @@ export interface Release {
  */
 export const RELEASES_REPO = 'ZeroWarnings/IOloom'
 
-/** Where every installer is published; anything else in a release response is not downloaded. */
-export const RELEASE_DOWNLOAD_PREFIX = `https://github.com/${RELEASES_REPO}/releases/download/`
+/**
+ * The owners of the repository. IOloom moved from the first to the second. GitHub answers a
+ * request for the old address with a redirect, and names the owner of that moment in each asset URL.
+ */
+const RELEASE_OWNERS = ['Stiven-Gjekaj', 'ZeroWarnings']
+
+/**
+ * True for a file of an IOloom release on GitHub. Anything else in a release response is not
+ * downloaded. The check reads the parsed URL, because a `..` in the text can leave the repository.
+ */
+export function isReleaseDownload(url: string): boolean {
+  if (!URL.canParse(url)) return false
+  const { origin, username, password, pathname } = new URL(url)
+  if (origin !== 'https://github.com' || username || password) return false
+  const [, owner, repo, releases, download, tag, file, ...rest] = pathname.split('/')
+  return (
+    RELEASE_OWNERS.includes(owner) &&
+    repo === 'IOloom' &&
+    releases === 'releases' &&
+    download === 'download' &&
+    Boolean(tag) &&
+    Boolean(file) &&
+    rest.length === 0
+  )
+}
 
 type InstallerTarget = 'windows' | 'windows-arm' | 'mac-intel' | 'mac-arm' | 'linux' | 'linux-arm'
 
@@ -57,9 +80,7 @@ function targetFor(platform: NodeJS.Platform, arch: string): InstallerTarget | n
 export function pickInstaller(assets: ReleaseAsset[], platform: NodeJS.Platform, arch: string): ReleaseAsset | null {
   const target = targetFor(platform, arch)
   if (!target) return null
-  return (
-    assets.find((asset) => targetOf(asset.name) === target && asset.url.startsWith(RELEASE_DOWNLOAD_PREFIX)) ?? null
-  )
+  return assets.find((asset) => targetOf(asset.name) === target && isReleaseDownload(asset.url)) ?? null
 }
 
 /**

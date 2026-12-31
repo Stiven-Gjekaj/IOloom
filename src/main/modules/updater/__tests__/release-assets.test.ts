@@ -1,4 +1,4 @@
-import { installerArchs, pickInstaller, RELEASE_DOWNLOAD_PREFIX, type ReleaseAsset, sha256Of } from '../release-assets'
+import { installerArchs, isReleaseDownload, pickInstaller, type ReleaseAsset, sha256Of } from '../release-assets'
 
 /** The asset names of the real v4.3.2 release (GitHub turned the spaces into dots). */
 const ASSETS: ReleaseAsset[] = [
@@ -8,7 +8,12 @@ const ASSETS: ReleaseAsset[] = [
   'OpenPLC.Editor_4.3.2.exe',
   'OpenPLC_Editor_4.3.2-ARM.dmg',
   'OpenPLC_Editor_4.3.2.dmg',
-].map((name) => ({ name, url: `${RELEASE_DOWNLOAD_PREFIX}v4.3.2/${name}`, size: 1, digest: undefined }))
+].map((name) => ({
+  name,
+  url: `https://github.com/ZeroWarnings/IOloom/releases/download/v4.3.2/${name}`,
+  size: 1,
+  digest: undefined,
+}))
 
 describe('pickInstaller', () => {
   it.each([
@@ -26,6 +31,14 @@ describe('pickInstaller', () => {
     expect(pickInstaller(ASSETS, 'freebsd', 'x64')).toBeNull()
   })
 
+  it('picks the installer when the release names the owner from before the move', () => {
+    const before = ASSETS.map((asset) => ({
+      ...asset,
+      url: `https://github.com/Stiven-Gjekaj/IOloom/releases/download/v4.3.2/${asset.name}`,
+    }))
+    expect(pickInstaller(before, 'linux', 'x64')?.url).toBe(before[1].url)
+  })
+
   it('never picks an installer of the upstream OpenPLC Editor', () => {
     const upstream = ASSETS.map((asset) => ({
       ...asset,
@@ -37,6 +50,41 @@ describe('pickInstaller', () => {
   it('never picks a file hosted anywhere else', () => {
     const elsewhere = ASSETS.map((asset) => ({ ...asset, url: `https://example.com/${asset.name}` }))
     expect(pickInstaller(elsewhere, 'linux', 'x64')).toBeNull()
+  })
+})
+
+describe('isReleaseDownload', () => {
+  it.each(['Stiven-Gjekaj', 'ZeroWarnings'])('accepts a release file of %s/IOloom', (owner) => {
+    expect(isReleaseDownload(`https://github.com/${owner}/IOloom/releases/download/v1.5.1/IOloom.dmg`)).toBe(true)
+  })
+
+  it.each([
+    ['a different owner', 'https://github.com/someone/IOloom/releases/download/v1/a.exe'],
+    ['an owner that starts the same', 'https://github.com/ZeroWarnings2/IOloom/releases/download/v1/a.exe'],
+    ['an owner that ends the same', 'https://github.com/x-Stiven-Gjekaj/IOloom/releases/download/v1/a.exe'],
+    ['an owner with a zero for the letter o', 'https://github.com/Zer0Warnings/IOloom/releases/download/v1/a.exe'],
+    ['a different repository', 'https://github.com/ZeroWarnings/burnout/releases/download/v1/a.exe'],
+    ['a repository that starts the same', 'https://github.com/ZeroWarnings/IOloom-x/releases/download/v1/a.exe'],
+    ['a different host', 'https://example.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['a host that starts the same', 'https://github.com.example.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['a subdomain', 'https://raw.github.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['a different port', 'https://github.com:8443/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['a user name before the host', 'https://github.com@example.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['a user name on the correct host', 'https://user@github.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    ['http', 'http://github.com/ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+    [
+      'a path that leaves the repository',
+      'https://github.com/ZeroWarnings/IOloom/releases/download/../../../../someone/evil/releases/download/v1/a.exe',
+    ],
+    [
+      'an encoded path that leaves the repository',
+      'https://github.com/ZeroWarnings/IOloom/releases/download/%2e%2e/%2e%2e/%2e%2e/%2e%2e/someone/evil/a.exe',
+    ],
+    ['a file that is not in a release', 'https://github.com/ZeroWarnings/IOloom/raw/main/a.exe'],
+    ['a release with no file', 'https://github.com/ZeroWarnings/IOloom/releases/download/v1/'],
+    ['text that is not a URL', 'ZeroWarnings/IOloom/releases/download/v1/a.exe'],
+  ])('refuses %s', (_reason, url) => {
+    expect(isReleaseDownload(url)).toBe(false)
   })
 })
 
