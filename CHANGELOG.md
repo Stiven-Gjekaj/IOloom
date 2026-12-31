@@ -5,6 +5,21 @@ of the versions and the codenames.
 
 ## Unreleased
 
+### Fixed
+
+- The update check accepts a release file from `ZeroWarnings/IOloom` and from
+  `Stiven-Gjekaj/IOloom`, because the repository moved to the ZeroWarnings
+  organization. Version 1.5.0 and earlier versions accept the old owner only.
+  They say "IOloom is up to date" when there is a new version. Download this
+  version from the
+  [releases page](https://github.com/ZeroWarnings/IOloom/releases/latest).
+
+### Security
+
+- The update check refuses a download address with a path that leaves the
+  IOloom repository.
+- ws and js-yaml are at versions with no open advisory.
+
 ## 1.5.0 "Ohm" (2026-12-12)
 
 This release imports Rockwell L5X and Siemens SimaticML files. It finishes
