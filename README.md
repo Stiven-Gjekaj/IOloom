@@ -9,14 +9,14 @@
 
 _A sensor that you wire to an input becomes a variable in the program. Rename it in one place, and it changes in both._
 
-[![Downloads](https://img.shields.io/github/downloads/Stiven-Gjekaj/IOloom/total?style=for-the-badge&label=downloads&labelColor=082f49&color=67e8f9&logo=github&logoColor=67e8f9)](https://github.com/Stiven-Gjekaj/IOloom/releases)
+[![Downloads](https://img.shields.io/github/downloads/ZeroWarnings/IOloom/total?style=for-the-badge&label=downloads&labelColor=082f49&color=67e8f9&logo=github&logoColor=67e8f9)](https://github.com/ZeroWarnings/IOloom/releases)
 ![TypeScript](https://img.shields.io/badge/typescript-0e7490?style=for-the-badge&logo=typescript&logoColor=082f49)
 ![Electron](https://img.shields.io/badge/electron-0891b2?style=for-the-badge&logo=electron&logoColor=082f49)
 ![macOS](https://img.shields.io/badge/macos-06b6d4?style=for-the-badge&logo=apple&logoColor=082f49)
 ![Windows](https://img.shields.io/badge/windows-22d3ee?style=for-the-badge&logo=windows&logoColor=082f49)
 ![Linux](https://img.shields.io/badge/linux-67e8f9?style=for-the-badge&logo=linux&logoColor=082f49)
 [![GPL-3.0](https://img.shields.io/badge/gpl--3.0-a5f3fc?style=for-the-badge&logoColor=082f49)](#licence)
-[![Release](https://img.shields.io/github/v/release/Stiven-Gjekaj/IOloom?style=for-the-badge&label=release&labelColor=cffafe&color=cffafe&include_prereleases)](https://github.com/Stiven-Gjekaj/IOloom/releases/latest)
+[![Release](https://img.shields.io/github/v/release/ZeroWarnings/IOloom?style=for-the-badge&label=release&labelColor=cffafe&color=cffafe&include_prereleases)](https://github.com/ZeroWarnings/IOloom/releases/latest)
 
 <p align="center">
   <a href="#overview"><b>Overview</b></a> |
@@ -95,7 +95,7 @@ A signal is one PLC input or output, for example a sensor or a lamp.
 ## Install
 
 Download the file for your system from the
-[latest release](https://github.com/Stiven-Gjekaj/IOloom/releases/latest):
+[latest release](https://github.com/ZeroWarnings/IOloom/releases/latest):
 
 | Operating system | File |
 | :-- | :-- |
@@ -108,11 +108,11 @@ Download the file for your system from the
 
 Or install it with a package manager:
 
-    brew trust stiven-gjekaj/tap
-    brew install --cask stiven-gjekaj/tap/ioloom
+    brew trust zerowarnings/tap
+    brew install --cask zerowarnings/tap/ioloom
 
-    scoop bucket add stiven-gjekaj https://github.com/Stiven-Gjekaj/scoop-bucket
-    scoop install stiven-gjekaj/ioloom
+    scoop bucket add zerowarnings https://github.com/ZeroWarnings/scoop-bucket
+    scoop install zerowarnings/ioloom
 
 No paid certificate signs IOloom. On macOS, open the app one time with a
 right-click and **Open**. On Windows, click **More info**, then **Run

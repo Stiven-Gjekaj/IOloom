@@ -108,7 +108,7 @@ Each release has `SHA256SUMS`:
 
 Check the build provenance of a file:
 
-    gh attestation verify <file> --repo Stiven-Gjekaj/IOloom
+    gh attestation verify <file> --repo ZeroWarnings/IOloom
 
 ## Update the packages
 
@@ -116,12 +116,12 @@ Homebrew and Scoop get the stable releases only, not a release candidate. After 
 
 1. Download its `SHA256SUMS` and write the manifests:
 
-       gh release download vX.Y.Z -R Stiven-Gjekaj/IOloom -p SHA256SUMS
+       gh release download vX.Y.Z -R ZeroWarnings/IOloom -p SHA256SUMS
        node scripts/packaging/manifests.js X.Y.Z SHA256SUMS packaging-out
 
 2. Copy `packaging-out/homebrew-tap/Casks/ioloom.rb` into
-   `Stiven-Gjekaj/homebrew-tap`, and `packaging-out/scoop-bucket/bucket/ioloom.json`
-   into `Stiven-Gjekaj/scoop-bucket`. Commit and push each one.
+   `ZeroWarnings/homebrew-tap`, and `packaging-out/scoop-bucket/bucket/ioloom.json`
+   into `ZeroWarnings/scoop-bucket`. Commit and push each one.
 3. Do not submit to winget yet: the owner of the project decided on
    2026-12-05 to wait. The script writes the winget manifests in
    `packaging-out/winget-pkgs/manifests/s/StivenGjekaj/IOloom/X.Y.Z`, ready
@@ -129,10 +129,10 @@ Homebrew and Scoop get the stable releases only, not a release candidate. After 
 
 Then a user installs IOloom with:
 
-    brew trust stiven-gjekaj/tap
-    brew install --cask stiven-gjekaj/tap/ioloom
-    scoop bucket add stiven-gjekaj https://github.com/Stiven-Gjekaj/scoop-bucket
-    scoop install stiven-gjekaj/ioloom
+    brew trust zerowarnings/tap
+    brew install --cask zerowarnings/tap/ioloom
+    scoop bucket add zerowarnings https://github.com/ZeroWarnings/scoop-bucket
+    scoop install zerowarnings/ioloom
 
 ## Pass the warnings of an unsigned build
 
