@@ -9,6 +9,7 @@
 
 _A sensor that you wire to an input becomes a variable in the program. Rename it in one place, and it changes in both._
 
+[![Downloads](https://img.shields.io/github/downloads/Stiven-Gjekaj/IOloom/total?style=for-the-badge&label=downloads&labelColor=082f49&color=67e8f9&logo=github&logoColor=67e8f9)](https://github.com/Stiven-Gjekaj/IOloom/releases)
 ![TypeScript](https://img.shields.io/badge/typescript-0e7490?style=for-the-badge&logo=typescript&logoColor=082f49)
 ![Electron](https://img.shields.io/badge/electron-0891b2?style=for-the-badge&logo=electron&logoColor=082f49)
 ![macOS](https://img.shields.io/badge/macos-06b6d4?style=for-the-badge&logo=apple&logoColor=082f49)
