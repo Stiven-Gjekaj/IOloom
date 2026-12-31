@@ -4,6 +4,9 @@
 
 # Contributing to IOloom
 
+Read the [rules of the ZeroWarnings organization](https://github.com/ZeroWarnings/.github/blob/main/CONTRIBUTING.md) first.
+They apply to this repository too.
+
 Thanks for your interest in IOloom, a tool for electrical schematics and PLC
 programs in one project.
 Contributions of all kinds are welcome: bug reports, documentation fixes,
