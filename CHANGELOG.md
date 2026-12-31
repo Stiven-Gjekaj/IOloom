@@ -5,6 +5,10 @@ of the versions and the codenames.
 
 ## Unreleased
 
+## 1.5.1 "Ohm" (2027-01-01)
+
+This release corrects the update check after the move of the repository.
+
 ### Fixed
 
 - The update check accepts a release file from `ZeroWarnings/IOloom` and from
@@ -18,7 +22,8 @@ of the versions and the codenames.
 
 - The update check refuses a download address with a path that leaves the
   IOloom repository.
-- ws and js-yaml are at versions with no open advisory.
+- ws, js-yaml, axios, semver, tar, css-select and htmlparser2 are at versions
+  that fix the open advisories.
 
 ## 1.5.0 "Ohm" (2026-12-12)
 
