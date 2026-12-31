@@ -110,6 +110,11 @@ Check the build provenance of a file:
 
     gh attestation verify <file> --repo ZeroWarnings/IOloom
 
+The releases up to 1.5.0 are from before the move of the repository to
+ZeroWarnings, and their attestation names the old owner:
+
+    gh attestation verify <file> --owner Stiven-Gjekaj --signer-repo Stiven-Gjekaj/IOloom
+
 ## Update the packages
 
 Homebrew and Scoop get the stable releases only, not a release candidate. After you publish a release:
