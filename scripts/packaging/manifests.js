@@ -121,7 +121,7 @@ function scoopManifest(version, sums) {
 }
 
 const WINGET_ID = 'StivenGjekaj.IOloom'
-const WINGET_SCHEMA = '1.6.0'
+const WINGET_SCHEMA = '1.28.0'
 
 function wingetManifests(version, sums) {
   const f = releaseFiles(version)
